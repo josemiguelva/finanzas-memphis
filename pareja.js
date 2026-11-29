@@ -41,14 +41,14 @@ async function terminarPar(){if(!S.pareja)return;if(!confirm(`¿Terminar el empa
 const mesesAtras=n=>{const out=[];const d=new Date();d.setDate(1);for(let i=0;i<n;i++){out.push(d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"));d.setMonth(d.getMonth()-1)}return out};
 function resumenFin(L,conCats){const M={};for(const m of L){const c=calc(m),k=m.fecha.slice(0,7);if(!M[k])M[k]={gasto:0,ingreso:0,cats:{}};M[k].gasto+=c.gasto;M[k].ingreso+=c.ingreso;if(conCats&&c.gasto){const ca=m.categoria||"Sin categoría";M[k].cats[ca]=(M[k].cats[ca]||0)+c.gasto}}
   for(const k in M){M[k].gasto=Math.round(M[k].gasto);M[k].ingreso=Math.round(M[k].ingreso);for(const c in M[k].cats)M[k].cats[c]=Math.round(M[k].cats[c])}return M}
-function esComun(m){const C=S.pareja.comp;return(C.ctas||[]).includes(m.cuenta)||(C.cats||[]).includes(m.categoria)}
+function esComun(m){if(m.com==="no")return false;if(m.com==="si")return true;const C=S.pareja.comp;return(C.ctas||[]).includes(m.cuenta)||(C.cats||[]).includes(m.categoria)}
 function paquetePar(){const P=S.pareja,C=P.comp,desde=mesesAtras(12).pop()+"-01",L=(S.mov||[]).filter(m=>m.fecha>=desde);
   const pk={v:1,de:P.miNombre||miNombreP(),t:Date.now(),personas:[],fin:{nivel:C.fin||"nada",meses:{},det:[],ctas:C.ctas||[],cats:C.cats||[]},agenda:[]};
   for(const n of C.personas||[]){const f=fichaDe(n,"persona"),d=f?datosP(f):{},pf=typeof perfilDe==="function"?perfilDe(n):null;
     pk.personas.push({nombre:f?f.nombre:n,datos:{rel:d.rel||"",cumple:d.cumple||"",tel:d.tel||[],email:d.email||[],org:d.org||"",extra:d.extra||[]},perfil:pf?Object.fromEntries(Object.entries(pf).filter(([k])=>!/^(adjuntos|id|editado|creado)$/.test(k))):null,
       salud:(S.salud||[]).filter(r=>typeof esDe==="function"&&esDe(r,n)).map(r=>({fecha:r.fecha,hora:r.hora,tipo:r.tipo,titulo:r.titulo,texto:r.texto,estado:r.estado,medico:r.medico,esp:r.esp,lugar:r.lugar,sintomas:r.sintomas,meds:r.meds,vacunas:r.vacunas,medidas:r.medidas,nAdj:(r.adjuntos||[]).length})).slice(-300)})}
   if(C.fin==="total"||C.fin==="cat")pk.fin.meses=resumenFin(L,C.fin==="cat");
-  if((C.ctas||[]).length||(C.cats||[]).length)pk.fin.det=L.filter(esComun).map(m=>{const c=calc(m);return{f:m.fecha,g:Math.round(c.gasto),i:Math.round(c.ingreso),cat:m.categoria||"",cta:m.cuenta||"",d:(m.estab||m.concepto||m.desc||"").slice(0,80)}}).filter(x=>x.g||x.i).slice(-2000);
+  pk.fin.det=L.filter(esComun).map(m=>{const c=calc(m);return{f:m.fecha,g:Math.round(c.gasto),i:Math.round(c.ingreso),cat:m.categoria||"",cta:m.cuenta||"",d:(m.estab||m.concepto||m.desc||"").slice(0,80)}}).filter(x=>x.g||x.i).slice(-2000);
   if(C.agenda)pk.agenda=(S.diario||[]).filter(e=>!e.priv&&e.tipo==="evento"&&e.fecha>=masDias(hoyISO(),-30)&&/#familia\b/i.test((e.titulo||"")+" "+(e.texto||""))).map(e=>({f:e.fecha,h:e.hora||"",hf:e.horaFin||"",ff:e.fechaFin||"",t:(e.titulo||"").replace(/#familia\b/gi,"").trim(),l:e.lugar||""})).slice(0,300);
   return pk}
 // ---------------------------------------------------------------- sincronizar
@@ -183,7 +183,7 @@ const KCOM={s:"salud",d:"diario",f:"fichas",p:"perfilesSalud"};
 const comunesP=()=>(S.pareja&&Array.isArray(S.pareja.comunes)?S.pareja.comunes:[]);
 function clavesComunes(){const K=new Set();for(const c of comunesP()){K.add(claveF(c.nombre));for(const a of c.alias||[])K.add(claveF(a));const f=fichaDe(c.nombre,"persona");if(f){K.add(claveF(f.nombre));for(const a of f.alias||[])K.add(claveF(a))}}return K}
 function esComunNombre(n,K){K=K||clavesComunes();const f=fichaDe(n,"persona");return[n,...(f?[f.nombre,...(f.alias||[])]:[])].some(x=>K.has(claveF(x)))}
-function cuentaComo(k,x,K){if(!x)return false;if(k==="s")return(x.personas||[]).some(n=>esComunNombre(n,K));if(k==="f")return x.tipo==="persona"&&esComunNombre(x.nombre,K);if(k==="p")return esComunNombre(x.nombre,K);
+function cuentaComo(k,x,K){if(!x)return false;if((k==="s"||k==="d")&&x.com==="no")return false;if((k==="s"||k==="d")&&x.com==="si")return!x.priv;if(k==="s")return(x.personas||[]).some(n=>esComunNombre(n,K));if(k==="f")return x.tipo==="persona"&&esComunNombre(x.nombre,K);if(k==="p")return esComunNombre(x.nombre,K);
   if(k==="d")return!x.priv&&!(x.gcal&&x.gcal.src)&&!x.gcal&&typeof menciones==="function"&&menciones((x.titulo||"")+" "+(x.texto||"")).some(m=>m.tipo==="persona"&&esComunNombre(m.nombre,K));return false}
 const marcaT=x=>String(x.editado||x.creado||"");
 const sinVirt=o=>{const c=structuredClone(o);delete c._par;return c};
@@ -198,15 +198,15 @@ async function syncComun(){const P=S.pareja;if(!P||P.estado!=="activo")return fa
     const meta=await dbxMeta(ruta);if(meta){const d=await dbxDown(ruta);if(d){R=await comDescifrar(dec.decode(d.bytes));rev=d.rev||meta.rev}}
     R.items=R.items||{};for(const k in KCOM)R.items[k]=R.items[k]||[];R.borr=R.borr||[];R.quien=R.quien||{};
     if(!comunesP().length&&!(R.personas||[]).length){P.com.rev=rev||"";return false}
-    fusionarPersonas(R);const K=clavesComunes(),ahora=new Date().toISOString(),borr=new Map(R.borr.map(b=>[b.k+":"+b.id,b.t]));
+    fusionarPersonas(R);const K=clavesComunes(),ahora=new Date().toISOString(),borr=new Map(R.borr.map(b=>[b.k+":"+b.id,b.t])),porMi=new Set(R.borr.filter(b=>b.ret&&b.por===P.yo).map(b=>b.k+":"+b.id));
     // asegurar fichas y núcleo familiar para cada persona en común
     for(const c of P.comunes){if(!fichaDe(c.nombre,"persona")&&typeof asegurarFichas==="function"){asegurarFichas("@["+c.nombre+"]");cambioLocal=true}
       if(Array.isArray(S.saludFuera)&&S.saludFuera.some(x=>clavesComunes().has(claveF(x)))){S.saludFuera=S.saludFuera.filter(x=>!esComunNombre(x,K));cambioLocal=true}}
     for(const k in KCOM){const L=S[KCOM[k]]=S[KCOM[k]]||[];
       // 1) lo que el otro borró
-      for(const [key,t] of borr){if(!key.startsWith(k+":"))continue;const id=key.slice(k.length+1),i=L.findIndex(x=>x.id===id);if(i>=0&&marcaT(L[i])<=t){const o=L[i];if(typeof aPapelera==="function"&&k!=="p")try{aPapelera(KCOM[k],o)}catch(e){}L.splice(i,1);(S.eliminados=S.eliminados||[]).push({id,fecha:ahora});cambioLocal=true}delete P.com.vistos[key]}
+      for(const [key,t] of borr){if(!key.startsWith(k+":")||porMi.has(key))continue;const id=key.slice(k.length+1),i=L.findIndex(x=>x.id===id);if(i>=0&&marcaT(L[i])<=t){const o=L[i];if(typeof aPapelera==="function"&&k!=="p")try{aPapelera(KCOM[k],o)}catch(e){}L.splice(i,1);(S.eliminados=S.eliminados||[]).push({id,fecha:ahora});cambioLocal=true}delete P.com.vistos[key]}
       // 2) lo nuevo o más reciente del otro
-      for(const r of R.items[k]){let i=L.findIndex(x=>x.id===r.id);if(borr.has(k+":"+r.id))continue;
+      for(const r of R.items[k]){let i=L.findIndex(x=>x.id===r.id);if(borr.has(k+":"+r.id))continue;if(i>=0&&L[i].com==="no")continue;
         if(i<0&&(k==="f"||k==="p")){const j=L.findIndex(x=>x.id!==r.id&&!x._par&&(k==="p"||x.tipo==="persona")&&(claveF(x.nombre)===claveF(r.nombre)||(x.alias||[]).some(a=>claveF(a)===claveF(r.nombre))));
           if(j>=0){const x=L[j],[gana,pierde]=r.id<x.id?[sinVirt(r),x]:[x,r];
             if(k==="f"){gana.alias=[...new Set([...(gana.alias||[]),...(pierde.alias||[]),pierde.nombre].filter(n=>claveF(n)!==claveF(gana.nombre)))];const dg=gana.datos||{},dp=pierde.datos||{};for(const [kk,v] of Object.entries(dp))if(dg[kk]==null||dg[kk]===""||Array.isArray(dg[kk])&&!dg[kk].length)dg[kk]=v;gana.datos=dg;if(pierde.nota&&!String(gana.nota||"").includes(pierde.nota))gana.nota=[gana.nota,pierde.nota].filter(Boolean).join("\n\n")}
@@ -224,8 +224,10 @@ async function syncComun(){const P=S.pareja;if(!P||P.estado!=="activo")return fa
         S.salud=S.salud.filter(x=>x!==sale);R.borr.push({k:"s",id:sale.id,t:ahora});(S.eliminados=S.eliminados||[]).push({id:sale.id,fecha:ahora});vistosD.set(firma,queda);cambioLocal=true}else vistosD.set(firma,r)}
     // 5) armar lo que sube: todo lo que cuenta como común (de los dos), con quién lo editó
     const out={personas:P.comunes,quitadas:P.quitadas,items:{},borr:R.borr.filter(b=>b.t>new Date(Date.now()-180*864e5).toISOString()).slice(-3000),quien:R.quien};
-    for(const k in KCOM){out.items[k]=[];for(const x of S[KCOM[k]]||[]){if(x._par||!cuentaComo(k,x,K)&&!((k+":"+x.id) in P.com.vistos))continue;const key=k+":"+x.id,rem=R.items[k].find(y=>y.id===x.id);
+    for(const k in KCOM){out.items[k]=[];for(const x of S[KCOM[k]]||[]){if(x.com==="no"&&(k+":"+x.id) in P.com.vistos){out.borr.push({k,id:x.id,t:ahora,por:P.yo,ret:true});delete P.com.vistos[k+":"+x.id];continue}
+      if(x._par||!cuentaComo(k,x,K)&&!((k+":"+x.id) in P.com.vistos))continue;const key=k+":"+x.id,rem=R.items[k].find(y=>y.id===x.id);
       if(!rem||marcaT(x)>marcaT(rem))out.quien[key]=P.miNombre||miNombreP();out.items[k].push(sinVirt(x));P.com.vistos[key]=marcaT(x)}}
+    {const vivo=new Map();for(const k in out.items)for(const x of out.items[k])vivo.set(k+":"+x.id,marcaT(x));out.borr=out.borr.filter(b=>{const t=vivo.get(b.k+":"+b.id);return t==null||t<=b.t})}
     const antes=JSON.stringify({items:R.items,borr:R.borr.length,personas:(R.personas||[]).map(c=>c.nombre).sort()}),despues=JSON.stringify({items:out.items,borr:out.borr.length,personas:out.personas.map(c=>c.nombre).sort()});
     P.quien=out.quien;
     if(antes===despues&&meta){P.com.rev=rev;break}
