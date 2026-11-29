@@ -100,7 +100,7 @@ const isTC=c=>/VISA|MASTER|TC|TARJETA/i.test(c||"");
 //   clave = PBKDF2-SHA256(frase, salt, 600.000 iteraciones) → AES-256-GCM
 //   dentro va todo el estado, incluida la "llave de datos" (dek) con la que se cifran los adjuntos.
 // Adjunto (.fma): "FMA1" + iv(12) + AES-256-GCM(dek, contenido)  (AAD = "fma|"+sha)
-const APP_VERSION="2026.11.28-enlaces";
+const APP_VERSION="2026.11.28-yacobro";
 const APP_ID="finanzas-memphis",FORMATO=3,ITER=600000,AAD_DATOS=new TextEncoder().encode("finanzas-memphis|datos");
 const CR={kek:null,salt:null,dek:null,deks:new Map()};
 const enc=new TextEncoder(),dec=new TextDecoder();
@@ -610,7 +610,7 @@ function vInicio2(){const R=rangoInicio(),L=lineas("todo"),H=sumaRango(L,R.hoy,R
     <div class="card"><h2>🧾 Movimientos de hoy</h2>${hoyL.length?hoyL.map(x=>`<div class="vrow click" data-id="${esc(x.id)}"><span class="small muted" style="display:inline-block;min-width:44px">${x.hora||"—"}</span> ${icoCat(x.cat)} <b>${esc(x.estab)}</b> <span class="small muted">${esc(x.cat)}</span>${x.q==="fam"?` <span class="chip fam">${esc(famNombre())}</span>`:""}<span style="float:right" class="${x.i||/Reembolso|Devolución/.test(x.tipo)?"pos":""}">${fmt(x.valor)}</span></div>`).join(""):'<p class="muted small">Todavía no hay movimientos hoy.</p>'}</div>
     <div class="card"><h2>🗓️ En qué se va el mes</h2>${barrasH(catsM,{n:7,ico:icoCat})}${leyendaQ()}</div></div>
    <div class="card ${PV.length?"alerta":""}"><h2>⏰ Garantías y vencimientos próximos</h2>${PV.length?PV.slice(0,8).map(v=>`<div class="click vrow" data-v="${esc(v.id)}"><span class="chip ${estadoV(v)[1]}">${esc(estadoV(v)[0])}</span> <b>${esc(v.titulo)}</b> <span class="small muted">${esc(v.tipo)} · ${esc(v.vence)}</span></div>`).join(""):'<p class="muted small">Nada vence pronto.</p>'}</div>
-   ${AR.length?`<div class="card alerta"><h2>🔔 Cobros recurrentes por atender</h2>${AR.slice(0,6).map(x=>`<div class="click vrow" data-r="${esc(x.r.id)}"><span class="chip ${ESTR[x.est][1]}">${ESTR[x.est][0]}</span> <b>${esc(x.r.nombre)}</b> <span class="small muted">${esc(x.fecha)} · ${x.monto?fmt(x.monto):"variable"}</span></div>`).join("")}</div>`:""}
+   ${AR.length?`<div class="card alerta"><h2>🔔 Cobros recurrentes por atender</h2>${AR.slice(0,6).map(x=>`<div class="click vrow" data-r="${esc(x.r.id)}"><span class="chip ${ESTR[x.est][1]}">${ESTR[x.est][0]}</span> <b>${esc(x.r.nombre)}</b> <span class="small muted">${esc(x.fecha)} · ${x.monto?fmt(x.monto):"variable"}</span>${btnYa(x)}</div>`).join("")}</div>`:""}
    <div class="filters">${nRev?`<button class="b" id="iRev">✅ Por revisar (${nRev})</button>`:""}<button class="b" id="iAho">🐷 Dónde ahorrar</button><button class="b" id="iAna">📊 Ver análisis completo →</button></div>`;
   const ir=t=>{TAB=t;document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x.dataset.t===t));render()};
   $("#iNuevo").onclick=()=>editar(null);$("#iImp").onclick=importar;$("#iAna").onclick=()=>ir("resumen");$("#iAho").onclick=()=>{T.vista="ahorro";LENTE="todo";ir("graf")};if($("#iRev"))$("#iRev").onclick=()=>ir("rev");
@@ -642,7 +642,7 @@ function vResumen(){if(LENTE!=="yo")return vResumenFam();
   const cat={};for(const m of S.mov)if(m.fecha.startsWith(MESSEL)){const g=calc(m).gasto;if(g)cat[m.categoria||"Sin categoría"]=(cat[m.categoria||"Sin categoría"]||0)+g}
   const cs=Object.entries(cat).sort((a,b)=>b[1]-a[1]),mx=cs.length?cs[0][1]:1;
   const maxG=Math.max(1,...ms.map(k=>Math.max(R[k].gas,R[k].ing)));
-  const AR=alertasRec();const cardR=AR.length?`<div class="card alerta"><h2>🔔 Cobros recurrentes por atender</h2>${AR.slice(0,6).map(x=>`<div class="click vrow" data-r="${esc(x.r.id)}"><span class="chip ${ESTR[x.est][1]}">${ESTR[x.est][0]}</span> <b>${esc(x.r.nombre)}</b> <span class="small muted">${esc(x.fecha)} · ${x.monto?fmt(x.monto):"variable"}</span></div>`).join("")}</div>`:"";
+  const AR=alertasRec();const cardR=AR.length?`<div class="card alerta"><h2>🔔 Cobros recurrentes por atender</h2>${AR.slice(0,6).map(x=>`<div class="click vrow" data-r="${esc(x.r.id)}"><span class="chip ${ESTR[x.est][1]}">${ESTR[x.est][0]}</span> <b>${esc(x.r.nombre)}</b> <span class="small muted">${esc(x.fecha)} · ${x.monto?fmt(x.monto):"variable"}</span>${btnYa(x)}</div>`).join("")}</div>`:"";
   const ATC=alertaPagoTC();const cardTC=ATC?`<div class="card alerta click" id="rTC"><h2>💳 Pago de la tarjeta: ${ATC.d<0?"venció hace "+(-ATC.d)+" días":ATC.d===0?"vence HOY":"vence en "+ATC.d+" días"} (${esc(ATC.R.pagarAntes)})</h2><div class="small">Pago total ${fmt(ATC.R.pagoTotal)} · mínimo ${fmt(ATC.R.pagoMinimo)}${ATC.pagado?` · ya pagaste ${fmt(ATC.pagado)}`:""}</div></div>`:"";
   $("#view").innerHTML=cardTC+cardV+cardR+`
   <div class="filters">${selLente("lR")}<select id="mesSel">${ms.map(k=>`<option ${k===MESSEL?"selected":""}>${k}</option>`).join("")}</select>
@@ -979,6 +979,22 @@ function autoRegistrar(){ // recurrentes que no pasan por el banco (efectivo, ot
       S.mov.push({id:uid(),fecha:f,cuenta,desc:"",estab:r.comercio||r.nombre,concepto:r.nombre,categoria:r.categoria||"",tipo:tipoParaCuenta(cuenta,"Gasto débito"),valor:monto||0,origen:"recurrente",conciliacion:"",revisar:monto?"":"Recurrente sin valor: escríbelo",nota:"Anotado automáticamente (recurrente)",adjuntos:[],recId:r.id,editado:new Date().toISOString()});n++}
     if(ocurrencias(r,desde,hoy).length){r.ultimoAuto=hoy;r.editado=new Date().toISOString()}}
   if(n){changed();aviso(`${n} pago${n>1?"s":""} recurrente${n>1?"s":""} anotado${n>1?"s":""} automáticamente (efectivo u otra cuenta).`)}return n}
+// ✔ Ya se cobró: sin esperar el extracto. Vincula el movimiento más probable o lo anota; al importar luego el extracto se une solo (conciliación).
+function btnYa(x){return` <button class="b s yaC" data-yc="${esc(x.r.id)}|${esc(x.fecha)}" title="Marcar este cobro como hecho">✔ Ya se cobró</button>`}
+function candidatoYa(r,f,monto){const tol=r.unidad==="meses"||r.unidad==="anios"?10:3;const ocup=new Set();
+  for(const q of S.rec||[])for(const y of estadoRec(q))if(y.pago){(y.pago.partes||[y.pago]).forEach(m=>ocup.add(m.id))}
+  return S.mov.filter(m=>!ocup.has(m.id)&&(!m.recId||m.recId===r.id)&&Math.abs(diasEntre(m.fecha,f))<=tol&&monto>0&&Math.abs(m.valor-monto)<=Math.max(500,monto*0.01)&&(!m.concepto||coincideTexto(r,m))&&tipoInfo(m.tipo||"Gasto débito").flujo<=0)
+   .sort((a,b)=>Math.abs(a.valor-monto)-Math.abs(b.valor-monto)||Math.abs(diasEntre(a.fecha,f))-Math.abs(diasEntre(b.fecha,f)))[0]||null}
+async function yaCobro(rid,f){const r=(S.rec||[]).find(x=>x.id===rid);if(!r)return;const v=vigenteEn(r,f);let monto=v.monto;
+  if(!(monto>0)){const x=await new Promise(ok=>{let res=null;dlg("¿Cuánto se cobró "+r.nombre+"?",`<label>Valor cobrado</label><input data-c="monto" inputmode="decimal" style="width:100%" autofocus>`,[["Cancelar","",()=>cerrar()],["Aplicar","p",()=>{res={monto:$("#dlgB [data-c=monto]").value};cerrar()}]]);$("#dlg").addEventListener("close",()=>ok(res),{once:true})});if(!x)return;monto=parseNum(String(x.monto||"").replace(/\.(?=\d{3}(\D|$))/g,""));if(!(monto>0))return aviso("Escribe el valor cobrado.")}
+  const c=candidatoYa(r,f,monto);const ahora=new Date().toISOString();
+  if(c){const antes=c.recId;c.recId=r.id;c.editado=ahora;changed();render();
+    deshacer(`✔ ${r.nombre}: unido al movimiento del ${c.fecha} (${fmt(c.valor)})`,()=>{const m=S.mov.find(y=>y.id===c.id);if(m){if(antes)m.recId=antes;else delete m.recId;m.editado=new Date().toISOString();changed();render()}});return}
+  const fecha=f>hoyISO()?hoyISO():f;
+  const nm={id:uid(),fecha,cuenta:v.cuenta,desc:"",estab:r.comercio||r.nombre,concepto:r.nombre,categoria:r.categoria||"",tipo:tipoParaCuenta(v.cuenta,"Gasto débito"),valor:monto,origen:"manual",conciliacion:"",revisar:"",nota:"Marcado como cobrado (✔ Ya se cobró)",adjuntos:[],recId:r.id,editado:ahora};
+  S.mov.push(nm);changed();render();
+  deshacer(`✔ ${r.nombre} anotado: ${fmt(monto)} el ${fecha}`,()=>{S.mov=S.mov.filter(y=>y.id!==nm.id);(S.eliminados=S.eliminados||[]).push({id:nm.id,fecha:new Date().toISOString()});changed();render()})}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest(".yaC");if(!b)return;e.preventDefault();e.stopPropagation();const [rid,f]=b.dataset.yc.split("|");yaCobro(rid,f)},true);
 let FR={mes:"",ver:"activos"};
 function vRec(){
   const hoy=hoyISO();if(!FR.mes)FR.mes=hoy.slice(0,7);const R=(S.rec||[]);
@@ -988,7 +1004,7 @@ function vRec(){
   const totE=delMes.reduce((a,x)=>a+(x.monto||0),0),totP=delMes.filter(x=>x.pago).reduce((a,x)=>a+x.pago.valor,0);
   const L=R.filter(r=>FR.ver==="todos"||(FR.ver==="activos"?r.activo:!r.activo)).map(r=>{const prox=estadoRec(r,restarDias(hoy,-400)).find(x=>x.fecha>=hoy&&!x.pago);return{r,prox,v:vigenteEn(r,hoy)}}).sort((a,b)=>(a.prox?a.prox.fecha:"9")<(b.prox?b.prox.fecha:"9")?-1:1);
   const mensual=R.filter(r=>r.activo).reduce((a,r)=>{const v=vigenteEn(r,hoy).monto||0;const k=r.unidad==="meses"?1/(+r.cada||1):r.unidad==="anios"?1/(12*(+r.cada||1)):r.unidad==="semanas"?4.345/(+r.cada||1):30.4/(+r.cada||1);return a+v*k},0);
-  $("#view").innerHTML=`${A.length?`<div class="card alerta"><h2>🔔 Cobros recurrentes por atender (${A.length})</h2>${A.slice(0,12).map(x=>`<div class="click vrow" data-r="${esc(x.r.id)}"><span class="chip ${ESTR[x.est][1]}">${ESTR[x.est][0]}</span> <b>${esc(x.r.nombre)}</b> <span class="small muted">${esc(x.fecha)} · ${x.monto?fmt(x.monto):"valor variable"} · ${esc(vigenteEn(x.r,x.fecha).cuenta)}</span></div>`).join("")}</div>`:""}
+  $("#view").innerHTML=`${A.length?`<div class="card alerta"><h2>🔔 Cobros recurrentes por atender (${A.length})</h2>${A.slice(0,12).map(x=>`<div class="click vrow" data-r="${esc(x.r.id)}"><span class="chip ${ESTR[x.est][1]}">${ESTR[x.est][0]}</span> <b>${esc(x.r.nombre)}</b> <span class="small muted">${esc(x.fecha)} · ${x.monto?fmt(x.monto):"valor variable"} · ${esc(vigenteEn(x.r,x.fecha).cuenta)}</span>${btnYa(x)}</div>`).join("")}</div>`:""}
   <div class="kpis"><div class="kpi"><div class="l">Recurrentes activos</div><div class="v">${R.filter(r=>r.activo).length}</div></div><div class="kpi"><div class="l">Costo mensual estimado</div><div class="v neg">${fmt(mensual)}</div></div><div class="kpi"><div class="l">Esperado en ${esc(perLbl(FR.mes))}</div><div class="v">${fmt(totE)}</div></div><div class="kpi"><div class="l">Ya pagado en ${esc(perLbl(FR.mes))}</div><div class="v pos">${fmt(totP)}</div></div></div>
   <div class="card"><div class="filters"><button class="b s" id="rmPrev">◀</button><b style="align-self:center">${esc(perLbl(FR.mes))}</b><button class="b s" id="rmNext">▶</button><span class="sp"></span><button class="b p" id="rNew">+ Recurrente</button></div>
    <div class="tw"><table><tr><th>Fecha</th><th>Recurrente</th><th>Cuenta</th><th class="n">Esperado</th><th>Estado</th></tr>${delMes.map(x=>`<tr class="click" data-r="${esc(x.r.id)}"><td>${esc(x.fecha)}</td><td><b>${esc(x.r.nombre)}</b><div class="small muted">${esc(x.r.tipo)}${x.pago?` · pagado ${esc(x.pago.fecha)} ${fmt(x.pago.valor)}`:""}</div></td><td class="small">${esc(vigenteEn(x.r,x.fecha).cuenta)}</td><td class="n">${x.monto?fmt(x.monto):"variable"}</td><td><span class="chip ${ESTR[x.est][1]}">${ESTR[x.est][0]}</span></td></tr>`).join("")||'<tr><td class="muted">Nada este mes</td></tr>'}</table></div></div>
@@ -1575,7 +1591,7 @@ function previsualizar(rows,origen){if(!rows)return;rows.forEach((m,i)=>{if(m&&m
     respaldoAuto("antes de importar");
     document.querySelectorAll("[data-pt]").forEach(s=>PREV[+s.dataset.pt].m.tipo=s.value);
     let a=0,c=0;document.querySelectorAll("[data-p]").forEach(ch=>{if(!ch.checked)return;const p=PREV[+ch.dataset.p];
-      if(p.acc==="conc"){const x=p.con;Object.assign(p.m,{estab:x.estab||p.m.estab,concepto:x.concepto,categoria:x.categoria||p.m.categoria,nota:[x.nota,p.m.nota].filter(Boolean).join(" · "),adjuntos:x.adjuntos||[],conciliacion:"conciliado",filaSheets:x.filaSheets,revisar:""});if(x.tipo==="Gasto de otra cuenta")p.m.tipo=x.tipo;S.mov=S.mov.filter(y=>y.id!==x.id);c++}
+      if(p.acc==="conc"){const x=p.con;Object.assign(p.m,{estab:x.estab||p.m.estab,concepto:x.concepto,categoria:x.categoria||p.m.categoria,nota:[x.nota,p.m.nota].filter(Boolean).join(" · "),adjuntos:x.adjuntos||[],conciliacion:"conciliado",filaSheets:x.filaSheets,revisar:""});if(x.recId&&!p.m.recId)p.m.recId=x.recId;if(x.tipo==="Gasto de otra cuenta")p.m.tipo=x.tipo;S.mov=S.mov.filter(y=>y.id!==x.id);c++}
       S.mov.push(p.m);a++});
     changed();cerrar();alert(`${a} movimientos importados (${c} unidos con lo que ya tenías anotado).`);render()}]]);
 }
