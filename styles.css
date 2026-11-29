@@ -424,3 +424,4 @@ body[data-ocu~="fin"] #mods [data-mod="fin"],body[data-ocu~="dia"] #mods [data-m
 .mkb.on{background:color-mix(in srgb,var(--pri) 14%,var(--card));border-color:var(--pri)}.mkb.off{filter:grayscale(1);opacity:.4}
 .mkb.auto::after{content:"";position:absolute;right:3px;top:3px;width:6px;height:6px;border-radius:50%;background:var(--pri);opacity:.85}.mkb.off.auto::after{background:var(--mut,#999)}
 .mkmini{margin-left:6px;font-size:.85em;opacity:.85;white-space:nowrap}
+a.lnkf{text-decoration:none;border-bottom:1px dotted currentColor;white-space:normal}

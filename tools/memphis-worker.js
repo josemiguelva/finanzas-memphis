@@ -1,6 +1,6 @@
 // =====================================================================================================
 // Intermediario de Memphis para Cloudflare Workers (gratis). Pegar tal cual en el editor del Worker.
-// Versión 4.1 (vista previa de X, Instagram, Facebook, Threads y TikTok; una lista de avisos por persona: varios perfiles, cada uno con su chat de Telegram). Solo trabaja para tu Memphis y exige la cabecera X-Memphis-Clave = variable secreta MEMPHIS_CLAVE.
+// Versión 5 (selector de archivos de Dropbox y Google Drive; vista previa de X, Instagram, Facebook, Threads y TikTok; una lista de avisos por persona: varios perfiles, cada uno con su chat de Telegram). Solo trabaja para tu Memphis y exige la cabecera X-Memphis-Clave = variable secreta MEMPHIS_CLAVE.
 //   GET  /ics?u=<dirección secreta iCal>   → trae tu calendario (Google, Outlook o iCloud)
 //   GET  /tg/<ruta del archivo>            → trae un adjunto de tu bot de Telegram
 //   GET  /meta?u=<enlace>                  → título, descripción e imagen de una página (vista previa)
@@ -78,9 +78,44 @@ async function enviarPendientes(env) {
   for (const k of L.keys.slice(0, 20)) n += await enviarDe(env, k.name);
   return n;
 }
+
+// ---------- 📂 Selector de archivos (Dropbox y Google Drive): página aparte, en el dominio del Worker, para que esos
+// scripts de terceros nunca corran dentro de Memphis. Lo elegido (nombre y enlace) se deja 10 min en KV para que Memphis lo recoja.
+const RE_TOK = /^[A-Za-z0-9_-]{20,64}$/;
+const escH = s => String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function paginaPicker(u) {
+  const s = u.searchParams.get("s"), t = u.searchParams.get("t") || "", ak = u.searchParams.get("ak") || "", gc = u.searchParams.get("gc") || "", gk = u.searchParams.get("gk") || "", ga = u.searchParams.get("ga") || "";
+  if (!RE_TOK.test(t) || !["dropbox", "google"].includes(s) || ak && !/^[a-z0-9]{8,24}$/.test(ak) || gc && !/^[\w.-]{10,120}\.apps\.googleusercontent\.com$/.test(gc) || gk && !/^[\w-]{20,60}$/.test(gk) || ga && !/^\d{4,20}$/.test(ga)) return new Response("Solicitud no válida", { status: 400 });
+  const base = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Elegir archivo</title>
+<style>body{font:16px system-ui,sans-serif;margin:0;padding:24px;background:#f5f6f8;color:#222;text-align:center}button{font-size:1.1em;padding:14px 22px;border-radius:12px;border:0;background:#1f4e78;color:#fff;cursor:pointer;margin:8px}#m{margin-top:16px;color:#555}input{width:100%;max-width:520px;padding:10px;border-radius:8px;border:1px solid #ccc;font-size:1em}.s{font-size:.85em;color:#777}</style></head><body>
+<h2>📂 ${s === "dropbox" ? "Dropbox" : "Google Drive"}</h2><p class="s">Elige uno o varios archivos. En Memphis se guarda solo el enlace y el nombre, nunca el archivo.</p>
+<button id="b">Elegir de ${s === "dropbox" ? "Dropbox" : "Google Drive"}</button><div id="m"></div>
+<details style="margin-top:22px"><summary class="s">¿No abre el selector? Pega aquí el enlace compartido</summary><p><input id="pu" placeholder="https://…"></p><button id="pb">Enviar este enlace</button></details>
+<script>
+const T=${JSON.stringify(t)};const msg=x=>document.getElementById("m").textContent=x;
+async function enviar(L){msg("Enviando a Memphis…");const r=await fetch("/pick/"+T,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(L)});
+  if(r.ok){msg("✔ Listo. Vuelve a Memphis: el enlace aparecerá en tu nota.");try{if(window.opener)window.opener.postMessage({memphisPick:T},"*")}catch(e){}setTimeout(()=>{try{window.close()}catch(e){}},1200)}else msg("No se pudo enviar ("+r.status+")")}
+document.getElementById("pb").onclick=()=>{const v=document.getElementById("pu").value.trim();if(/^https:\\/\\//.test(v))enviar([{nombre:"",url:v,mime:""}])};
+</script>`;
+  if (s === "dropbox") return new Response(base + `<script src="https://www.dropbox.com/static/api/2/dropins.js" id="dropboxjs" data-app-key="${escH(ak)}"></script>
+<script>document.getElementById("b").onclick=()=>{try{Dropbox.choose({linkType:"preview",multiselect:true,folderselect:true,success:f=>enviar(f.map(x=>({nombre:x.name,url:x.link,mime:x.isDir?"carpeta":""}))),cancel:()=>msg("Cancelado")})}catch(e){msg("No se pudo abrir el selector de Dropbox: "+e.message+". Revisa que el dominio de este Worker esté en «Chooser/Saver domains» de tu app de Dropbox.")}};</script></body></html>`, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+  return new Response(base + `<script src="https://accounts.google.com/gsi/client"></script><script src="https://apis.google.com/js/api.js"></script>
+<script>const GC=${JSON.stringify(gc)},GK=${JSON.stringify(gk)},GA=${JSON.stringify(ga)};let tok=null;
+function picker(){const v=new google.picker.DocsView().setIncludeFolders(true).setSelectFolderEnabled(true);
+  new google.picker.PickerBuilder().addView(v).addView(google.picker.ViewId.RECENTLY_PICKED).enableFeature(google.picker.Feature.MULTISELECT_ENABLED).setOAuthToken(tok).setDeveloperKey(GK).setAppId(GA).setLocale("es")
+   .setCallback(d=>{if(d.action===google.picker.Action.PICKED)enviar(d.docs.map(x=>({nombre:x.name,url:x.url,mime:x.mimeType||""})));else if(d.action===google.picker.Action.CANCEL)msg("Cancelado")}).build().setVisible(true)}
+document.getElementById("b").onclick=()=>{if(!GC||!GK){msg("Faltan el ID de cliente o la clave de API de Google (en Memphis: Ajustes › Conexiones › Enlazar archivos).");return}
+  gapi.load("picker",()=>{const c=google.accounts.oauth2.initTokenClient({client_id:GC,scope:"https://www.googleapis.com/auth/drive.file",callback:r=>{if(r.error){msg("Google no dio permiso: "+r.error);return}tok=r.access_token;picker()}});c.requestAccessToken()})};</script></body></html>`, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+}
 export default {
   async fetch(req, env) {
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+    { const u0 = new URL(req.url);
+      if (req.method === "GET" && u0.pathname === "/picker") return paginaPicker(u0);
+      if (req.method === "POST" && u0.pathname.startsWith("/pick/")) { const t = u0.pathname.slice(6); if (!RE_TOK.test(t) || !env.AVISOS) return new Response("no", { status: 400 });
+        let L; try { L = await req.json() } catch (e) { return new Response("no", { status: 400 }) }
+        L = (Array.isArray(L) ? L : []).slice(0, 30).map(x => ({ nombre: String(x.nombre || "").slice(0, 200), url: String(x.url || "").slice(0, 2000), mime: String(x.mime || "").slice(0, 100) })).filter(x => /^https:\/\//.test(x.url));
+        await env.AVISOS.put("pick:" + t, JSON.stringify(L), { expirationTtl: 600 }); return new Response("ok") } }
     if (!env.MEMPHIS_CLAVE || env.MEMPHIS_CLAVE.length < 20) return no(500, "Falta la variable secreta MEMPHIS_CLAVE en el Worker");
     if (!igual(req.headers.get("X-Memphis-Clave") || "", env.MEMPHIS_CLAVE)) return no(403, "Clave incorrecta");
     const u = new URL(req.url);
@@ -102,6 +137,7 @@ export default {
     if (u.pathname === "/avisos/estado") { if (!env.AVISOS) return json({ kv: false }); const ch = u.searchParams.get("chat") || ""; const c = (RE_CHAT.test(ch) ? await leerCfg(env, ch) : await env.AVISOS.get("cfg", "json")) || {}, ahora = Date.now(), L = c.lista || [], env6 = new Set(c.enviados || []);
       const prox = L.filter(a => a.t > ahora - 6 * 3600e3 && !env6.has(a.id)).sort((a, b) => a.t - b.t)[0];
       return json({ kv: true, subido: c.subido || 0, n: L.length, pendientes: L.filter(a => !env6.has(a.id) && a.t > ahora).length, enviados: env6.size, proximo: prox ? prox.t : 0, latido: +(await env.AVISOS.get("latido") || 0), ahora }) }
+    if (u.pathname.startsWith("/pick/")) { const t = u.pathname.slice(6); if (!RE_TOK.test(t) || !env.AVISOS) return no(400, "no"); const v = await env.AVISOS.get("pick:" + t); if (v) await env.AVISOS.delete("pick:" + t); return json({ listo: !!v, archivos: v ? JSON.parse(v) : [] }) }
     if (u.pathname === "/meta") { const d = urlPublica(u.searchParams.get("u")); if (!d) return no(400, "Dirección no permitida"); try { return json(await meta(d)) } catch (e) { return json({ url: d.href, error: String(e && e.message || e) }) } }
     if (u.pathname === "/img") {
       const d = urlPublica(u.searchParams.get("u")); if (!d) return no(400, "Dirección no permitida");
@@ -120,7 +156,7 @@ export default {
       const ruta = u.pathname.slice(4);
       if (!/^[\w./-]{1,300}$/.test(ruta) || ruta.includes("..")) return no(400, "Ruta no válida");
       destino = new URL(`https://api.telegram.org/file/bot${bot}/${ruta}`);
-    } else if (u.pathname === "/version") return json({ v: 4, avisos: !!env.AVISOS });
+    } else if (u.pathname === "/version") return json({ v: 5, avisos: !!env.AVISOS });
     else return no(404, "No existe");
     const r = await fetch(destino.href, { headers: { "User-Agent": "Memphis" }, redirect: "follow", cf: { cacheTtl: 0 } });
     const h = new Headers(cors);
