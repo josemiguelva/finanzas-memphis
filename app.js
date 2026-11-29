@@ -100,7 +100,7 @@ const isTC=c=>/VISA|MASTER|TC|TARJETA/i.test(c||"");
 //   clave = PBKDF2-SHA256(frase, salt, 600.000 iteraciones) → AES-256-GCM
 //   dentro va todo el estado, incluida la "llave de datos" (dek) con la que se cifran los adjuntos.
 // Adjunto (.fma): "FMA1" + iv(12) + AES-256-GCM(dek, contenido)  (AAD = "fma|"+sha)
-const APP_VERSION="2026.11.29-biblio-ancho";
+const APP_VERSION="2026.11.29-offline";
 const APP_ID="finanzas-memphis",FORMATO=3,ITER=600000,AAD_DATOS=new TextEncoder().encode("finanzas-memphis|datos");
 const CR={kek:null,salt:null,dek:null,deks:new Map()};
 const enc=new TextEncoder(),dec=new TextDecoder();
@@ -356,7 +356,9 @@ async function abrirRemoto2(o){
 function pedirClave(msg){if(editando())return Promise.resolve(null);return new Promise(ok=>{let v=null;dlg("Clave",`<p class="small">${esc(msg)}</p><input type="password" id="pcK" style="width:100%">`,[["Cancelar","",()=>cerrar()],["Usar","p",()=>{v=$("#pcK").value;cerrar()}]]);$("#dlg").addEventListener("close",()=>ok(v),{once:true})})}
 function editando(){return $("#dlg").open}
 async function dbxSync(motivo){
-  if(!conDropbox())return;if(DBX.pausa&&motivo!=="manual")return;if(motivo==="manual"){DBX.pausa=false;DBX.danado=false}if(DBX.ocupado){DBX.pendiente=true;return}DBX.ocupado=true;
+  if(!conDropbox())return;if(DBX.pausa&&motivo!=="manual")return;if(motivo==="manual"){DBX.pausa=false;DBX.danado=false}
+  if(navigator.onLine===false){status("📴 Sin internet: todo queda guardado en este dispositivo y se sincroniza solo al volver la conexión");if(motivo==="manual")aviso("📴 Sin internet. Tus cambios quedan guardados aquí y se envían solos cuando vuelva la conexión.");return}
+  if(DBX.ocupado){DBX.pendiente=true;return}DBX.ocupado=true;
   try{
     status("Sincronizando con Dropbox…");
     const meta=await dbxMeta(DBX_RUTA);let res=null;
@@ -470,7 +472,8 @@ function vPapelera(){const P=(S.papelera||[]).map((p,i)=>({p,i})).reverse();
 async function respaldosAlAbrir(){if(!S)return;try{const u=+(await DB.get("ultBkAuto"))||0;if(Date.now()-u>6*3600e3){await respaldoAuto("al abrir");await DB.set("ultBkAuto",Date.now())}await respaldosPeriodicos()}catch(e){}}
 setInterval(()=>{if(conDropbox()&&!document.hidden)dbxSync("intervalo")},45000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&conDropbox())dbxSync("visible")});
-window.addEventListener("online",()=>{if(conDropbox())dbxSync("online")});
+window.addEventListener("online",()=>{status("Conexión de vuelta: sincronizando…");if(conDropbox())setTimeout(()=>dbxSync("online"),1500)});
+window.addEventListener("offline",()=>status("📴 Sin internet: sigues trabajando normal; se sincroniza al volver la conexión"));
 
 // ======================= Arranque, bloqueo y desbloqueo =======================
 let SOBRE=null,SOBRE_EXTERNO=false;
@@ -485,7 +488,7 @@ async function boot(){
     if(SOBRE)pantallaBloqueo("Dropbox conectado ✓. Escribe tu clave para terminar.");
     else{pantallaBienvenida();aviso("Dropbox conectado ✓. Todavía no hay datos en Dropbox: importa tus datos o empieza desde cero.")}}
   else if(SOBRE)pantallaBloqueo();else pantallaBienvenida();
-  if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(reg=>{let t0=Date.now();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&Date.now()-t0>30*60000){t0=Date.now();reg.update().catch(()=>{})}})}).catch(()=>{});
+  if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(reg=>{let t0=Date.now();window.addEventListener("online",()=>reg.update().catch(()=>{}));document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&Date.now()-t0>30*60000){t0=Date.now();reg.update().catch(()=>{})}})}).catch(()=>{});
     // si se instaló una versión nueva mientras la app estaba abierta, se avisa (o se recarga sola si está bloqueada)
     let hubo=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!hubo){hubo=true;return}if(!S){location.reload();return}
       if(!document.getElementById("nuevaV")){const d=document.createElement("div");d.id="nuevaV";d.className="toast";d.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:99;display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);padding:10px 14px;border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.2)";d.innerHTML='Hay una versión nueva de Memphis <button class="b s p">Actualizar</button>';d.querySelector("button").onclick=()=>{Promise.resolve(dirty?persist():0).catch(()=>{}).finally(()=>location.reload())};document.body.appendChild(d)}})}
