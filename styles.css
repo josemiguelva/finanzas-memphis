@@ -426,3 +426,14 @@ body[data-ocu~="fin"] #mods [data-mod="fin"],body[data-ocu~="dia"] #mods [data-m
 .mkmini{margin-left:6px;font-size:.85em;opacity:.85;white-space:nowrap}
 a.lnkf{text-decoration:none;border-bottom:1px dotted currentColor;white-space:normal}
 .vrow .yaC{float:right;margin-left:8px;padding:2px 8px}
+/* 🏷 editor de etiquetas en chips y listas tocables (celular) */
+.ce-wrap{margin:8px 0}.ce-box{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:6px;background:var(--card)}
+.ce-list{display:contents}.ce{display:inline-flex;align-items:center;border-radius:999px;background:var(--chip);border:1px solid transparent;max-width:100%}
+.ce.tx{background:transparent;border:1px dashed var(--mut)}.ce.off{opacity:.55}.ce.off .ce-t{text-decoration:line-through}
+.ce-t{border:0;background:none;color:inherit;font:inherit;font-size:14px;padding:6px 4px 6px 12px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60vw}
+span.ce-t{cursor:default}.ce.off .ce-t{padding-right:12px}.ce-n{font-size:11px;color:var(--mut)}
+.ce-x{border:0;background:none;color:var(--mut);min-width:34px;min-height:34px;font-size:15px;cursor:pointer;border-radius:999px}.ce-x:hover{color:var(--bad)}
+.ce-in{flex:1;min-width:130px;border:0!important;outline:0;background:transparent;font-size:16px;padding:6px;color:inherit}
+.ce-sug,.ldd{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.ce-s,.ldd button{border:1px solid var(--line);border-radius:999px;background:var(--card);color:inherit;font:inherit;font-size:14px;padding:7px 12px;cursor:pointer}
+.ce-s.nuevo{border-style:dashed;color:var(--pri)}.ldd{max-height:40vh;overflow-y:auto;padding:4px 0}
