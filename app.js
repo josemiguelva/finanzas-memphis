@@ -100,7 +100,7 @@ const isTC=c=>/VISA|MASTER|TC|TARJETA/i.test(c||"");
 //   clave = PBKDF2-SHA256(frase, salt, 600.000 iteraciones) → AES-256-GCM
 //   dentro va todo el estado, incluida la "llave de datos" (dek) con la que se cifran los adjuntos.
 // Adjunto (.fma): "FMA1" + iv(12) + AES-256-GCM(dek, contenido)  (AAD = "fma|"+sha)
-const APP_VERSION="2026.11.28-comun";
+const APP_VERSION="2026.11.28-marcas";
 const APP_ID="finanzas-memphis",FORMATO=3,ITER=600000,AAD_DATOS=new TextEncoder().encode("finanzas-memphis|datos");
 const CR={kek:null,salt:null,dek:null,deks:new Map()};
 const enc=new TextEncoder(),dec=new TextDecoder();
@@ -207,7 +207,7 @@ function migrar(st){
     id:ID.test(String(m.id))?String(m.id):uid(),fecha:String(m.fecha),cuenta:str(m.cuenta),desc:str(m.desc),estab:str(m.estab),concepto:str(m.concepto),categoria:str(m.categoria),
     tipo:str(m.tipo),valor:Math.abs(+m.valor)||0,origen:str(m.origen),conciliacion:["","conciliado","solo_banco","solo_registro","pendiente"].includes(m.conciliacion)?m.conciliacion:"",
     revisar:str(m.revisar),nota:str(m.nota),filaSheets:Number.isInteger(+m.filaSheets)&&m.filaSheets!==null&&m.filaSheets!==""?+m.filaSheets:null,hash:str(m.hash),revisado:!!m.revisado,
-    recId:m.recId!=null&&m.recId!==""&&ID.test(String(m.recId))?String(m.recId):undefined,hora:/^([01]\d|2[0-3]):[0-5]\d$/.test(String(m.hora||""))?String(m.hora):undefined,pagador:["yo","fam","ext"].includes(m.pagador)?m.pagador:undefined,bzv:Number.isInteger(+m.bzv)&&+m.bzv>0?+m.bzv:undefined,orden:Number.isInteger(+m.orden)&&m.orden!==null&&m.orden!==""?+m.orden:undefined,tc:m.tc&&typeof m.tc==="object"?normTC(m.tc):undefined,editado:typeof m.editado==="string"&&/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(m.editado)?m.editado:null,
+    recId:m.recId!=null&&m.recId!==""&&ID.test(String(m.recId))?String(m.recId):undefined,hora:/^([01]\d|2[0-3]):[0-5]\d$/.test(String(m.hora||""))?String(m.hora):undefined,pagador:["yo","fam","ext"].includes(m.pagador)?m.pagador:undefined,com:m.com==="si"||m.com==="no"?m.com:undefined,bzv:Number.isInteger(+m.bzv)&&+m.bzv>0?+m.bzv:undefined,orden:Number.isInteger(+m.orden)&&m.orden!==null&&m.orden!==""?+m.orden:undefined,tc:m.tc&&typeof m.tc==="object"?normTC(m.tc):undefined,editado:typeof m.editado==="string"&&/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(m.editado)?m.editado:null,
     adjuntos:(Array.isArray(m.adjuntos)?m.adjuntos:[]).filter(a=>a&&typeof a==="object").map(normA)}));
   const adjV=a=>a&&typeof a==="object";
   st.venc=(Array.isArray(st.venc)?st.venc:[]).filter(v=>v&&typeof v==="object"&&ISO.test(String(v.vence))).map(v=>({id:ID.test(String(v.id))?String(v.id):uid(),
@@ -302,7 +302,7 @@ async function dbxMeta(p){return reint(()=>_dbxMeta(p))}
 async function dbxDown(p){return reint(()=>_dbxDown(p))}
 async function dbxUp(p,d,m){return reint(()=>_dbxUp(p,d,m))}
 // ---- Fusión de cambios entre dispositivos (por movimiento, con ancestro común) ----
-const huella=m=>{const a=[m.fecha,m.cuenta,m.desc,m.estab,m.concepto,m.categoria,m.tipo,+m.valor,m.nota,m.revisar,m.conciliacion,!!m.revisado,(m.adjuntos||[]).map(a=>a.sha||a.url||"").join(",")];if(m.hora)a.push("h"+m.hora);if(m.pagador)a.push("p"+m.pagador);return JSON.stringify(a)};
+const huella=m=>{const a=[m.fecha,m.cuenta,m.desc,m.estab,m.concepto,m.categoria,m.tipo,+m.valor,m.nota,m.revisar,m.conciliacion,!!m.revisado,(m.adjuntos||[]).map(a=>a.sha||a.url||"").join(",")];if(m.hora)a.push("h"+m.hora);if(m.pagador)a.push("p"+m.pagador);if(m.com)a.push("c"+m.com);return JSON.stringify(a)};
 const huellas=L=>{const o={};for(const m of L)o[m.id]=huella(m);return o};
 const huellaV=v=>JSON.stringify([v.tipo,v.titulo,v.comercio,+v.valor,v.inicio,+v.meses,v.vence,+v.avisar,v.movId,v.nota,v.estado,(v.adjuntos||[]).map(a=>a.sha||a.url||"").join(",")]);
 const huellaR=r=>JSON.stringify([r.nombre,+r.monto,+r.cada,r.unidad,r.inicio,r.cuenta,r.auto,r.activo,+r.avisar,r.fin,r.tipo,r.categoria,r.comercio,r.patron,r.nota,r.autoRegistro,r.ultimoAuto,JSON.stringify(r.historial||[])]);

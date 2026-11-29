@@ -32,7 +32,7 @@ function migrarSalud(st,{ISO,ID,normA}){
       enlaces:(Array.isArray(r.enlaces)?r.enlaces:[]).filter(l=>l&&/^https?:\/\//i.test(String(l.url))).map(l=>({url:s(l.url,2000),titulo:s(l.titulo,300),modo:l.modo==="completo"?"completo":"titulo",captura:/^[0-9a-f]{64}$/.test(String(l.captura||""))?String(l.captura):""})).slice(0,100),
       fuentes:(Array.isArray(r.fuentes)?r.fuentes:[]).filter(f=>f&&/^https:\/\//i.test(String(f.url))).map(f=>({de:["capacities","notion"].includes(f.de)?f.de:"otro",url:s(f.url,500),archivos:lst(f.archivos,200,30)})).slice(0,5),
       movs:(Array.isArray(r.movs)?r.movs:[]).map(String).filter(x=>ID.test(x)).slice(0,20),
-      creado:dt(r.creado)||new Date().toISOString(),editado:dt(r.editado),
+      creado:dt(r.creado)||new Date().toISOString(),editado:dt(r.editado),com:r.com==="si"||r.com==="no"?r.com:undefined,
       versiones:(Array.isArray(r.versiones)?r.versiones:[]).filter(v=>v&&RE_DT.test(String(v.t))).map(v=>({t:String(v.t),titulo:s(v.titulo,300),texto:s(v.texto,200000)})).slice(-30)};
     const md0=r.medidas&&typeof r.medidas==="object"?r.medidas:{};for(const [k,a,b] of [["temp",30,45],["peso",0.5,400],["talla",20,250],["fc",20,250]]){const x=num(md0[k],a,b);if(x)o.medidas[k]=x}if(md0.pa&&/^\d{2,3}\/\d{2,3}$/.test(String(md0.pa)))o.medidas.pa=String(md0.pa);
     if(r.inc&&typeof r.inc==="object"&&ISO.test(String(r.inc.desde)))o.inc={desde:String(r.inc.desde),dias:Math.round(num(r.inc.dias,0,365))};
@@ -40,7 +40,7 @@ function migrarSalud(st,{ISO,ID,normA}){
   st.perfilesSalud=(Array.isArray(st.perfilesSalud)?st.perfilesSalud:[]).filter(p=>p&&typeof p==="object"&&String(p.nombre||"").trim()).map(p=>({id:ID.test(String(p.id))?String(p.id):uid(),nombre:s(p.nombre,120).trim(),
     nac:iso(p.nac),sangre:s(p.sangre,10),eps:s(p.eps,200),alergias:s(p.alergias,2000),condiciones:s(p.condiciones,5000),medico:s(p.medico,300),notas:s(p.notas,20000),creado:dt(p.creado)||new Date().toISOString(),editado:dt(p.editado)}));
   st.sintomas=Array.isArray(st.sintomas)?[...new Set(lst(st.sintomas,80,500))]:SINT_DEF.slice()}
-const huellaS=r=>JSON.stringify([r.tipo,r.titulo,r.texto,r.fecha,r.hora,r.fechaFin,r.horaFin,r.personas,r.sintomas,r.lugar,r.medico,r.esp,r.estado,r.meds,r.vacunas,r.medidas,r.inc,(r.adjuntos||[]).map(a=>a.sha||a.url||"").join(","),JSON.stringify(r.enlaces||[]),r.movs,(r.versiones||[]).length]);
+const huellaS=r=>JSON.stringify([r.tipo,r.titulo,r.texto,r.fecha,r.hora,r.fechaFin,r.horaFin,r.personas,r.sintomas,r.lugar,r.medico,r.esp,r.estado,r.meds,r.vacunas,r.medidas,r.inc,(r.adjuntos||[]).map(a=>a.sha||a.url||"").join(","),JSON.stringify(r.enlaces||[]),r.movs,(r.versiones||[]).length,...(r.com?[r.com]:[])]);
 const huellaP=p=>JSON.stringify([p.nombre,p.nac,p.sangre,p.eps,p.alergias,p.condiciones,p.medico,p.notas]);
 const huellasS=L=>{const o={};for(const r of L||[])o[r.id]=huellaS(r);return o};
 const huellasP=L=>{const o={};for(const p of L||[])o[p.id]=huellaP(p);return o};
