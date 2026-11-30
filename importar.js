@@ -22,7 +22,9 @@ function normRuta(base,rel){rel=decodeURIComponent(String(rel||"").split(/[?#]/)
   for(const s of rel.split("/")){if(!s||s===".")continue;if(s==="..")parts.pop();else parts.push(s)}return parts.join("/")}
 // ---------------------------------------------------------------- interpretar una nota
 function frontMatter(t){const m=t.match(/^﻿?---\r?\n([\s\S]*?)\r?\n---\r?\n?/);if(!m)return{meta:{},cuerpo:t};const meta={};let k=null;
-  for(const l of m[1].split(/\r?\n/)){const a=l.match(/^([\w ._-]+):\s*(.*)$/);if(a){k=a[1].trim().toLowerCase();const v=a[2].trim().replace(/^["']|["']$/g,"");meta[k]=v.startsWith("[")?v.slice(1,-1).split(",").map(s=>s.trim().replace(/^["']|["']$/g,"")).filter(Boolean):v||[];continue}
+  let pleg=false;
+  for(const l of m[1].split(/\r?\n/)){if(pleg&&k&&/^\s+\S/.test(l)){meta[k]=(meta[k]?meta[k]+" ":"")+l.trim();continue}pleg=false; // valores largos «>-» o «|» en varias líneas
+    const a=l.match(/^([\w ._-]+):\s*(.*)$/);if(a){k=a[1].trim().toLowerCase();const v=a[2].trim().replace(/^["']|["']$/g,"").replace(/''/g,"'");if(/^[>|][+-]?$/.test(v)){meta[k]="";pleg=true;continue}meta[k]=v.startsWith("[")?v.slice(1,-1).split(",").map(s=>s.trim().replace(/^["']|["']$/g,"")).filter(Boolean):v||[];continue}
     const b=l.match(/^\s*-\s+(.+)$/);if(b&&k){if(!Array.isArray(meta[k]))meta[k]=meta[k]?[meta[k]]:[];meta[k].push(b[1].trim().replace(/^["']|["']$/g,""))}}
   return{meta,cuerpo:t.slice(m[0].length)}}
 const fechaImp=v=>{if(!v)return"";const d=new Date(Array.isArray(v)?v[0]:v);return isNaN(d)?"":d.toISOString()};
@@ -35,9 +37,9 @@ function notaDe(ent,texto,arch){const html=/\.html?$/i.test(ent.path);let titulo
     for(const a of [...doc.querySelectorAll("a[href]")]){const r=normRuta(ent.path,a.getAttribute("href"));if(r&&arch.has(r)){refs.push(r);a.replaceWith(doc.createTextNode("📎 "+(a.textContent.trim()||r.split("/").pop())))}}
     cuerpo=htmlAMd(doc.body.innerHTML)||""}
   else{let r=frontMatter(texto.replace(/\r\n/g,"\n"));if(!Object.keys(r.meta).length)r=cabeceraSuelta(r.cuerpo);meta=r.meta;cuerpo=r.cuerpo;
-    cuerpo=cuerpo.replace(/!\[([^\]]*)\]\(<?([^)>]+?)>?(?:\s+"[^"]*")?\)/g,(m,alt,src)=>{const p=normRuta(ent.path,src);if(p&&arch.has(p)){refs.push(p);return""}return/^https?:/.test(src)?`[🖼 ${alt||"imagen"}](${src})`:m})
+    cuerpo=cuerpo.replace(/!\[([^\]]*)\]\(<?((?:[^()<>]|\([^()]*\))+?)>?(?:\s+"[^"]*")?\)/g,(m,alt,src)=>{const p=normRuta(ent.path,src);if(p&&arch.has(p)){refs.push(p);return""}return/^https?:/.test(src)?`[🖼 ${alt||"imagen"}](${src})`:m})
       .replace(/!\[\[([^\]|]+)(\|[^\]]*)?\]\]/g,(m,src)=>{const p=[...arch.keys()].find(k=>k.endsWith("/"+src)||k===src);if(p){refs.push(p);return""}return m})
-      .replace(/(?<!!)\[([^\]]*)\]\(<?([^)>]+?)>?\)/g,(m,tx,src)=>{if(/^https?:|^mailto:/.test(src))return m;const p=normRuta(ent.path,src);if(p&&arch.has(p)){refs.push(p);return"📎 "+(tx||p.split("/").pop())}return tx||m});
+      .replace(/(?<!!)\[([^\]]*)\]\(<?((?:[^()<>]|\([^()]*\))+?)>?\)/g,(m,tx,src)=>{if(/^https?:|^mailto:/.test(src))return m;const p=normRuta(ent.path,src);if(p&&arch.has(p)){refs.push(p);return"📎 "+(tx||p.split("/").pop())}return tx||m});
     const h=cuerpo.match(/^\s*#\s+(.+)\n/);if(meta.title)titulo=String(meta.title);else if(h){titulo=h[1].trim();cuerpo=cuerpo.slice(h[0].length)}}
   const nombre=ent.path.split("/").pop().replace(/\.[^.]+$/,"");if(!titulo)titulo=nombre.replace(/[_]+/g," ");
   const creado=fechaImp(meta.created||meta.creado||meta["fecha de creacion"]||meta["date created"]||meta.date||meta.created_at)||new Date(ent.fecha||Date.now()).toISOString();
