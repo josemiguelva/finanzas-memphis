@@ -8,14 +8,14 @@ const GRUPOS=[["familia cercana","👨‍👩‍👦 Familia cercana"],["familia
 const RELS=["yo","pareja","esposa","esposo","hijo","hija","papá","mamá","hermano","hermana","abuelo","abuela","tío","tía","primo","prima","sobrino","sobrina","suegro","suegra","cuñado","cuñada","nuera","yerno","padrino","madrina","jefe","jefa","colega","compañero de trabajo","estudiante de tesis","estudiante","tutor","asesor","coinvestigador","médico","pediatra","odontólogo","amigo","amiga","vecino","vecina"];
 const PARIENTE=/^(yo|pareja|espos[oa]|hij[oa]|pap[aá]|mam[aá]|herman[oa]|abuel[oa]|t[ií][oa]|prim[oa]|sobrin[oa]|suegr[oa]|cuñad[oa]|nuera|yerno|padrino|madrina)$/i;
 function normDatosP(d){d=d&&typeof d==="object"?d:{};const s=(v,n)=>v==null?"":String(v).slice(0,n).trim(),lst=(v,n,m)=>(Array.isArray(v)?v:[]).map(x=>s(x,n)).filter(Boolean).slice(0,m);
-  const o={rel:s(d.rel,80),grupo:GRUPOS.some(g=>g[0]===d.grupo)?d.grupo:"",tel:lst(d.tel,40,8).map(t=>t.replace(/[^\d+()\- ]/g,"")).filter(Boolean),email:lst(d.email,200,6).filter(e=>/^[^\s@<>"]+@[^\s@<>"]+$/.test(e)),
+  const o={rel:s(d.rel,80),grupo:GRUPOS.some(g=>g[0]===d.grupo)||/^[\p{L}\p{N} _.-]{1,40}$/u.test(String(d.grupo||""))?String(d.grupo||""):"",sub:[...new Set(lst(d.sub,40,10))],tel:lst(d.tel,40,8).map(t=>t.replace(/[^\d+()\- ]/g,"")).filter(Boolean),email:lst(d.email,200,6).filter(e=>/^[^\s@<>"]+@[^\s@<>"]+$/.test(e)),
     dir:s(d.dir,400),cumple:/^\d{4}-\d{2}-\d{2}$/.test(String(d.cumple||""))?String(d.cumple):"",org:s(d.org,200),cargo:s(d.cargo,200),web:/^https:\/\//i.test(String(d.web||""))?s(d.web,500):"",salud:d.salud===true};
   o.extra=(Array.isArray(d.extra)?d.extra:[]).filter(x=>x&&typeof x==="object").map(x=>({k:s(x.k,60),v:s(x.v,400)})).filter(x=>x.k&&x.v).slice(0,20);
   for(const k of Object.keys(o))if(o[k]===""||o[k]===false||(Array.isArray(o[k])&&!o[k].length))delete o[k];
   if(d.tesis&&typeof d.tesis==="object"){const T=d.tesis,fe=v=>/^\d{4}-\d{2}-\d{2}$/.test(String(v||""))?String(v):"";o.tesis={titulo:s(T.titulo,300),programa:s(T.programa,200),inicio:fe(T.inicio),hitos:(Array.isArray(T.hitos)?T.hitos:[]).filter(x=>x&&typeof x==="object"&&s(x.n,200)).map(x=>({n:s(x.n,200),fecha:fe(x.fecha),hecho:x.hecho===true})).slice(0,40)}}
   return o}
 const datosP=f=>(f&&f.datos)||{};
-const grupoNom=g=>(GRUPOS.find(x=>x[0]===(g||""))||GRUPOS[GRUPOS.length-1])[1];
+const grupoNom=g=>{const x=GRUPOS.find(x=>x[0]===(g||""));return x?x[1]:g?"👥 "+g:GRUPOS[GRUPOS.length-1][1]};
 function proxCumple(c,desde){if(!c)return"";const md=c.slice(5),y=+desde.slice(0,4);let f=y+"-"+md;if(f<desde)f=(y+1)+"-"+md;return f}
 function cumpleTxt(c){if(!c)return"";const [y,m,d]=c.split("-");const p=proxCumple(c,hoyISO());const falta=Math.round((dDe(p)-dDe(hoyISO()))/864e5);
   return`🎂 ${+d} ${MESL[+m-1].toLowerCase()}${y!=="0000"?` (${y})`:""} · ${falta===0?"¡hoy!":falta===1?"mañana":"en "+falta+" días"}${y!=="0000"?` cumple ${+p.slice(0,4)-+y}`:""}`}
@@ -59,7 +59,7 @@ async function importarVCFArchivo(fl){if(fl.size>20*1048576){alert("Archivo muy 
 // ---------------------------------------------------------------- vistas (las llama vFichas del Diario)
 let TP={q:"",g:""};
 let TPA=(()=>{try{return JSON.parse(localStorage.getItem("memphisGruposP")||"null")||{}}catch(e){return{}}})();
-function textoFicha(f){const d=datosP(f);return normK([f.nombre,...(f.alias||[]),d.rel,d.org,d.cargo,d.dir,(d.tel||[]).join(" "),(d.email||[]).join(" "),...(d.extra||[]).map(x=>x.k+" "+x.v),f.nota].filter(Boolean).join(" "))}
+function textoFicha(f){const d=datosP(f);return normK([f.nombre,...(f.alias||[]),...(d.sub||[]),d.grupo&&grupoNom(d.grupo),d.rel,d.org,d.cargo,d.dir,(d.tel||[]).join(" "),(d.email||[]).join(" "),...(d.extra||[]).map(x=>x.k+" "+x.v),f.nota].filter(Boolean).join(" "))}
 function listaPersonasHtml(){const q=normK(TP.q),P=(S.fichas||[]).filter(f=>f.tipo==="persona"),T=(S.fichas||[]).filter(f=>f.tipo==="tema"),Lg=lugares();
   const okQ=f=>!q||q.split(/\s+/).every(w=>textoFicha(f).includes(w));
   const ok=f=>{const d=datosP(f);const gq=TP.g==="~"?"":TP.g;return(!TP.g||(TP.g==="*salud"?d.salud:(d.grupo||"")===gq))&&okQ(f)};
@@ -67,17 +67,20 @@ function listaPersonasHtml(){const q=normK(TP.q),P=(S.fichas||[]).filter(f=>f.ti
   const orden=(a,b)=>usos(b).n-usos(a).n||a.nombre.localeCompare(b.nombre,"es");
   const h0=hoyISO(),cum=P.filter(f=>datosP(f).cumple).map(f=>({f,p:proxCumple(datosP(f).cumple,h0)})).filter(x=>x.p<=masDias(h0,30)).sort((a,b)=>a.p.localeCompare(b.p));
   const fila=f=>{const d=datosP(f),u=usos(f),ns=f.tipo==="persona"&&typeof esDe==="function"?(S.salud||[]).filter(r=>esDe(r,f.nombre)).length:0,ico=f.tipo==="persona"?"👤":f.tipo==="lugar"?"📍":"🏷️";
-    const sub=f.tipo==="persona"?[d.rel,d.cargo&&d.org?d.cargo+" · "+d.org:d.cargo||d.org,...(d.extra||[]).slice(0,2).map(x=>x.k+": "+x.v)].filter(Boolean).join(" · "):f.tipo==="lugar"?[(f.alias||[]).join(", "),d.dir].filter(Boolean).join(" · "):"";
+    const sub=f.tipo==="persona"?[(d.sub||[]).join(", "),d.rel,d.cargo&&d.org?d.cargo+" · "+d.org:d.cargo||d.org,...(d.extra||[]).slice(0,2).map(x=>x.k+": "+x.v)].filter(Boolean).join(" · "):f.tipo==="lugar"?[(f.alias||[]).join(", "),d.dir].filter(Boolean).join(" · "):"";
     return`<div class="pfila" data-fi="${esc(f.id)}"><span>${ico}</span><span class="pn"><b>${f.tipo==="tema"?"#":""}${esc(f.nombre)}</b>${sub?` <span class="small muted">${esc(sub)}</span>`:""}</span>${d.salud?'<span title="En Salud">🩺</span>':""}<span class="ps">${u.n?u.n+" ✎":""}${ns?" · "+ns+" 🩺":""}</span></div>`};
   const sec=(id,tit,L,vacio)=>{const abierto=q?L.length>0:(TPA[id]!=null?TPA[id]:L.length<=8);const MAX=q?200:60;
     return`<details class="pgrp" data-pg="${esc(id)}" ${abierto?"open":""}><summary>${tit}<span class="cnt">${L.length}</span></summary>${L.slice(0,MAX).map(fila).join("")||`<p class="small muted" style="padding:4px 10px">${vacio}</p>`}${L.length>MAX?`<p class="small muted" style="padding:4px 10px">… y ${L.length-MAX} más: usa la búsqueda.</p>`:""}</details>`};
   const grupos=GRUPOS.map(([k,l])=>({k,l,L:P.filter(f=>(datosP(f).grupo||"")===k&&ok(f)).sort(orden)})).filter(g=>g.L.length);
+  const secG=g=>{const subs=[...new Set(g.L.flatMap(f=>datosP(f).sub||[]))].sort((a,b)=>a.localeCompare(b,"es"));if(!subs.length||q)return sec("g:"+g.k,g.l,g.L,"");
+    const sinS=g.L.filter(f=>!(datosP(f).sub||[]).length),abierto=TPA["g:"+g.k]!=null?TPA["g:"+g.k]:g.L.length<=8;
+    return`<details class="pgrp" data-pg="${esc("g:"+g.k)}" ${abierto?"open":""}><summary>${g.l}<span class="cnt">${g.L.length}</span></summary><div class="psubs">${subs.map(su=>sec("g:"+g.k+"|"+su,"· "+esc(su),g.L.filter(f=>(datosP(f).sub||[]).includes(su)),"")).join("")}${sinS.length?sec("g:"+g.k+"|~","· (sin subsección)",sinS,""):""}</div></details>`};
   const LL=Lg.filter(okQ).sort(orden),TT=T.filter(okQ).sort(orden);
   return`<div class="filters"><input id="pQ" placeholder="🔎 Buscar personas, lugares y temas: nombre, apodo, grupo, empresa, campo extra…" value="${esc(TP.q)}" style="flex:1;min-width:180px"><select id="pG"><option value="">Todos los grupos</option>${GRUPOS.map(([k,l])=>`<option value="${k||"~"}" ${TP.g===(k||"~")?"selected":""}>${l}</option>`).join("")}<option value="*salud" ${TP.g==="*salud"?"selected":""}>🩺 Incluidas en Salud</option></select>
-     <button class="b s" id="fNP">+ Persona</button><button class="b s" id="pVcf">📇 Importar contactos (.vcf)</button><button class="b s" id="fNT">+ Tema</button><button class="b s" id="fNL">+ Lugar</button><button class="b s" id="pPleg" title="Plegar o desplegar todo">↕</button></div>
+     <button class="b s" id="fNP">+ Persona</button><button class="b s" id="pVcf">📇 Importar contactos (.vcf)</button><button class="b s" id="fNT">+ Tema</button><button class="b s" id="fNL">+ Lugar</button><button class="b s" id="pPleg" title="Plegar o desplegar todo">↕</button><button class="b s" id="pGrA" title="Crear o editar grupos y subsecciones">⚙️ Grupos</button></div>
    ${cum.length&&!q?`<div class="card"><h2>🎂 Cumpleaños próximos</h2>${cum.map(({f})=>`<div class="small click" data-fi="${esc(f.id)}"><b>${esc(f.nombre)}</b> · ${cumpleTxt(datosP(f).cumple)}</div>`).join("")}</div>`:""}
    <p class="small muted">Los más usados van primero. Toca un grupo para plegarlo o desplegarlo; Memphis recuerda cómo lo dejaste.</p>
-   <div class="g2"><div>${grupos.map(g=>sec("g:"+g.k,g.l,g.L,"")).join("")||'<div class="card"><p class="small muted">Nadie con ese filtro. Escribe @Nombre en una nota, crea una persona o importa tus contactos.</p></div>'}</div>
+   <div class="g2"><div>${grupos.map(secG).join("")||'<div class="card"><p class="small muted">Nadie con ese filtro. Escribe @Nombre en una nota, crea una persona o importa tus contactos.</p></div>'}</div>
    <div>${sec("lugares","📍 Lugares",LL,"Define «mi casa», «mi trabajo», tu EPS… para que al escribir se llene el lugar solo.")}${sec("temas","🏷️ Temas, proyectos y clases",TT,"Escribe #Tema (o #[Matemáticas]) en una nota.")}</div></div>`}
 function bindListaPersonas(){const q=$("#pQ");if(q)q.oninput=()=>{TP.q=q.value;clearTimeout(q._t);q._t=setTimeout(()=>{render();const i=$("#pQ");i.focus();i.setSelectionRange(i.value.length,i.value.length)},250)};
   const g=$("#pG");if(g)g.onchange=()=>{TP.g=g.value==="~"?"~":g.value;render()};if($("#pVcf"))$("#pVcf").onclick=importarVCF;if($("#fNL"))$("#fNL").onclick=()=>editarLugar(null);
@@ -95,6 +98,7 @@ function bindDatosPersona(f){if($("#pVcfX"))$("#pVcfX").onclick=()=>descargar(ne
 function editarPersona(f,nombre0){const nf=f||{id:uid(),nombre:nombre0||"",tipo:"persona",alias:[],nota:"",creado:new Date().toISOString(),editado:"",datos:{}};const d=datosP(nf);
   dlg(f?"Editar persona":"Nueva persona",`<label>Nombre</label><input id="fiN" value="${esc(nf.nombre)}" style="width:100%">
    <div class="filters"><label class="small">Relación <input id="pRel" value="${esc(d.rel||"")}" list="relL" placeholder="papá, tía, jefe, estudiante de tesis…" style="width:210px"></label><label class="small">Grupo <select id="pGr">${GRUPOS.map(([k,l])=>`<option value="${k}" ${(d.grupo||"")===k?"selected":""}>${l}</option>`).join("")}</select></label></div>
+   <label class="small">Subsecciones <span class="muted">(toca para marcar; puedes escribir otra)</span></label><div id="pSubs" class="ce-sug"></div><div class="filters"><input id="pSubN" placeholder="Otra: tesista, proveedor, UNAL…" style="flex:1"><button type="button" class="b s" id="pSubA">＋</button></div>
    <datalist id="relL">${RELS.map(r=>`<option value="${r}">`).join("")}</datalist>
    <label class="small"><input type="checkbox" id="pSa" ${d.salud?"checked":""}> 🩺 Incluir en Salud (pariente o persona cercana con historial de salud)</label>
    <label>Otros nombres (apodos, cómo aparece en el banco o en tus otras apps; separados por coma)</label><input id="fiA" value="${esc(nf.alias.join(", "))}" style="width:100%">
@@ -109,7 +113,7 @@ function editarPersona(f,nombre0){const nf=f||{id:uid(),nombre:nombre0||"",tipo:
      if(f&&claveF(n)!==claveF(f.nombre)&&!nf.alias.some(a=>claveF(a)===claveF(f.nombre)))nf.alias.push(f.nombre);
      const lst=v=>v.split(/[,;]/).map(x=>x.trim()).filter(Boolean),cum=$("#pCum").value||(d.cumple&&d.cumple.startsWith("0000")?d.cumple:"");
      Object.assign(nf,{nombre:n,alias:[...new Set([...lst($("#fiA").value),...(f?nf.alias.filter(a=>claveF(a)===claveF(f.nombre)):[])])],nota:$("#fiNo").value,editado:new Date().toISOString(),
-       datos:normDatosP({...d,extra:[...document.querySelectorAll("#pEx .pexf")].map(r=>({k:r.querySelector(".pExK").value,v:r.querySelector(".pExV").value})),rel:$("#pRel").value,grupo:$("#pGr").value,salud:$("#pSa").checked,tel:lst($("#pTel").value),email:lst($("#pMail").value),org:$("#pOrg").value,cargo:$("#pCar").value,dir:$("#pDir").value,cumple:cum,web:$("#pWeb").value})});
+       datos:normDatosP({...d,extra:[...document.querySelectorAll("#pEx .pexf")].map(r=>({k:r.querySelector(".pExK").value,v:r.querySelector(".pExV").value})),rel:$("#pRel").value,grupo:$("#pGr").value,sub:PSUB.sel.slice(),salud:$("#pSa").checked,tel:lst($("#pTel").value),email:lst($("#pMail").value),org:$("#pOrg").value,cargo:$("#pCar").value,dir:$("#pDir").value,cumple:cum,web:$("#pWeb").value})});
      if(!f)(S.fichas=S.fichas||[]).push(nf);asegurarFichas(nf.nota);changed();cerrar();if(MOD==="sal"){render();return}TD.vista="fichas";TD.ficha=nf.id;render()}]]);if($("#pExN"))$("#pExN").onclick=()=>$("#pEx").insertAdjacentHTML("beforeend",'<div class="filters pexf" style="margin:2px 0"><input class="pExK" placeholder="Campo" list="pExL" style="width:150px"><input class="pExV" placeholder="Valor" style="flex:1;min-width:140px"></div>');setTimeout(()=>$("#fiN").focus(),30)}
 
 // ---------------------------------------------------------------- atajos: «@yo», «@decana», «mi esposa»

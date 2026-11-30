@@ -25,7 +25,10 @@ function migrarSalud(st,{ISO,ID,normA}){
   st.salud=(Array.isArray(st.salud)?st.salud:[]).filter(r=>r&&typeof r==="object"&&ISO.test(String(r.fecha))).map(r=>{
     const o={id:ID.test(String(r.id))?String(r.id):uid(),tipo:STIPOS[r.tipo]?r.tipo:"nota",titulo:s(r.titulo,300),texto:s(r.texto,200000),fecha:String(r.fecha),hora:hh(r.hora),fechaFin:iso(r.fechaFin),horaFin:hh(r.horaFin),
       personas:[...new Set(lst(r.personas,120,12))],sintomas:[...new Set(lst(r.sintomas,80,40))],lugar:s(r.lugar,300),medico:s(r.medico,200),esp:s(r.esp,120),estado:SESTADOS.some(e=>e[0]===r.estado)?r.estado:"",
-      meds:(Array.isArray(r.meds)?r.meds:[]).filter(m=>m&&String(m.n||"").trim()).map(m=>({n:s(m.n,200).trim(),dosis:s(m.dosis,120),cadaH:num(m.cadaH,0,720),dias:Math.round(num(m.dias,0,3650)),desde:iso(m.desde),hora:hh(m.hora),nota:s(m.nota,300)})).slice(0,20),
+      meds:(Array.isArray(r.meds)?r.meds:[]).filter(m=>m&&String(m.n||"").trim()).map((m,i)=>{const o={n:s(m.n,200).trim(),dosis:s(m.dosis,120),cadaH:num(m.cadaH,0,720),dias:Math.round(num(m.dias,0,3650)),desde:iso(m.desde),hora:hh(m.hora),nota:s(m.nota,300)};
+        o.id=/^[\w-]{3,60}$/.test(String(m.id||""))?String(m.id):String(r.id||"r")+"_m"+i;if(m.modo==="fijo"){o.modo="fijo";o.horas=(Array.isArray(m.horas)?m.horas:[]).map(hh).filter(Boolean).slice(0,12)}if(m.cont===true)o.cont=true;if(iso(m.susp))o.susp=iso(m.susp);if(m.aviso===false)o.aviso=false;
+        if(/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(String(m.ancla||"")))o.ancla=String(m.ancla).slice(0,30);if(/^[\w-]{3,80}$/.test(String(m.de||"")))o.de=String(m.de);
+        const T=(Array.isArray(m.tomas)?m.tomas:[]).filter(t=>t&&typeof t==="object").map(t=>({p:/^\d{4}-\d\d-\d\dT/.test(String(t.p||""))?String(t.p).slice(0,30):"",r:/^\d{4}-\d\d-\d\dT/.test(String(t.r||""))?String(t.r).slice(0,30):"",d:s(t.d,120),est:t.est==="o"?"o":"t",nota:s(t.nota,200)})).filter(t=>t.p||t.r).slice(-600);if(T.length)o.tomas=T;return o}).slice(0,20),
       vacunas:(Array.isArray(r.vacunas)?r.vacunas:[]).filter(v=>v&&String(v.v||"").trim()).map(v=>({p:s(v.p,120),v:s(v.v,200).trim(),dosis:s(v.dosis,80),refuerzo:iso(v.refuerzo)})).slice(0,20),
       medidas:{},inc:null,
       adjuntos:(Array.isArray(r.adjuntos)?r.adjuntos:[]).filter(a=>a&&typeof a==="object").map(normA).slice(0,200),
@@ -77,8 +80,8 @@ function edad(nac){if(!nac)return"";const h=hoyISO();let a=+h.slice(0,4)-+nac.sl
 function rangoS(r,corto){let t=fechaCorta(r.fecha)+(corto?"":" "+r.fecha.slice(0,4));if(r.hora)t+=" · "+r.hora+(r.horaFin?"–"+r.horaFin:"");
   if(r.fechaFin&&r.fechaFin!==r.fecha)t+=` → ${fechaCorta(r.fechaFin)}${r.fechaFin.slice(0,4)!==r.fecha.slice(0,4)?" "+r.fechaFin.slice(0,4):""} (${diasS(r.fecha,r.fechaFin)+1} días)`;return t}
 const enCurso=r=>["episodio","accidente"].includes(r.tipo)&&r.estado!=="hecho"&&(r.fechaFin?r.fechaFin>=hoyISO():diasS(r.fecha,hoyISO())<=4&&r.fecha<=hoyISO());
-function finMed(m,r){const d=m.desde||r.fecha;return m.dias?masDias(d,m.dias-1):r.fechaFin||d}
-const medActiva=(m,r)=>{const h=hoyISO(),d=m.desde||r.fecha;return d<=h&&finMed(m,r)>=h&&r.estado!=="cancelada"};
+function finMed(m,r){const d=m.desde||r.fecha;return m.cont?"9999-12-31":m.dias?masDias(d,m.dias-1):r.fechaFin||d}
+const medActiva=(m,r)=>{const h=hoyISO(),d=m.desde||r.fecha;return d<=h&&finMed(m,r)>=h&&r.estado!=="cancelada"&&!(m.susp&&m.susp<=h)};
 function proxDosis(m,r){if(!m.cadaH||!m.hora)return"";const t0=new Date((m.desde||r.fecha)+"T"+m.hora+":00").getTime(),fin=new Date(finMed(m,r)+"T23:59:00").getTime(),p=m.cadaH*3600e3,ahora=Date.now();
   const k=Math.max(0,Math.ceil((ahora-t0)/p)),t=t0+k*p;if(t>fin)return"";const d=new Date(t);return(fISO(d)===hoyISO()?"hoy":fechaCorta(fISO(d)))+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}
 function vacunasDe(n){const out=[];for(const r of S.salud||[]){if(r.tipo!=="vacuna"&&!(r.vacunas||[]).length)continue;
