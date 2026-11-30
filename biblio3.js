@@ -55,6 +55,15 @@ function alDiarioB(ids){const X=ids.map(id=>(S.biblio||[]).find(y=>y.id===id)).f
     BV.sel.clear();BV.selOn=false;changed();render()});aviso("📓 Quedaron en el Diario, en su fecha")}
 function aColeccionB(ids,col){const X=ids.map(id=>(S.biblio||[]).find(y=>y.id===id)).filter(x=>x&&!bloqB(x));if(!X.length)return;
   conDeshacer(`📂 ${X.length} a «${col}»`,()=>{const ah=new Date().toISOString();for(const x of X){x.coleccion=col;x.editado=ah}changed();render()})}
+// ---------------------------------------------------------------- lector al lado: siempre a la vista (debajo del encabezado) y con ancho ajustable
+function anchoLector(){try{return+localStorage.getItem("memphisBvLw")||0}catch(e){return 0}}
+function medirEncabezado(){const h=document.querySelector("header");if(h)document.documentElement.style.setProperty("--hh",Math.ceil(h.getBoundingClientRect().height)+"px")}
+addEventListener("resize",medirEncabezado);addEventListener("load",()=>{medirEncabezado();const h=document.querySelector("header");if(h&&"ResizeObserver" in window)new ResizeObserver(medirEncabezado).observe(h)});
+document.addEventListener("pointerdown",ev=>{const sp=ev.target.closest&&ev.target.closest(".bvsp");if(!sp)return;ev.preventDefault();const lay=sp.parentElement;sp.classList.add("on");document.body.classList.add("arrastrando");
+  const mover=e=>{const r=lay.getBoundingClientRect(),w=Math.round(Math.max(280,Math.min(r.right-e.clientX-4,r.width-300)));lay.style.setProperty("--lw",w+"px")};
+  const soltar=()=>{removeEventListener("pointermove",mover);removeEventListener("pointerup",soltar);sp.classList.remove("on");document.body.classList.remove("arrastrando");const v=parseInt(lay.style.getPropertyValue("--lw"))||0;try{if(v)localStorage.setItem("memphisBvLw",String(v))}catch(e){}};
+  addEventListener("pointermove",mover);addEventListener("pointerup",soltar)});
+document.addEventListener("dblclick",ev=>{const sp=ev.target.closest&&ev.target.closest(".bvsp");if(!sp)return;sp.parentElement.style.removeProperty("--lw");try{localStorage.removeItem("memphisBvLw")}catch(e){}});
 // ---------------------------------------------------------------- barra de selección, menú y gestos
 window.addEventListener("load",()=>{
   if(typeof barraSel==="function"){const bs=barraSel;barraSel=function(L){let h=bs.apply(this,arguments);const n=BV.sel.size;if(!n)return h;
