@@ -54,13 +54,16 @@ function paquetePar(){const P=S.pareja,C=P.comp,desde=mesesAtras(12).pop()+"-01"
 // ---------------------------------------------------------------- sincronizar
 async function publicarPar(forzar){const P=S.pareja;if(!P||P.estado!=="activo")return;const pk=paquetePar(),h=await hexSha(JSON.stringify({...pk,t:0}));if(!forzar&&h===P.hashPub)return;
   await dbxUp(`/pareja/${P.pid}/${P.yo}.json`,await cifrarPar(pk,P.yo),{".tag":"overwrite"});P.hashPub=h;P.pub=Date.now();changed()}
-async function syncPar(forzar){const P=S&&S.pareja;if(!P||!conDropbox()||PAR.ocupado)return;if(!forzar&&Date.now()-PAR.ult<90e3)return;PAR.ocupado=true;PAR.ult=Date.now();
+// Errores del intercambio: solo en este equipo (no viajan con la sincronización) y se borran al primer intento que salga bien
+function errPar(paso,e){const m=String(e&&e.message||e||"").slice(0,200);if(navigator.onLine===false)return;(PAR.errs=PAR.errs||{})[paso]={m,t:Date.now()}}
+function okPar(paso){if(PAR.errs)delete PAR.errs[paso];if(S&&S.pareja&&S.pareja.error){delete S.pareja.error}}
+async function syncPar(forzar){const P=S&&S.pareja;if(!P||!conDropbox()||PAR.ocupado||navigator.onLine===false)return;if(P.error){delete P.error;changed()}if(!forzar&&Date.now()-PAR.ult<90e3)return;PAR.ocupado=true;PAR.ult=Date.now();
   try{const otro=otroDe(P.yo),ruta=`/pareja/${P.pid}/${otro}.json`,meta=await dbxMeta(ruta);
     if(P.estado==="invitando"){if(meta){P.estado="activo";P.desde=hoyISO();try{await dbxBorrar(`/pareja/inv-${P.inv}.json`)}catch(e){}delete P.cod;changed();aviso("🤝 Tu pareja aceptó: ya están emparejados")}else return}
     if(meta&&meta.rev!==P.revIn){const d=await dbxDown(ruta);if(d){const pk=await descifrarPar(dec.decode(d.bytes),otro);
       if(pk.revocado){S.parejaIn=null;S.pareja=null;PAR.llave=null;try{await dbxBorrar(`/pareja/${P.pid}`)}catch(e){}changed();aviso("🤝 Tu pareja terminó el emparejamiento: se borró lo compartido");render();return}
       S.parejaIn=pk;P.otro=String(pk.de||P.otro||"").slice(0,40);P.revIn=meta.rev;P.recibido=Date.now();changed()}}
-    await publicarPar(forzar)}catch(e){P.error=String(e.message||e).slice(0,200)}finally{PAR.ocupado=false}}
+    await publicarPar(forzar);okPar("intercambio")}catch(e){errPar("intercambio",e)}finally{PAR.ocupado=false}}
 window.addEventListener("load",()=>{const ds=window.dbxSync;if(typeof ds==="function")window.dbxSync=async function(motivo){const r=await ds.apply(this,arguments);try{await syncPar(motivo==="manual")}catch(e){}return r}});
 // ---------------------------------------------------------------- tarjeta en Ajustes
 function tarjetaPareja(){const P=S.pareja;let h=`<div class="card" id="ajPareja"><h2>🤝 Compartir con mi pareja</h2>`;
@@ -76,7 +79,7 @@ function tarjetaPareja(){const P=S.pareja;let h=`<div class="card" id="ajPareja"
    <label style="margin-top:8px">🏠 Cuentas en común <span class="small muted">(de estas sí va el detalle de cada movimiento)</span></label><div class="opc">${(S.cuentas||[]).map(c=>chk("paCta",c,(C.ctas||[]).includes(c))).join("")}</div>
    <label style="margin-top:8px">🛒 Categorías en común <span class="small muted">(p. ej. Mercado, Colegio: detalle de esas compras)</span></label><div class="opc">${cats.map(c=>chk("paCat",c,(C.cats||[]).includes(c))).join("")}</div>
    <label style="margin-top:8px"><input type="checkbox" id="paAg" ${C.agenda?"checked":""}> 📅 Compartir las actividades marcadas con <b>#familia</b></label>
-   <div class="filters" style="margin-top:10px"><button class="b p" id="paVer">👀 Ver lo compartido</button><button class="b s" id="paPub">Publicar ahora</button><button class="b s" id="paFin">Terminar emparejamiento</button></div>${P.error?`<p class="small neg">Último error: ${esc(P.error)}</p>`:""}</div>`}
+   <div class="filters" style="margin-top:10px"><button class="b p" id="paVer">👀 Ver lo compartido</button><button class="b s" id="paPub">Publicar ahora</button><button class="b s" id="paFin">Terminar emparejamiento</button></div>${(()=>{const E=Object.entries(PAR.errs||{});return E.length?`<p class="small neg">⚠️ No se pudo sincronizar con tu pareja (${E.map(([k,v])=>`${esc(k)}: ${esc(v.m==="Failed to fetch"?"sin conexión con Dropbox":v.m)}, ${esc(new Date(v.t).toLocaleTimeString("es-CO",{hour:"2-digit",minute:"2-digit"}))}`).join(" · ")}). Se reintenta solo; si sigue, toca «Publicar ahora».</p>`:""})()}</div>`}
 function bindPareja(){if(!$("#ajPareja"))return;const P=S.pareja;const nom=$("#paNom");
   if($("#paInv"))$("#paInv").onclick=async()=>{PAR.nombre=nom.value.trim().slice(0,40);try{await crearInvitacion();reAj()}catch(e){alert("No se pudo crear la invitación: "+e.message)}};
   if($("#paAcep"))$("#paAcep").onclick=async()=>{const c=prompt("Escribe el código de 12 caracteres que te muestra tu pareja:");if(!c)return;PAR.nombre=nom.value.trim().slice(0,40);if(await aceptarCodigo(c))reAj()};
@@ -84,7 +87,7 @@ function bindPareja(){if(!$("#ajPareja"))return;const P=S.pareja;const nom=$("#p
   if(!P||P.estado!=="activo")return;const C=P.comp;
   const lee=()=>{C.personas=[...document.querySelectorAll(".paPer:checked")].map(x=>x.value);C.ctas=[...document.querySelectorAll(".paCta:checked")].map(x=>x.value);C.cats=[...document.querySelectorAll(".paCat:checked")].map(x=>x.value);C.fin=$("#paFin2").value;C.agenda=$("#paAg").checked;changed();clearTimeout(PAR.t);PAR.t=setTimeout(()=>syncPar(true),1500)};
   document.querySelectorAll(".paPer,.paCta,.paCat").forEach(x=>x.onchange=()=>{x.parentElement.className="fchip "+(x.checked?"on":"off");lee()});$("#paFin2").onchange=lee;$("#paAg").onchange=lee;
-  $("#paVer").onclick=()=>verPareja();$("#paPub").onclick=async()=>{await syncPar(true);aviso("🤝 Publicado");reAj()}}
+  $("#paVer").onclick=()=>verPareja();$("#paPub").onclick=async()=>{if(navigator.onLine===false){aviso("Sin internet: se publica solo cuando vuelva la conexión");return}await syncPar(true);const E=Object.keys(PAR.errs||{});aviso(E.length?"⚠️ No se pudo: revisa tu conexión y vuelve a intentar":"🤝 Publicado y al día");reAj()}}
 function reAj(){const c=$("#ajPareja");if(!c)return;c.outerHTML=tarjetaPareja();bindPareja()}
 window.addEventListener("load",()=>{const ra=window.reorganizarAjustes;if(typeof ra==="function")window.reorganizarAjustes=function(){const r=ra.apply(this,arguments);const s=$("#ajs-datos");if(s&&S&&!$("#ajPareja")){s.insertAdjacentHTML("afterbegin",tarjetaPareja());bindPareja()}return r}});
 // ---------------------------------------------------------------- ver lo compartido
@@ -247,7 +250,7 @@ window.addEventListener("load",()=>{
   const sp=window.syncPar;void sp;
 });
 const _syncParBase=syncPar;
-syncPar=async function(forzar){await _syncParBase(forzar);const P=S&&S.pareja;if(!P||P.estado!=="activo"||PAR.ocupadoC)return;if(!forzar&&Date.now()-(PAR.ultC||0)<90e3)return;PAR.ocupadoC=true;PAR.ultC=Date.now();try{await syncComun()}catch(e){P.error=String(e.message||e).slice(0,200)}finally{PAR.ocupadoC=false}};
+syncPar=async function(forzar){await _syncParBase(forzar);const P=S&&S.pareja;if(!P||P.estado!=="activo"||PAR.ocupadoC)return;if(!forzar&&Date.now()-(PAR.ultC||0)<90e3)return;PAR.ocupadoC=true;PAR.ultC=Date.now();try{await syncComun();okPar("personas en común")}catch(e){errPar("personas en común",e)}finally{PAR.ocupadoC=false}};
 // convertir lo que antes era «compartir persona (solo lectura)» en «persona en común»
 MIGRAR_EXTRA.push(st=>{const P=st.pareja;if(P&&P.comp&&Array.isArray(P.comp.personas)&&P.comp.personas.length){P.comunes=[...(P.comunes||[]),...P.comp.personas.filter(n=>!(P.comunes||[]).some(c=>claveF(c.nombre)===claveF(n))).map(n=>({nombre:n,alias:[],desde:new Date().toISOString(),por:P.miNombre||""}))];P.comp.personas=[]}});
 function ponerComun(nombre,si){const P=S.pareja;if(!P)return;P.comunes=P.comunes||[];P.quitadas=P.quitadas||[];const k=claveF(nombre),ah=new Date().toISOString();
