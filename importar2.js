@@ -51,7 +51,44 @@ const linksCap=v=>[].concat(v||[]).map(x=>String(x).replace(/^['"]|['"]$/g,"")).
 function limpiaCap(t,tipoDe){let lugar="";t=String(t||"").replace(/^event::.*$/gm,"").replace(/^Location:\s*(.+)$/gm,(m,l)=>{lugar=lugar||l.trim();return""})
     .replace(/\[\[([^\]|]+)\|[^\]]*- Notas\]\]/g,"").replace(/\[\[Date\/(\d{4}-\d\d-\d\d)(?: (\d\d:\d\d))?\]\]/g,(m,f,h)=>f+(h?" "+h:""))
     .replace(/\[\[([^\]|]+)(?:\|([^\]]*))?\]\]/g,(m,x,al)=>{const ty=tipoDe(x);return /^persona$/i.test(ty)?"@["+x.trim()+"]":/^(tag|etiqueta|proyecto|project|curso)$/i.test(ty)?"#["+x.trim()+"]":(al||x).trim()})
-    .replace(/^### (Contenido|Notas)\s*$/gm,"").replace(/\n{3,}/g,"\n\n").trim();return{texto:t,lugar}}
+    .replace(/^### (Contenido|Notas)\s*$/gm,"").replace(/\n{3,}/g,"\n\n").trim().replace(/^(---\s*\n+)+/,"").replace(/(\n+---\s*)+$/,"").trim();return{texto:t,lugar}}
+// Capacities: quita los enlaces a fichas .md (no son adjuntos), bloques vacíos y caracteres invisibles
+function preCap(t){return String(t).replace(/\u200b/g,"").replace(/```mermaid\s*```/g,"").replace(/\]\](?=[\p{L}\p{N}])/gu,"]] ")
+  .replace(/(?<!!)\[([^\]]*)\]\(<?([^)>]*?\.md)>?\)/gi,(m,tx)=>/ - Notas$/.test(tx)?"":tx)
+  .replace(/^\s*\[\[[^\]|]+\|[^\]]*- Notas\]\]\s*$/gm,"").replace(/^(\s*---\s*\n){2,}/gm,"---\n")}
+// Notas diarias con entradas «- 10:33 **Título**» (lo que llega por Telegram o correo): una entrada por bloque
+function bloquesCap(t){const fm=t.match(/^---[\s\S]*?\n---\n?/),cu=(fm?t.slice(fm[0].length):t).replace(/^\s*#\s+[^\n]*\n/,""),L=cu.split("\n"),M=/^(?:- )?(\d{1,2}):(\d\d) \*\*(.+?)\*\*\s*$/;
+  const out=[],antes=[];let cur=null;for(const l of L){const m=l.match(M);if(m){cur={hora:m[1].padStart(2,"0")+":"+m[2],titulo:m[3],L:[]};out.push(cur);continue}if(cur)cur.L.push(l.replace(/^ {4}/,""));else antes.push(l)}
+  return{bloques:out.map(b=>({hora:b.hora,titulo:b.titulo,cuerpo:b.L.join("\n").trim()})),antes:antes.join("\n").trim()}}
+// Fichas de imágenes, PDF y archivos: su archivo real, fecha de creación, título y etiquetas
+function mediosCap(TX,arch){const M=new Map();for(const [p,t] of TX){const fm=frontMatter(t).meta,ty=quitaComillas(fm.type).toLowerCase();if(!/^(image|pdf|file|audio|video)$/.test(ty))continue;
+    const mm=t.match(/Media:\s*!?\[[^\]]*\]\(<?((?:[^()<>\s]|\([^()\s]*\))+)>?\)/)||t.match(/!?\[[^\]]*\]\(<?(\.\/Media\/(?:[^()<>\s]|\([^()\s]*\))+)>?\)/);if(!mm)continue;const r=normRuta(p,mm[1]);if(!arch.has(r))continue;
+    const d=new Date(quitaComillas(fm.createdat));const desc=(t.match(/^\s*- Description:\s*(.+)$/m)||[])[1]||"";
+    M.set(r,{ruta:r,md:p,tipo:ty,titulo:quitaComillas(fm.title).replace(/\s+/g," ").trim(),creado:isNaN(d)?"":d.toISOString(),tags:linksCap(fm.tags).filter(x=>!/^\[\]$/.test(x)),desc:desc.trim(),recibo:/receipt/i.test(String(fm.categoria||"")),preview:/_preview$/i.test(quitaComillas(fm.title))})}
+  return M}
+// Qué objetos enlaza cada nota diaria: su fecha sirve a los que no traen ninguna
+function diasCap(TX){const D=new Map();for(const [p,t] of TX){const fm=frontMatter(t).meta;if(!/^dailynote$/i.test(quitaComillas(fm.type)))continue;const f=(rangoCap(fm.date||fm.fecha)||{}).fecha||esFechaNombre(p);if(!f)continue;
+    for(const m of t.matchAll(/\[\[([^\]|]+)(?:\|[^\]]*)?\]\]/g)){const k=claveF(m[1]);if(!/^date\//i.test(m[1])&&!D.has(k))D.set(k,f)}
+    for(const m of t.matchAll(/\]\(<?([^)>]+?)\.md>?\)/g)){const k=claveF(decodeURIComponent(m[1].split("/").pop()));if(!D.has(k))D.set(k,f)}}return D}
+function fechaRespaldoCap(t,titulo,p,DIA){const m=t.match(/\[\[Date\/(\d{4}-\d\d-\d\d)(?: (\d\d:\d\d))?\]\]/);if(m)return{fecha:m[1],hora:m[2]||""};
+  const f=DIA.get(claveF(titulo))||DIA.get(claveF(decodeURIComponent(p.split("/").pop().replace(/\.md$/i,""))));if(f)return{fecha:f,hora:""};
+  const n=String(titulo||"").match(/^(\d{4})[-_.](\d\d)[-_.](\d\d)/);return n?{fecha:`${n[1]}-${n[2]}-${n[3]}`,hora:""}:null}
+// Pie de foto: el título útil de cada imagen y sus etiquetas
+function piesCap(n,MED){const pies=[];for(const r of n.refs||[]){const m=MED.get(r);if(!m)continue;if(m.tags.length)n.tags=[...new Set([...(n.tags||[]),...m.tags])];
+    const t=typeof tituloVacio==="function"&&tituloVacio(m.titulo)?"":m.titulo;if(t&&!n.texto.includes(t.slice(0,40))&&claveF(t)!==claveF(n.titulo||""))pies.push("🖼 "+t)}
+  if(pies.length)n.texto+=(n.texto?"\n\n":"")+pies.join("\n");n.refs=(n.refs||[]).filter(r=>!(MED.get(r)||{}).preview)}
+// Fotos y archivos que ninguna nota enlaza: las fotos enviadas juntas (minutos de diferencia) quedan en una sola entrada, en su fecha
+function gruposMediosCap(MED,usados){const L=[...MED.values()].filter(m=>!usados.has(m.ruta)),out=[],vacio=t=>typeof tituloVacio==="function"?tituloVacio(t):!t;
+  const prev=L.filter(m=>m.preview);if(prev.length)out.push({refs:[],notas:prev.map(m=>m.ruta)});
+  for(const m of L){const t=m.titulo.match(/^(\d{4})-(\d\d)-(\d\d)[ _T](\d\d)[.:](\d\d)/);if(t){const d=new Date(`${t[1]}-${t[2]}-${t[3]}T${t[4]}:${t[5]}:00`);if(!isNaN(d))m.creado=d.toISOString()}} // la fecha de la foto, si viene en el nombre
+  const img=L.filter(m=>!m.preview&&m.tipo==="image"&&m.creado).sort((a,b)=>a.creado.localeCompare(b.creado)),otros=L.filter(m=>!m.preview&&(m.tipo!=="image"||!m.creado));
+  const nota=(G,diario)=>{const c=G[0].creado||new Date().toISOString(),d=new Date(c),tit=G.map(m=>m.titulo).filter(t=>!vacio(t)),tags=[...new Set(G.flatMap(m=>m.tags))];
+    const titulo=tit.length?(tit[0].length>110?tit[0].slice(0,107).replace(/\s+\S*$/,"")+"…":tit[0]):(G.length>1?`📷 ${G.length} fotos`:G[0].tipo==="image"?"📷 Foto":G[0].titulo||"Archivo");
+    const texto=[...tit.filter((t,i)=>i>0||t.length>110),...G.filter(m=>m.desc&&(m.recibo||vacio(m.titulo))).map(m=>"🧾 "+m.desc)].join("\n\n");
+    return{titulo,texto,fecha:fISO(d),hora:String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"),creado:c,refs:G.map(m=>m.ruta),tags,libretas:[G[0].tipo==="image"?"Images":G[0].tipo==="pdf"?"PDFs":"Files"],diario,src:"capacities"}};
+  let G=[];for(const m of img){const u=G[G.length-1];if(u&&(new Date(m.creado)-new Date(u.creado)>15*60000||fISO(new Date(m.creado))!==fISO(new Date(u.creado)))){out.push(nota(G,true));G=[]}G.push(m)}if(G.length)out.push(nota(G,true));
+  for(const m of otros)out.push(nota([m],false));return out}
+function viejosCap(){const toc=o=>!!(o.editado||o.hito||o.fijado||(o.etqNo||[]).length);return{d:(S.diario||[]).filter(e=>/#\[capacities\]/i.test(e.texto||"")),b:(S.biblio||[]).filter(x=>(x.etiquetas||[]).some(t=>/^capacities$/i.test(t))),toc}}
 async function analizar2(fs){if(!fs.length)return;const R=$("#i2Res");R.innerHTML='<p class="small muted">Leyendo… (si es grande, puede tardar un poco)</p>';
   const E=await expandir(fs);const arch=new Map(E.map(e=>[e.path,e]));const notas=[],usados=new Set(),fuentes=new Set();let dia=0;
   // JSON: Diarium y Google Keep
@@ -67,11 +104,19 @@ async function analizar2(fs){if(!fs.length)return;const R=$("#i2Res");R.innerHTM
   const notion=E.some(e=>RE_NID.test(e.path.split("/").pop())),docs=E.filter(e=>/\.(md|markdown|txt|html?)$/i.test(e.path)&&!keepHtml.has(e.path)&&!/(^|\/)index\.html?$/i.test(e.path)&&!(fuentes.has("keep")&&/\/Keep\/[^/]*\.html$/i.test(e.path)));
   const partes=E.map(n=>n.path.split("/").slice(0,-1));let raiz=0;if(E.length>1)while(partes.length&&partes.every(p=>p.length>raiz&&p[raiz]===partes[0][raiz]))raiz++;
   const TX=new Map(),TIPOS=new Map();let cap=false;
-  for(const ent of docs){if(!/\.(md|markdown)$/i.test(ent.path))continue;let t;try{t=await leerTxt(ent)}catch(x){continue}TX.set(ent.path,t);const m=t.match(/^\uFEFF?---\r?\n[\s\S]*?^type:\s*['"]?([\w ]+?)['"]?\s*$/m);if(m){cap=true;const ti=(t.match(/^title:\s*(.+)$/m)||[])[1];TIPOS.set(claveF(quitaComillas(ti||ent.path.split("/").pop().replace(/\.md$/i,""))),m[1])}}
+  for(const ent of docs){if(!/\.(md|markdown)$/i.test(ent.path))continue;let t;try{t=await leerTxt(ent)}catch(x){continue}TX.set(ent.path,t);const m=t.match(/^\uFEFF?---\r?\n[\s\S]*?^type:\s*['"]?([\w ]+?)['"]?\s*$/m);if(m){cap=true;const ti=frontMatter(t).meta.title;TIPOS.set(claveF(quitaComillas(ti||ent.path.split("/").pop().replace(/\.md$/i,""))),m[1]);TIPOS.set(claveF(decodeURIComponent(ent.path.split("/").pop().replace(/\.md$/i,""))),m[1])}}
   if(cap)fuentes.add("capacities");const tipoDe=x=>TIPOS.get(claveF(x))||"";let saltadas=0;const personas=[],saludN=[];
+  const MED=cap?mediosCap(TX,arch):new Map(),DIA=cap?diasCap(TX):new Map();
   for(const ent of docs){let txt;try{txt=TX.get(ent.path)??await leerTxt(ent)}catch(x){continue}
     if(cap&&/^\uFEFF?---/.test(txt)){const fm=frontMatter(txt).meta,ty=quitaComillas(fm.type);if(ty){
       if(CAP_SKIP.test(ty.replace(/\s/g,""))){saltadas++;continue}
+      txt=preCap(txt);
+      if(/^dailynote$/i.test(ty)){const fd=(rangoCap(fm.date||fm.fecha)||{}).fecha||esFechaNombre(ent.path);const B=fd?bloquesCap(txt):null;
+        if(B&&B.bloques.length){const vistos=new Set();
+          for(const b of B.bloques){const k=claveF(b.titulo)+"|"+normK(b.cuerpo.slice(0,300));if(vistos.has(k))continue;vistos.add(k);const nb=notaDe(ent,b.cuerpo,arch);if(!nb)continue;
+            const Lb=limpiaCap(nb.texto,tipoDe);Object.assign(nb,{texto:Lb.texto,titulo:b.titulo.replace(/^\*+|\*+$/g,"").slice(0,300),fecha:fd,hora:b.hora,diario:true,src:"capacities",capTipo:ty,libretas:["DailyNotes"],tags:linksCap(fm.tags)});
+            nb.creado=new Date(fd+"T"+(b.hora||"12:00")+":00").toISOString();piesCap(nb,MED);nb.refs.forEach(r2=>usados.add(r2));notas.push(nb)}
+          txt=txt.replace(/^(---[\s\S]*?\n---\n?)[\s\S]*$/,"$1")+"\n"+B.antes}}
       const n=notaDe(ent,txt,arch);if(!n)continue;n.texto=n.texto.replace(/^\s*#\s+[^\n]*\n?/,"");const L=limpiaCap(n.texto,tipoDe);n.texto=L.texto;n.titulo=quitaComillas(fm.title)||n.titulo;n.src="capacities";n.capTipo=ty;
       n.tags=[...linksCap(fm.tags),...linksCap(fm.proyectos||fm.proyecto),...linksCap(fm.curso)].filter(x=>x&&!/^\[\]$/.test(x));
       const per=linksCap(fm.personasinvolucradas||fm.personas).filter(Boolean);if(per.length){const ya=new Set((n.texto.match(/@\[([^\]]+)\]/g)||[]).map(z=>claveF(z.slice(2,-1))));const nu=per.filter(p=>!ya.has(claveF(p)));if(nu.length)n.texto+=(n.texto?"\n\n":"")+nu.map(p=>"@["+p+"]").join(" ")}
@@ -80,8 +125,11 @@ async function analizar2(fs){if(!fs.length)return;const R=$("#i2Res");R.innerHTM
       if(/^persona$/i.test(ty)){const mail=(String(fm.contacto||"").match(/[\w.+-]+@[\w-]+\.[\w.-]+/)||[])[0]||"",tel=String(quitaComillas(fm.telefono)).replace(/[^\d+]/g,"");
         personas.push({nombre:n.titulo,email:mail,tel:tel.length>=7?tel:"",dir:quitaComillas(fm.direccion)==="null"?"":quitaComillas(fm.direccion),cargo:quitaComillas(fm.cargofuncion)==="null"?"":quitaComillas(fm.cargofuncion),rel:linksCap(fm.categorias)[0]||"",nota:n.texto.replace(/^\s*#.*$/m,"").trim(),refs:n.refs});n.refs.forEach(r=>usados.add(r));continue}
       const r=rangoCap(fm.fecha||fm.fechayhora||fm.date||fm.nuevapropiedad||fm.fechahora||fm.dia);
-      if(/^dailynote$/i.test(ty)){const d=r||{fecha:esFechaNombre(ent.path)};if(d.fecha){n.fecha=d.fecha;n.hora="";n.titulo="";n.diario=true}}
-      else if(r){n.fecha=r.fecha;n.hora=r.hora;n.horaFin=r.horaFin;n.fechaFin=r.fechaFin;n.diario=true;n.evento=true;n.lugar=L.lugar}
+      const hT=String(n.titulo||"").match(/^(\d{1,2}):(\d\d)\s+(.+)$/);if(hT){n.titulo=hT[3];n.horaT=hT[1].padStart(2,"0")+":"+hT[2]}
+      if(/^dailynote$/i.test(ty)){const d=r||{fecha:esFechaNombre(ent.path)};if(d.fecha){n.fecha=d.fecha;n.hora="";n.titulo="";n.diario=true}if(!n.texto.trim()&&!n.refs.length)continue}
+      else if(r){n.fecha=r.fecha;n.hora=r.hora||n.horaT||"";n.horaFin=r.horaFin;n.fechaFin=r.fechaFin;n.diario=true;n.evento=true;n.lugar=L.lugar}
+      else if(!quitaComillas(fm.createdat)){const f=fechaRespaldoCap(txt,n.titulo,ent.path,DIA);if(f){n.creado=new Date(f.fecha+"T"+(f.hora||n.horaT||"12:00")+":00").toISOString()}else if(n.horaT&&n.creado){n.creado=new Date(fISO(new Date(n.creado))+"T"+n.horaT+":00").toISOString()}}
+      piesCap(n,MED);
       n.libretas=[ent.path.split("/").slice(-2,-1)[0]||ty];
       if(CAP_SALUD.test(ty)){n.salud=true;saludN.push(n)}
       n.refs.forEach(r2=>usados.add(r2));notas.push(n);continue}}
@@ -95,6 +143,7 @@ async function analizar2(fs){if(!fs.length)return;const R=$("#i2Res");R.innerHTM
     if(/capacities/i.test(ent.path)||/^---[\s\S]{0,400}\b(createdAt|type):/m.test(txt))fuentes.add("capacities");
     if(/upnote/i.test(ent.path))fuentes.add("upnote");if(/icloud notes|apple notes|notas de icloud/i.test(ent.path))fuentes.add("apple");
     n.refs.forEach(r=>usados.add(r));n.src=n.src||"";n.creado=n.creado||new Date(ent.fecha||Date.now()).toISOString();notas.push(n)}
+  if(cap)for(const g of gruposMediosCap(MED,usados)){g.refs.forEach(r=>usados.add(r));if(g.notas)g.notas.forEach(r=>usados.add(r));if(!g.refs.length)continue;notas.push(g)}
   // archivos sueltos (carpetas sincronizadas)
   const sueltos=E.filter(e=>!usados.has(e.path)&&!/\.(json|md|markdown|txt|html?|csv|zip)$/i.test(e.path)&&!keepHtml.has(e.path));
   if(!notas.length&&!sueltos.length&&!personas.length){R.innerHTML='<p class="neg small">No encontré notas ni archivos para importar ahí.</p>';return}
@@ -114,15 +163,20 @@ async function analizar2(fs){if(!fs.length)return;const R=$("#i2Res");R.innerHTM
     <label class="small">Etiqueta para encontrarlas juntas: <input id="i2Etq" value="${esc(etq)}" style="width:9em"> <span class="muted">(vacío = ninguna)</span></label>
     <label class="small"><input type="checkbox" id="i2Adj" checked> Traer imágenes, audios y archivos adjuntos</label>
     ${sueltos.length?`<label class="small"><input type="checkbox" id="i2Sue" ${!notas.length?"checked":""}> Importar también los <b>${sueltos.length}</b> archivos sueltos (PDF, fotos, documentos…), cada uno como elemento</label>`:""}
+    ${fuentes.has("capacities")?(()=>{const V=viejosCap(),T=[...V.d,...V.b],t=T.filter(V.toc).length;return T.length?`<label class="small" style="display:block;margin-top:6px;padding:6px;border:1px solid var(--line);border-radius:8px"><input type="checkbox" id="i2Re" checked> 🔁 <b>Reemplazar lo que importé antes de Capacities</b>: ${T.length-t} elementos sin tocar se cambian por la versión nueva${t?`; <b>${t}</b> que editaste, marcaste o fijaste se conservan tal cual`:""}. Se puede deshacer.</label>`:""})():""}
     <div class="filters" style="margin-top:8px"><button class="b p" id="i2Go">Importar</button></div><div id="i2Pr" class="small"></div></div>`;
   $("#i2Go").onclick=()=>importar2Ya().catch(e=>{$("#i2Go").disabled=false;$("#i2Pr").innerHTML=`<span class="neg">Se detuvo: ${esc(e.message)}</span>`})}
 async function importar2Ya(){const {notas,arch,sueltos,raiz,personas=[]}=IM2,dest=(document.querySelector('input[name="i2D"]:checked')||{}).value||"auto",col=$("#i2Col").checked,etq=$("#i2Etq").value.replace(/^#/,"").trim(),conAdj=$("#i2Adj").checked,sue=$("#i2Sue")&&$("#i2Sue").checked,P=$("#i2Pr");$("#i2Go").disabled=true;
+  const Q={d:[],b:[]},cons=new Set();let nCons=0;if($("#i2Re")&&$("#i2Re").checked){const V=viejosCap(),ah0=new Date().toISOString();for(const o of [...V.d,...V.b])if(V.toc(o)&&o.titulo)cons.add(claveF(o.titulo));
+    Q.d=V.d.filter(o=>!V.toc(o));Q.b=V.b.filter(o=>!V.toc(o));const qd=new Set(Q.d.map(o=>o.id)),qb=new Set(Q.b.map(o=>o.id));S.diario=S.diario.filter(e=>!qd.has(e.id));S.biblio=S.biblio.filter(x=>!qb.has(x.id));
+    (S.eliminados=S.eliminados||[]).push(...[...qd,...qb].map(id=>({id,fecha:ah0})))}
   const cDia=e=>e.fecha+"|"+(e.hora||"")+"|"+claveF(e.titulo||"")+"|"+normK(String(e.texto||"").replace(/\*[^*\n]*\*\s*$/,"").slice(0,120)),cBib=x=>claveF(x.titulo)+"|"+normK(String(x.texto||"").slice(0,160));
   const porDia=new Map();for(const e of S.diario||[])if(e.titulo){const k=e.fecha+"|"+claveF(e.titulo);if(!porDia.has(k))porDia.set(k,e)}const porSal=new Map();for(const r of S.salud||[]){const k=r.fecha+"|"+claveF(r.titulo||"");if(!porSal.has(k))porSal.set(k,r)}let compl=0,nPer=0,cPer=0;const nS=[];
   const yaD=new Set((S.diario||[]).map(cDia)),yaB=new Set((S.biblio||[]).map(cBib)),nD=[],nB=[],cache=new Map();let dup=0,errA=[];const t0=Date.now();
   const adjDe=async(r,f)=>{if(cache.has(r))return cache.get(r);const e=arch.get(r);if(!e)return null;const nom=r.split("/").pop();const a=await adjDeArchivo(new File([await e.leer()],nom,{type:MIME_EXT[extDe(nom)]||"application/octet-stream"}),f);a.tipoDoc="Importado";cache.set(r,a);return a};
   const ahora=new Date().toISOString();const tot=notas.length+(sue?sueltos.length:0);
   for(let i=0;i<notas.length;i++){const n=notas[i];if(i%5===0){P.textContent=`Importando ${i+1} de ${tot}…`;await new Promise(r=>setTimeout(r,0))}
+    if(cons.size&&n.titulo&&cons.has(claveF(n.titulo))){nCons++;continue}
     const alDia=dest==="dia"||(dest==="auto"&&n.diario);const fecha=n.fecha||fechaLoc(n.creado)||hoyISO(),hora=n.hora!==undefined?n.hora:n.fecha?"":horaLoc(n.creado);
     const adj=[];if(conAdj)for(const r of n.refs){try{const a=await adjDe(r,fecha);if(a)adj.push(a)}catch(e){errA.push(r.split("/").pop())}}
     if(n.salud&&dest!=="bib"){const fecha2=n.fecha||fecha,k=fecha2+"|"+claveF(n.titulo||"");const ex=porSal.get(k);
@@ -148,8 +202,9 @@ async function importar2Ya(){const {notas,arch,sueltos,raiz,personas=[]}=IM2,des
     if(nueva)nPer++;else if(c){f.editado=ahora;cPer++}}
   if(nS.length)(S.salud=S.salud||[]).push(...nS);
   (S.diario=S.diario||[]).push(...nD);(S.biblio=S.biblio||[]).push(...nB);asegurarFichas([...nD.map(e=>e.texto),...nB.flatMap(x=>x.etiquetas.map(t=>"#["+t+"]"))].join(" "));changed();
-  P.innerHTML=`✅ ${nPer||cPer?`👥 ${nPer} personas nuevas${cPer?`, ${cPer} completadas`:""} · `:""}${nS.length?`🩺 ${nS.length} a Salud · `:""}${compl?`✍️ ${compl} completadas sin duplicar · `:""}${nD.length?`<b>${nD.length}</b> al Diario`:""}${nD.length&&nB.length?" · ":""}${nB.length?`<b>${nB.length}</b> a la Biblioteca`:""}${!nD.length&&!nB.length?"Nada nuevo":""}${cache.size?` · ${cache.size} adjuntos`:""}${dup?` · ${dup} ya estaban (no se duplicaron)`:""}${errA.length?`<br><span class="neg">No se pudieron traer: ${esc(errA.slice(0,5).join(", "))}${errA.length>5?"…":""}</span>`:""} · ${Math.round((Date.now()-t0)/1000)} s`;
-  const iD=new Set(nD.map(e=>e.id)),iB=new Set(nB.map(x=>x.id)),iS=new Set(nS.map(x=>x.id));if(iD.size||iB.size||iS.size)deshacer(`📥 ${iD.size+iB.size+iS.size} importadas`,()=>{S.diario=S.diario.filter(e=>!iD.has(e.id));S.biblio=S.biblio.filter(x=>!iB.has(x.id));S.salud=(S.salud||[]).filter(x=>!iS.has(x.id));changed();render()});
+  P.innerHTML=`✅ ${nPer||cPer?`👥 ${nPer} personas nuevas${cPer?`, ${cPer} completadas`:""} · `:""}${nS.length?`🩺 ${nS.length} a Salud · `:""}${compl?`✍️ ${compl} completadas sin duplicar · `:""}${nD.length?`<b>${nD.length}</b> al Diario`:""}${nD.length&&nB.length?" · ":""}${nB.length?`<b>${nB.length}</b> a la Biblioteca`:""}${!nD.length&&!nB.length?"Nada nuevo":""}${cache.size?` · ${cache.size} adjuntos`:""}${dup?` · ${dup} ya estaban (no se duplicaron)`:""}${Q.d.length+Q.b.length?` · 🔁 ${Q.d.length+Q.b.length} de la importación anterior reemplazadas`:""}${nCons?` · ${nCons} que habías editado se conservaron`:""}${errA.length?`<br><span class="neg">No se pudieron traer: ${esc(errA.slice(0,5).join(", "))}${errA.length>5?"…":""}</span>`:""} · ${Math.round((Date.now()-t0)/1000)} s`;
+  const iD=new Set(nD.map(e=>e.id)),iB=new Set(nB.map(x=>x.id)),iS=new Set(nS.map(x=>x.id));if(iD.size||iB.size||iS.size||Q.d.length||Q.b.length)deshacer(`📥 ${iD.size+iB.size+iS.size} importadas`,()=>{S.diario=S.diario.filter(e=>!iD.has(e.id));S.biblio=S.biblio.filter(x=>!iB.has(x.id));S.salud=(S.salud||[]).filter(x=>!iS.has(x.id));
+    const ah=new Date().toISOString();for(const o of Q.d)S.diario.push(Object.assign(structuredClone(o),{id:uid(),editado:ah}));for(const o of Q.b)S.biblio.push(Object.assign(structuredClone(o),{id:uid(),editado:ah}));changed();render()});
   if(iD.size||iB.size)setTimeout(()=>{cerrar();if(iD.size&&(!iB.size||dest==="dia")){TD.fecha=nD.map(e=>e.fecha).sort().pop();TD.vista="dia";if(MOD!=="dia")irModulo("dia");else render()}else{TB.vista="todo";TB.etq=etq||"";TB.col="";if(MOD!=="bib")irModulo("bib");else render()}},1800)}
 window.addEventListener("load",()=>{
   window.importarNotasB=()=>importarTodo("bib");window.importarDiarium=()=>importarTodo("dia");

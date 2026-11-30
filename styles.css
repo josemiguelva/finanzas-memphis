@@ -462,3 +462,4 @@ span.ce-t{cursor:default}.ce.off .ce-t{padding-right:12px}.ce-n{font-size:11px;c
 /* 💊 Medicación · 👥 subsecciones */
 .mdd{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:10px;margin:6px 0}.mdd.atr{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 8%,transparent)}
 .mdc.fin{opacity:.75}.psubs{padding-left:10px}.psubs .pgrp{margin:4px 0}#pSubs .ce-s.on{border-color:var(--pri);background:color-mix(in srgb,var(--pri) 12%,transparent)}
+[data-bvo].arr{opacity:.45}[data-bvo].over{outline:2px dashed var(--mod);outline-offset:-2px;background:color-mix(in srgb,var(--mod) 10%,transparent)}.bvsl.over{outline:2px dashed var(--mod)}

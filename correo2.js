@@ -4,7 +4,7 @@
 // permiso gmail.modify (leer y quitar la etiqueta), dura 1 hora y no se guarda. Ni el Worker ni nadie más ve los correos.
 const GMI={token:"",exp:0,estado:"",ocupado:false};
 DE_BA.correo="📧 Correo";
-MIGRAR_EXTRA.push(st=>{const g=st.gmailIn&&typeof st.gmailIn==="object"?st.gmailIn:{};st.gmailIn={cuenta:/^[^\s@]+@[^\s@]+$/.test(String(g.cuenta||""))?String(g.cuenta).slice(0,120):"",etiqueta:String(g.etiqueta||"Memphis").trim().slice(0,60)||"Memphis",ult:/^\d{4}-\d\d-\d\dT/.test(String(g.ult||""))?String(g.ult):""}});
+MIGRAR_EXTRA.push(st=>{const g=st.gmailIn&&typeof st.gmailIn==="object"?st.gmailIn:{};st.gmailIn={cuenta:/^[^\s@]+@[^\s@]+$/.test(String(g.cuenta||""))?String(g.cuenta).slice(0,120):"",etiqueta:String(g.etiqueta||"Memphis").trim().slice(0,60)||"Memphis",ult:/^\d{4}-\d\d-\d\dT/.test(String(g.ult||""))?String(g.ult):"",auto:g.auto===true}});
 CONFIG_EXTRA.push("gmailIn");
 const idClienteG=()=>(S.gmail&&S.gmail.clientId)||(S.enlacesCfg&&S.enlacesCfg.gc)||"";
 const aliasMemphis=c=>{const m=String(c||"").match(/^([^@+]+)(?:\+[^@]*)?@(.+)$/);return m?`${m[1]}+memphis@${m[2]}`:""};
@@ -29,7 +29,7 @@ async function traerCorreos(){if(GMI.ocupado)return;GMI.ocupado=true;const E=doc
     if(!lab){lab=await gapiG("labels",{method:"POST",body:JSON.stringify({name:et,labelListVisibility:"labelShow",messageListVisibility:"show"})});st(`Creé la etiqueta «${et}» en tu Gmail. Aún no hay correos.`);GMI.ocupado=false;return}
     const ids=[];let pt="";do{const r=await gapiG(`messages?labelIds=${encodeURIComponent(lab.id)}&maxResults=100${pt?"&pageToken="+pt:""}`);for(const m of r.messages||[])ids.push(m.id);pt=r.nextPageToken||""}while(pt&&ids.length<500);
     if(!ids.length){st("No hay correos nuevos con la etiqueta «"+et+"».");GMI.ocupado=false;return}
-    let n=0,adjN=0,err=0;for(const id of ids){st(`Trayendo ${n+1} de ${ids.length}…`);try{
+    let n=0,adjN=0,err=0;const nuevos=[];for(const id of ids){st(`Trayendo ${n+1} de ${ids.length}…`);try{
         if((S.bandeja||[]).some(x=>x.id==="gm-"+id)){await gapiG(`messages/${id}/modify`,{method:"POST",body:JSON.stringify({removeLabelIds:[lab.id]})});continue}
         const m=await gapiG(`messages/${id}?format=full`),H={};for(const h of (m.payload&&m.payload.headers)||[])H[h.name.toLowerCase()]=h.value;const P=partesG(m.payload);
         let cuerpo=P.txt.trim()||(P.html?htmlAMd(P.html):"")||m.snippet||"";cuerpo=cuerpo.replace(/\r\n/g,"\n").replace(/\n{3,}/g,"\n\n").trim();
@@ -37,8 +37,8 @@ async function traerCorreos(){if(GMI.ocupado)return;GMI.ocupado=true;const E=doc
           try{const d=a.data||(await gapiG(`messages/${id}/attachments/${a.id}`)).data;files.push(new File([b64uBytes(d)],a.nombre,{type:a.mime}));adjN++}catch(e){err++}}
         const de=(H.from||"").replace(/"/g,""),fecha=m.internalDate?new Date(+m.internalDate).toISOString():new Date().toISOString();
         const it=await aBandeja({de:"correo",id:"gm-"+id,titulo:(H.subject||"(sin asunto)").slice(0,300),texto:`✉️ De: ${de}${H.to?`\nPara: ${H.to}`:""}\n\n${cuerpo}`.slice(0,50000),url:`https://mail.google.com/mail/u/0/#all/${m.threadId||id}`,files,fecha});
-        if(it){n++}await gapiG(`messages/${id}/modify`,{method:"POST",body:JSON.stringify({removeLabelIds:[lab.id]})})}catch(e){err++;if(/venció|permiso/.test(e.message))throw e}}
-    S.gmailIn.ult=new Date().toISOString();changed();st(`✅ ${n} correo${n===1?"":"s"} a 📥 Por clasificar${adjN?` · ${adjN} adjuntos`:""}${err?` · ${err} con problemas`:""}`);if(typeof render==="function"&&!document.querySelector("dialog[open]"))render()}
+        if(it){n++;nuevos.push(it)}await gapiG(`messages/${id}/modify`,{method:"POST",body:JSON.stringify({removeLabelIds:[lab.id]})})}catch(e){err++;if(/venció|permiso/.test(e.message))throw e}}
+    S.gmailIn.ult=new Date().toISOString();let auto=0;if(S.gmailIn.auto){const L=nuevos.filter(x=>x.correo&&x.correo.area!=="otros"&&(S.bandeja||[]).includes(x));auto=L.length;if(L.length)guardarCorreos(L.map(o=>({o})))}changed();st(`✅ ${n} correo${n===1?"":"s"}${auto?` · ${auto} guardados solos por área`:""} a 📥 Por clasificar${adjN?` · ${adjN} adjuntos`:""}${err?` · ${err} con problemas`:""}`);if(typeof render==="function"&&!document.querySelector("dialog[open]"))render()}
   catch(e){st("✗ "+e.message)}finally{GMI.ocupado=false}}
 function tarjetaCorreoIn(){const g=S.gmailIn,al=aliasMemphis(g.cuenta||(S.gmail&&S.gmail.remitente)||"tucorreo@gmail.com");
   return`<div class="card" id="gmInCard"><h2>📧 Enviar correos a Memphis</h2><p class="small">Envía o reenvía, desde cualquier cuenta, a <b>${esc(al)}</b> y el correo llega a 📥 Por clasificar con sus adjuntos. Los traes con «✉️ Traer correos».</p>
@@ -50,15 +50,16 @@ function tarjetaCorreoIn(){const g=S.gmailIn,al=aliasMemphis(g.cuenta||(S.gmail&
    <details class="small"><summary><b>Reglas de remitentes</b> (${(S.remitentes||[]).length}) · cómo se clasifican</summary><p class="muted">Memphis reconoce solo la U (y sus dependencias por el nombre: decanaturas, vicerrectorías, Secretaría de Facultad…), la salud (EPS, clínicas, los comercios de Salud del catálogo), la casa (administración, servicios), los comercios del catálogo y los avisos automáticos. Si alguno queda mal, tócalo en Por clasificar y marca «Recordar».</p>
     ${(S.remitentes||[]).map((r,i)=>`<div class="vrow"><span style="flex:1;min-width:0;overflow-wrap:anywhere">${esc(r.patron)}</span><span>${AREAS_C[r.area]||""} · ${esc(r.unidad)}</span><button class="b s" data-rmx="${i}">✕</button></div>`).join("")}</details>
    <div class="g2c"><div><label class="small">Cuenta de Gmail que recibe</label><input id="gmiC" type="email" value="${esc(g.cuenta)}" placeholder="${esc((S.gmail&&S.gmail.remitente)||"tucorreo@gmail.com")}"></div><div><label class="small">Etiqueta</label><input id="gmiE" value="${esc(g.etiqueta)}"></div></div>
+   <label class="small"><input type="checkbox" id="gmiAu" ${g.auto?"checked":""}> Al traerlos, <b>guardarlos solos</b> en su área (Biblioteca › 📧 o Salud). Los que no reconozca quedan en 📥 Por clasificar.</label>
    <div class="filters"><button class="b s" id="gmiG">Guardar</button><button class="b s p gmTraer">✉️ Traer correos</button><span class="small gmEstado">${g.ult?"Última vez: "+esc(g.ult.slice(0,16).replace("T"," ")):""}</span></div>
-   ${idClienteG()?"":'<p class="small warn">Falta el ID de cliente de Google: ponlo en la tarjeta «✉️ Correo con Gmail».</p>'}</div>`}
+   ${idClienteG()?"":'<p class="small warn">Falta el ID de cliente de Google: pégalo en la tarjeta «✉️ Correo con Gmail» (aquí mismo, en 🔌 Conexiones) y pulsa Guardar.</p>'}</div>`}
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest(".gmTraer");if(!b)return;e.preventDefault();e.stopPropagation();traerCorreos()},true);
 window.addEventListener("load",()=>{
   const vc=window.vClasificar;if(typeof vc==="function")window.vClasificar=function(){const h=vc.apply(this,arguments);if(!S.gmailIn||!idClienteG())return h;return h.replace('<span class="sp"></span>','<span class="sp"></span><button class="b s gmTraer" title="Traer los correos enviados a tu dirección +memphis">✉️ Traer correos</button><span class="small muted gmEstado"></span>')};
   const ra=window.reorganizarAjustes;if(typeof ra==="function")window.reorganizarAjustes=function(){const r=ra.apply(this,arguments);const s=$("#ajs-con")||$("#ajs-datos");
     if(s&&S&&!$("#gmInCard")){const ref=$("#gmCard");(ref&&ref.parentElement===s?ref:null)?ref.insertAdjacentHTML("afterend",tarjetaCorreoIn()):s.insertAdjacentHTML("beforeend",tarjetaCorreoIn());
       bindGmIn()}return r}});
-function bindGmIn(){document.querySelectorAll("[data-rmx]").forEach(x=>x.onclick=()=>{S.remitentes.splice(+x.dataset.rmx,1);changed();$("#gmInCard").outerHTML=tarjetaCorreoIn();bindGmIn()});const b=$("#gmiG");if(b)b.onclick=()=>{const c=$("#gmiC").value.trim();if(c&&!/^[^\s@]+@[^\s@]+$/.test(c)){aviso("Revisa el correo");return}S.gmailIn.cuenta=c;S.gmailIn.etiqueta=$("#gmiE").value.trim()||"Memphis";changed();aviso("Guardado");$("#gmInCard").outerHTML=tarjetaCorreoIn();bindGmIn()}}
+function bindGmIn(){document.querySelectorAll("[data-rmx]").forEach(x=>x.onclick=()=>{S.remitentes.splice(+x.dataset.rmx,1);changed();$("#gmInCard").outerHTML=tarjetaCorreoIn();bindGmIn()});const b=$("#gmiG");if(b)b.onclick=()=>{const c=$("#gmiC").value.trim();if(c&&!/^[^\s@]+@[^\s@]+$/.test(c)){aviso("Revisa el correo");return}S.gmailIn.cuenta=c;S.gmailIn.etiqueta=$("#gmiE").value.trim()||"Memphis";S.gmailIn.auto=!!($("#gmiAu")&&$("#gmiAu").checked);changed();aviso("Guardado");$("#gmInCard").outerHTML=tarjetaCorreoIn();bindGmIn()}}
 
 // =====================================================================================================
 // 📧 CORREOS ORDENADOS: fecha original del reenvío, remitente original y clasificación por área y unidad
@@ -79,14 +80,15 @@ function fechaLibre(t){t=String(t||"").toLowerCase().replace(/ | /g," ");cons
   if(y==null)return null;const h=t.match(/(\d{1,2}):(\d{2})(?::\d{2})?\s*(a\.?\s?m\.?|p\.?\s?m\.?|am|pm)?/);let H=0,M=0;if(h){H=+h[1];M=+h[2];const ap=(h[3]||"").replace(/[\s.]/g,"");if(ap==="pm"&&H<12)H+=12;if(ap==="am"&&H===12)H=0}
   const r=new Date(y,m,d,H,M);return isNaN(r)?null:r}
 const limpiaAsunto=s=>{let t=String(s||"").trim(),a;do{a=t;t=t.replace(/^(fwd?|rv|re|res|reenv(iar|iado)?|tr|aw|wg)\s*:\s*/i,"")}while(t!==a);return t};
-function parseReenvio(cuerpo){const L=String(cuerpo||"").split("\n");let i=L.findIndex(l=>/^-{3,}\s*(forwarded message|mensaje reenviado|original message|mensaje original)\s*-{3,}/i.test(l.trim()));
-  if(i<0)i=L.findIndex((l,k)=>/^\*{0,2}(de|from)\*{0,2}\s*:/i.test(l.trim())&&L.slice(k+1,k+5).some(x=>/^\*{0,2}(enviado|sent|date|fecha)\*{0,2}\s*:/i.test(x.trim())));else i++;
-  if(i<0)return null;const H={};let k=i;for(;k<Math.min(L.length,i+10);k++){const m=L[k].replace(/\*\*/g,"").match(/^\s*(de|from|date|fecha|enviado|sent|subject|asunto|to|para|cc)\s*:\s*(.*)$/i);if(!m){if(Object.keys(H).length&&!L[k].trim())break;continue}H[m[1].toLowerCase()]=m[2].trim()}
+function parseReenvio(cuerpo){const L=String(cuerpo||"").split("\n");let i=L.findIndex(l=>/^-{3,}\s*(forwarded message|mensaje reenviado|original message|mensaje original)\s*-{3,}/i.test(l.trim()));const i0=i;
+  if(i<0)i=L.findIndex((l,k)=>/^\*{0,2}(de|from)\*{0,2}\s*:/i.test(l.trim())&&L.slice(k+1,k+9).some(x=>/^\*{0,2}(enviado|sent|date|fecha)\*{0,2}\s*:/i.test(x.trim())));else i++;
+  if(i<0)return null;const H={};let k=i;for(;k<Math.min(L.length,i+20);k++){if(!L[k].trim())continue;const m=L[k].replace(/\*\*/g,"").match(/^\s*(de|from|date|fecha|enviado|sent|subject|asunto|to|para|cc)\s*:\s*(.*)$/i);if(!m){if(Object.keys(H).length)break;continue}H[m[1].toLowerCase()]=m[2].trim()}
   const de=H.de||H.from||"";if(!de)return null;const f=fechaLibre(H.date||H.fecha||H.enviado||H.sent||"");const em=(de.match(/[\w.+-]+@[\w-]+\.[\w.-]+/)||[])[0]||"";
-  return{de:de.replace(/<[^>]*>/,"").replace(/["*]/g,"").replace(/\[?mailto:[^\]]*\]?/g,"").trim()||em,email:em.toLowerCase(),fecha:f,asunto:H.asunto||H.subject||"",para:H.para||H.to||"",resto:L.slice(k).join("\n").trim()}}
+  return{de:de.replace(/<[^>]*>/,"").replace(/["*]/g,"").replace(/\[?mailto:[^\]]*\]?/g,"").trim()||em,email:em.toLowerCase(),fecha:f,asunto:H.asunto||H.subject||"",para:H.para||H.to||"",resto:L.slice(k).join("\n").trim(),pre:L.slice(0,i0>=0?i0:Math.max(0,i)).join("\n").trim()}}
 function clasificarCorreo(email,nombre,asunto){const e=String(email||"").toLowerCase(),n=String(nombre||""),t=n+" "+(asunto||""),dom=(e.split("@")[1]||"");
   for(const r of S.remitentes||[]){const p=r.patron.toLowerCase();const ok=p.includes("@")?(p.startsWith("@")?e.endsWith(p):e===p):normK(t+" "+e).includes(normK(p));if(ok)return{area:r.area,unidad:r.unidad||n}}
   const per=(S.fichas||[]).find(f=>f.tipo==="persona"&&((f.datos&&f.datos.email)||[]).some(x=>String(x).toLowerCase()===e));
+  if(/unisalud|bienestar.*salud|servicio m[eé]dico/i.test(e+" "+n))return{area:"salud",unidad:"Unisalud"};
   if(/(^|\.)unal\.edu\.co$/.test(dom)){const u=UNID_U.find(([rx])=>rx.test(n)||rx.test(asunto||""));return{area:"trabajo",unidad:u?u[1]:per?per.nombre:"UNAL"}}
   if(per)return{area:/famil|hij|espos|pareja|mam|pap/i.test((per.datos&&(per.datos.rel||per.datos.grupo))||"")?"familia":"otros",unidad:per.nombre};
   const c=typeof comercioEnTexto==="function"?(comercioEnTexto(n)||comercioEnTexto(dom.split(".")[0])):null;
@@ -96,12 +98,12 @@ function clasificarCorreo(email,nombre,asunto){const e=String(email||"").toLower
   if(/no-?reply|notific|newsletter|bolet[ií]n|info@|noticias|mailer/i.test(e+" "+n))return{area:"avisos",unidad:n||dom};
   return{area:"otros",unidad:n||dom}}
 // Al traer: fecha original, remitente original y clasificación
-if(typeof aBandeja==="function"){const _aBa=aBandeja;aBandeja=async function(o){if(!o||o.de!=="correo")return _aBa.apply(this,arguments);
+if(typeof aBandeja==="function"){const _aBa=aBandeja;aBandeja=async function(o){if(!o||(o.de!=="correo"&&!parseReenvio(String(o.texto||""))))return _aBa.apply(this,arguments);
   const m=String(o.texto||"").match(/^✉️ De: (.*)\n(?:Para: (.*)\n)?\n([\s\S]*)$/),deH=m?m[1]:"",paraH=m?m[2]||"":"",cuerpo=m?m[3]:o.texto||"";const fw=parseReenvio(cuerpo),recibido=o.fecha||new Date().toISOString();
   const de=fw?fw.de:deH.replace(/<[^>]*>/,"").trim(),email=fw?fw.email:((deH.match(/[\w.+-]+@[\w-]+\.[\w.-]+/)||[])[0]||"").toLowerCase(),fechaO=fw&&fw.fecha?fw.fecha.toISOString():recibido,ext=limpiaAsunto(o.titulo),bang=(ext.match(/^\s*!!\s*(\p{Extended_Pictographic}\uFE0F?)?\s*/u)||[""])[0],asunto=bang+limpiaAsunto(fw&&fw.asunto?fw.asunto:ext.slice(bang.length));
   const cl=clasificarCorreo(email,de,asunto.slice(bang.length)),fO=new Date(fechaO),dias=Math.abs((new Date(recibido)-fO)/864e5);
   const enc=`✉️ De: ${de}${email&&!de.includes(email)?" <"+email+">":""}\n📅 ${fechaLarga(fISO(fO))} ${String(fO.getHours()).padStart(2,"0")}:${String(fO.getMinutes()).padStart(2,"0")}${fw&&dias>=1?` · reenviado el ${fechaLarga(fISO(new Date(recibido)))}`:""}${(fw&&fw.para)||paraH?`\nPara: ${(fw&&fw.para)||paraH}`:""}`;
-  const it=await _aBa.call(this,{...o,titulo:asunto||o.titulo,texto:(enc+"\n\n"+(fw?fw.resto:cuerpo)).slice(0,50000),fecha:fechaO});
+  const it=await _aBa.call(this,{...o,titulo:asunto||o.titulo,texto:(enc+"\n\n"+(fw&&fw.pre&&fw.pre.length>3?fw.pre+"\n\n---\n\n":"")+(fw?fw.resto:cuerpo)).slice(0,50000),fecha:fechaO});
   if(it){it.correo={de,email,para:((fw&&fw.para)||paraH).slice(0,300),recibido,reenv:!!fw,area:cl.area,unidad:cl.unidad};changed()}return it}}
 // ---------------------------------------------------------------- Por clasificar: chips, filtro por área y guardar como correo
 const CLA={area:""};
@@ -136,3 +138,14 @@ window.addEventListener("load",()=>{
     document.querySelectorAll("[data-cfa]").forEach(b=>b.onclick=()=>{CLA.area=b.dataset.cfa;SELC.clear();render()});
     const g=$("#clMail");if(g)g.onclick=()=>{const L=porClasificar().filter(x=>SELC.has(claveCl(x))&&x.k==="ba"&&x.o.correo);guardarCorreos(L);SELC.clear();render()};return r};
 });
+
+// 📥 Bandeja: los correos se ven como correos (remitente, fecha original, área) y se guardan con un toque
+window.addEventListener("load",()=>{if(typeof verBandeja!=="function")return;const vb=verBandeja;verBandeja=function(){const r=vb.apply(this,arguments);
+  document.querySelectorAll(".bait[data-ba]").forEach(el=>{const x=(S.bandeja||[]).find(y=>y.id===el.dataset.ba);if(!x||!x.correo)return;el.classList.add("bacor");
+    const ih=el.querySelector(".ih");if(ih&&!ih.querySelector(".crc"))ih.insertAdjacentHTML("beforeend"," "+etiquetaCorreo(x));
+    const f=el.querySelector(".filters");if(f&&!f.querySelector("[data-bmail]")){f.querySelectorAll(".b.p").forEach(b=>b.classList.remove("p"));const dest=x.correo.area==="salud"?"🩺 Salud":"📚 Biblioteca › 📧 "+(AREAS_C[x.correo.area]||"Otros").replace(/^\S+\s/,"");
+      f.insertAdjacentHTML("afterbegin",`<button class="b s p" data-bmail="${esc(x.id)}" title="${esc(dest)}, con su fecha original">📧 Guardar correo</button>`)}});
+  document.querySelectorAll("[data-bmail]").forEach(b=>b.onclick=()=>{const x=(S.bandeja||[]).find(y=>y.id===b.dataset.bmail);if(!x)return;const copia=structuredClone(x),nb=(S.biblio||[]).length,ns=(S.salud||[]).length;guardarCorreos([{o:x}]);
+    const idB=(S.biblio||[]).slice(nb).map(y=>y.id),idS=(S.salud||[]).slice(ns).map(y=>y.id);verBandeja();
+    deshacer("📧 Correo guardado",()=>{S.biblio=S.biblio.filter(y=>!idB.includes(y.id));S.salud=(S.salud||[]).filter(y=>!idS.includes(y.id));(S.bandeja=S.bandeja||[]).push(copia);changed();pintaBadge();verBandeja()})});
+  document.querySelectorAll("#dlgB [data-cra]").forEach(b=>b.onclick=ev=>{ev.preventDefault();ev.stopPropagation();reclasificar(b.dataset.cra)});return r}});
