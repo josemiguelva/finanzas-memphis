@@ -97,3 +97,70 @@ window.addEventListener("load",()=>{
   document.addEventListener("input",e=>{if(e.target===IN&&e.isTrusted!==false){IN._tec=true;pinta()}});
   document.addEventListener("focusout",e=>{if(e.target===IN)setTimeout(()=>{if(document.activeElement!==IN)quitar()},150)});
 })();
+
+// =====================================================================================================
+// 🏷 ADMINISTRAR ETIQUETAS Y COLECCIONES (Biblioteca › 🏷️ Etiquetas y 📂 Colecciones): renombrar (o unir si ya
+// existe), quitar de todo, ocultar los #hashtags del texto en bloque y crear colecciones vacías. Con Deshacer.
+// Una etiqueta es el mismo #tema del Diario: al renombrarla se cambia también en los textos de notas y en su ficha.
+// =====================================================================================================
+MIGRAR_EXTRA.push(st=>{st.colecciones=(Array.isArray(st.colecciones)?st.colecciones:[]).map(c=>String(c||"").trim().slice(0,120)).filter(Boolean).filter((c,i,a)=>a.findIndex(z=>claveF(z)===claveF(c))===i).slice(0,500)});
+CONFIG_EXTRA.push("colecciones");
+const ADM={q:"",n:120};
+const escRe=s=>String(s).replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+function usoEtq(){const M=new Map();const add=(e,k)=>{const c=claveF(e);if(!c)return;const o=M.get(c)||{nombre:e,propias:0,texto:0,ocultas:0};o[k]++;M.set(c,o)};
+  for(const x of S.biblio||[]){if(typeof bloqB==="function"&&bloqB(x))continue;const own=new Set((x.etiquetas||[]).map(claveF));for(const e of x.etiquetas||[])add(e,"propias");
+    const no=new Set((x.etqNo||[]).map(claveF));for(const e of temasDeTexto((x.titulo||"")+" "+(x.texto||"")))if(!own.has(claveF(e)))add(e,no.has(claveF(e))?"ocultas":"texto")}
+  return[...M.values()].sort((a,b)=>(b.propias+b.texto)-(a.propias+a.texto)||a.nombre.localeCompare(b.nombre,"es"))}
+function usoCol(){const M=new Map();for(const c of S.colecciones||[])M.set(claveF(c),{nombre:c,n:0});for(const x of S.biblio||[])if(x.coleccion){const k=claveF(x.coleccion);const o=M.get(k)||{nombre:x.coleccion,n:0};o.n++;M.set(k,o)}return[...M.values()].sort((a,b)=>a.nombre.localeCompare(b.nombre,"es"))}
+function fotoDeshacer(){return{b:structuredClone(S.biblio||[]),d:structuredClone(S.diario||[]),f:structuredClone(S.fichas||[]),c:structuredClone(S.colecciones||[])}}
+function deshacerFoto(F,msg){deshacer(msg,()=>{S.biblio=F.b;S.diario=F.d;S.fichas=F.f;S.colecciones=F.c;changed();render()})}
+function cambiaHashtag(t,de,a){if(!t)return t;const rx=new RegExp("#\\["+escRe(de)+"\\]|#"+escRe(de)+"(?![\\p{L}\\p{N}_-])","giu");return t.replace(rx,a?"#["+a+"]":"")}
+function renombrarEtq(de,a){a=limpiaEtq(a);if(!a||claveF(a)===claveF(de))return;const F=fotoDeshacer(),ah=new Date().toISOString(),kd=claveF(de);let n=0;
+  for(const x of S.biblio||[]){if(typeof bloqB==="function"&&bloqB(x))continue;let c=false;
+    if((x.etiquetas||[]).some(e=>claveF(e)===kd)){x.etiquetas=[...new Map(x.etiquetas.map(e=>claveF(e)===kd?a:e).map(e=>[claveF(e),e])).values()];c=true}
+    const t2=cambiaHashtag(x.texto,de,a),ti2=cambiaHashtag(x.titulo,de,a);if(t2!==x.texto||ti2!==x.titulo){x.texto=t2;x.titulo=ti2;c=true}
+    if((x.etqNo||[]).some(e=>claveF(e)===kd)){x.etqNo=x.etqNo.map(e=>claveF(e)===kd?a:e);c=true}if(c){x.editado=ah;n++}}
+  for(const e of S.diario||[]){if(e.priv)continue;const t2=cambiaHashtag(e.texto,de,a),ti2=cambiaHashtag(e.titulo,de,a);if(t2!==e.texto||ti2!==e.titulo){e.texto=t2;e.titulo=ti2;e.editado=ah;n++}}
+  const fV=(S.fichas||[]).find(f=>f.tipo==="tema"&&claveF(f.nombre)===kd),fN=(S.fichas||[]).find(f=>f.tipo==="tema"&&claveF(f.nombre)===claveF(a));
+  if(fV&&!fN){fV.nombre=a;fV.editado=ah}else if(fV&&fN&&fV!==fN){fN.nota=[fN.nota,fV.nota].filter(Boolean).join("\n\n");S.fichas=S.fichas.filter(f=>f!==fV);(S.eliminados=S.eliminados||[]).push({id:fV.id,fecha:ah});fN.editado=ah}else if(!fV&&!fN)asegurarFichas("#["+a+"]");
+  changed();deshacerFoto(F,`#${de} → #${a} en ${n} elemento${n===1?"":"s"}`);render()}
+function quitarEtq(de){const F=fotoDeshacer(),ah=new Date().toISOString(),kd=claveF(de);let n=0;
+  for(const x of S.biblio||[]){if(typeof bloqB==="function"&&bloqB(x))continue;let c=false;if((x.etiquetas||[]).some(e=>claveF(e)===kd)){x.etiquetas=x.etiquetas.filter(e=>claveF(e)!==kd);c=true}
+    if(temasDeTexto((x.titulo||"")+" "+(x.texto||"")).some(e=>claveF(e)===kd)&&!(x.etqNo||[]).some(e=>claveF(e)===kd)){x.etqNo=[...(x.etqNo||[]),de];c=true}if(c){x.editado=ah;n++}}
+  changed();deshacerFoto(F,`#${de} quitada de ${n} elemento${n===1?"":"s"} (los textos no cambian)`);render()}
+function renombrarCol(de,a){a=String(a||"").trim().slice(0,120);const F=fotoDeshacer(),ah=new Date().toISOString(),kd=claveF(de);let n=0;
+  for(const x of S.biblio||[])if(x.coleccion&&claveF(x.coleccion)===kd){x.coleccion=a;x.editado=ah;n++}
+  S.colecciones=(S.colecciones||[]).filter(c=>claveF(c)!==kd);if(a&&!S.colecciones.some(c=>claveF(c)===claveF(a)))S.colecciones.push(a);
+  changed();deshacerFoto(F,a?`📂 ${de} → ${a} (${n})`:`📂 ${de} eliminada · ${n} elemento${n===1?"":"s"} quedaron sin colección`);render()}
+function pideNombre(tit,val,lista,cb){dlg(tit,`<input id="admN" value="${esc(val||"")}" style="width:100%" autocomplete="off"><div id="admS" class="ce-sug"></div><p class="small muted" id="admM"></p>`,[["Cancelar","",cerrar],["Aceptar","p",()=>{const v=$("#admN").value.trim();if(!v)return;cerrar();cb(v)}]]);
+  const I=$("#admN"),pin=()=>{const q=claveF(I.value),ex=lista.find(x=>claveF(x)===q&&claveF(x)!==claveF(val||""));$("#admM").textContent=ex?`«${ex}» ya existe: se van a unir.`:"";
+    $("#admS").innerHTML=lista.filter(x=>q&&claveF(x).includes(q)&&claveF(x)!==q).slice(0,10).map(x=>`<button type="button" class="ce-s" data-v="${esc(x)}">${esc(x)}</button>`).join("");$("#admS").querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{I.value=b.dataset.v;pin()})};
+  I.oninput=pin;I.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();$("#dlgF button.p").click()}};pin();setTimeout(()=>{I.focus();I.select()},50)}
+function vEtqAdm(){const L=usoEtq(),q=claveF(ADM.q),F=L.filter(x=>!q||claveF(x.nombre).includes(q));
+  return`<div class="card"><div class="ih"><h2 style="margin:0">🏷️ Etiquetas <span class="small muted">${L.length}</span></h2><span class="sp"></span><input id="admQ" placeholder="Buscar…" value="${esc(ADM.q)}" style="max-width:200px"></div>
+   <p class="small muted">Son los mismos #temas del Diario. ✏️ renombra en todos lados (si el nombre ya existe, las une); 🗑 la quita de todos los elementos (las que vienen de #hashtags del texto se ocultan sin cambiar el texto).</p>
+   ${F.slice(0,ADM.n).map(x=>`<div class="vrow admr"><a href="#" data-betq="${esc(x.nombre)}" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">#${esc(x.nombre)}</a><span class="small muted">${x.propias+x.texto}${x.texto?` <span title="vienen del texto">(${x.texto} del texto)</span>`:""}${x.ocultas?` · ${x.ocultas} ocultas`:""}</span>
+     <button class="b s" data-aer="${esc(x.nombre)}" title="Renombrar o unir">✏️</button><button class="b s" data-aeq="${esc(x.nombre)}" title="Quitar de todo">🗑</button><a href="#" class="small" data-men="tema|${esc(x.nombre)}" title="Ver el tema completo">↗</a></div>`).join("")||'<p class="small muted">Aún no hay etiquetas.</p>'}
+   ${F.length>ADM.n?`<button class="b s" id="admMas">Ver más (${F.length-ADM.n})</button>`:""}</div>`}
+function vColAdm(){const L=usoCol();
+  return`<div class="card"><div class="ih"><h2 style="margin:0">📂 Colecciones <span class="small muted">${L.length}</span></h2><span class="sp"></span><button class="b s p" id="admNC">＋ Nueva colección</button></div>
+   <p class="small muted">Tócala para ver lo que tiene. ✏️ renombra (o une con otra), 🗑 la elimina (los elementos quedan sin colección, no se borran).</p></div>
+   <div class="pcards">${L.map(x=>`<div class="card pcard" style="--c:var(--mod)"><div class="click" data-bcol="${esc(x.nombre)}"><h2>📂 ${esc(x.nombre)}</h2><div class="small muted">${x.n?x.n+" elemento"+(x.n>1?"s":""):"vacía"}</div></div>
+     <div class="filters" style="margin-top:6px"><button class="b s" data-acr="${esc(x.nombre)}">✏️</button><button class="b s" data-acq="${esc(x.nombre)}">🗑</button></div></div>`).join("")||'<div class="card"><p class="small muted">Aún no hay colecciones.</p></div>'}</div>`}
+function bindAdm(){const v=$("#view");if(!v)return;const q=$("#admQ");if(q)q.oninput=()=>{ADM.q=q.value;clearTimeout(q._t);q._t=setTimeout(()=>{const p=q.selectionStart;render();const n=$("#admQ");if(n){n.focus();try{n.setSelectionRange(p,p)}catch(e){}}},250)};
+  const m=$("#admMas");if(m)m.onclick=()=>{ADM.n+=300;render()};const etqs=()=>usoEtq().map(x=>x.nombre),cols=()=>usoCol().map(x=>x.nombre);
+  v.querySelectorAll("[data-aer]").forEach(b=>b.onclick=()=>pideNombre("✏️ Renombrar #"+b.dataset.aer,b.dataset.aer,etqs(),n=>renombrarEtq(b.dataset.aer,n)));
+  v.querySelectorAll("[data-aeq]").forEach(b=>b.onclick=()=>{if(confirm(`¿Quitar #${b.dataset.aeq} de todos los elementos de la Biblioteca?\n(Los textos no cambian; puedes deshacer.)`))quitarEtq(b.dataset.aeq)});
+  v.querySelectorAll("[data-acr]").forEach(b=>b.onclick=()=>pideNombre("✏️ Renombrar 📂 "+b.dataset.acr,b.dataset.acr,cols(),n=>renombrarCol(b.dataset.acr,n)));
+  v.querySelectorAll("[data-acq]").forEach(b=>b.onclick=()=>{if(confirm(`¿Eliminar la colección «${b.dataset.acq}»? Sus elementos quedan sin colección (no se borran).`))renombrarCol(b.dataset.acq,"")});
+  const nc=$("#admNC");if(nc)nc.onclick=()=>pideNombre("＋ Nueva colección","",cols(),n=>{if(!(S.colecciones||[]).some(c=>claveF(c)===claveF(n))&&!usoCol().some(c=>claveF(c.nombre)===claveF(n))){(S.colecciones=S.colecciones||[]).push(n);changed()}aviso("📂 "+n);render()})}
+function elegirCol(titulo,cb){const L=usoCol();dlg(titulo,`<input id="ecN" placeholder="Buscar o escribir una nueva…" style="width:100%" autocomplete="off"><div id="ecL" class="ce-sug" style="max-height:50vh;overflow:auto"></div>`,[["Cancelar","",cerrar],["Sin colección","",()=>{cerrar();cb("")}]]);
+  const I=$("#ecN"),pin=()=>{const q=claveF(I.value),F=L.filter(x=>!q||claveF(x.nombre).includes(q));$("#ecL").innerHTML=(q&&!L.some(x=>claveF(x.nombre)===q)?`<button type="button" class="ce-s nuevo" data-v="${esc(I.value.trim())}">＋ Crear «${esc(I.value.trim())}»</button>`:"")+F.map(x=>`<button type="button" class="ce-s" data-v="${esc(x.nombre)}">📂 ${esc(x.nombre)} <span class="small muted">${x.n}</span></button>`).join("");
+    $("#ecL").querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{cerrar();cb(b.dataset.v)})};I.oninput=pin;I.onkeydown=e=>{if(e.key==="Enter"&&I.value.trim()){e.preventDefault();cerrar();cb(I.value.trim())}};pin()}
+window.addEventListener("load",()=>{
+  window.vEtiquetasB=vEtqAdm;window.vColeccionesB=vColAdm;
+  const vb=window.vBiblio;if(typeof vb==="function")window.vBiblio=function(){const r=vb.apply(this,arguments);if(TB.vista==="etiquetas"||TB.vista==="colecciones")bindAdm();return r};
+  const as=window.accionSel;if(typeof as==="function")window.accionSel=function(a){if(a!=="col")return as.apply(this,arguments);const X=[...BV.sel].map(id=>(S.biblio||[]).find(y=>y.id===id)).filter(x=>x&&!bloqB(x));if(!X.length)return;
+    elegirCol(`📂 Colección para ${X.length} elemento${X.length>1?"s":""}`,c=>{const ah=new Date().toISOString();for(const x of X){x.coleccion=c;x.editado=ah}changed();aviso("📂 "+(c||"sin colección"));render()})};
+  const eb=window.editarB;if(typeof eb==="function")window.editarB=function(){const r=eb.apply(this,arguments);try{const dl=$("#bCL");if(dl){const ya=new Set([...dl.options].map(o=>claveF(o.value)));for(const c of S.colecciones||[])if(!ya.has(claveF(c)))dl.insertAdjacentHTML("beforeend",`<option value="${esc(c)}">`)}}catch(e){}return r};
+});
