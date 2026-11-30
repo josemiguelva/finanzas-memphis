@@ -11,10 +11,10 @@ const DE_BA={telegram:"✈️ Telegram",compartir:"📲 Compartido",marcador:"�
 function migrarBandeja(st,{ID,normA}){const s=(v,n)=>v==null?"":String(v).slice(0,n);
   st.bandeja=(Array.isArray(st.bandeja)?st.bandeja:[]).filter(x=>x&&typeof x==="object").map(x=>({id:ID.test(String(x.id))?String(x.id):uid(),de:DE_BA[x.de]?x.de:"manual",titulo:s(x.titulo,300),texto:s(x.texto,50000),
     url:/^https?:\/\//i.test(String(x.url||""))?s(x.url,2000):"",adjuntos:(Array.isArray(x.adjuntos)?x.adjuntos:[]).filter(a=>a&&typeof a==="object").map(normA).slice(0,50),
-    fecha:RE_DT.test(String(x.fecha))?String(x.fecha):new Date().toISOString(),creado:RE_DT.test(String(x.creado))?String(x.creado):new Date().toISOString(),editado:RE_DT.test(String(x.editado))?String(x.editado):""})).slice(-2000);
+    fecha:RE_DT.test(String(x.fecha))?String(x.fecha):new Date().toISOString(),creado:RE_DT.test(String(x.creado))?String(x.creado):new Date().toISOString(),editado:RE_DT.test(String(x.editado))?String(x.editado):"",...(x.correo&&typeof x.correo==="object"?{correo:{de:s(x.correo.de,200),email:s(x.correo.email,200),para:s(x.correo.para,300),recibido:RE_DT.test(String(x.correo.recibido))?String(x.correo.recibido):"",reenv:x.correo.reenv===true,area:s(x.correo.area,20),unidad:s(x.correo.unidad,120)}}:{})})).slice(-2000);
   const t=st.telegram;st.telegram=t&&typeof t==="object"&&/^\d{5,15}:[\w-]{30,60}$/.test(String(t.token||""))?{token:String(t.token),chat:/^-?\d{1,20}$/.test(String(t.chat||""))?String(t.chat):"",bot:s(t.bot,64).replace(/[^\w]/g,""),nombre:s(t.nombre,100),offset:Math.max(0,Math.floor(+t.offset||0)),ult:RE_DT.test(String(t.ult||""))?String(t.ult):""}:null;
   const a=st.anydo&&typeof st.anydo==="object"?st.anydo:{};st.anydo={num:/^\d{8,15}$/.test(String(a.num||""))?String(a.num):ANYDO_NUM,plantilla:s(a.plantilla,400)||"Recordarme {titulo} el {fecha} a las {hora}"}}
-const huellaBa=x=>JSON.stringify([x.titulo,x.texto,x.url,(x.adjuntos||[]).map(a=>a.sha).join(",")]);
+const huellaBa=x=>JSON.stringify([x.titulo,x.texto,x.url,(x.adjuntos||[]).map(a=>a.sha).join(","),...(x.correo?[x.correo.area,x.correo.unidad]:[])]);
 MIGRAR_EXTRA.push(migrarBandeja);LISTAS_EXTRA.push({k:"bandeja",base:"_baseBa",hf:huellaBa,ord:(x,y)=>x.fecha.localeCompare(y.fecha)});CONFIG_EXTRA.push("anydo");
 
 // ---------------------------------------------------------------- archivos → adjuntos cifrados (sin diálogos)
