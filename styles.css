@@ -260,11 +260,13 @@ body[data-modo="trabajo"] #mods [data-mod="fin"],body[data-modo="trabajo"] #mods
 /* 📚 Biblioteca: vistas */
 .bvbar{align-items:center}.bvbar .seg button{padding:6px 10px}
 .bvlay{display:grid;grid-template-columns:1fr;gap:12px;align-items:start}
-.bvlay.side{grid-template-columns:200px 1fr}.bvlay.lado{grid-template-columns:1fr minmax(320px,40%)}.bvlay.side.lado{grid-template-columns:190px 1fr minmax(340px,38%)}
+.bvlay.side{grid-template-columns:200px 1fr}.bvlay.lado{grid-template-columns:minmax(260px,1fr) 10px var(--lw,minmax(320px,40%));column-gap:4px}.bvlay.side.lado{grid-template-columns:190px minmax(260px,1fr) 10px var(--lw,minmax(340px,38%))}
 .bvmain{min-width:0}
 .bvside{position:sticky;top:8px;max-height:calc(100vh - 20px);overflow:auto;display:flex;flex-direction:column;gap:1px}
 .bvsl{display:flex;justify-content:space-between;gap:6px;padding:4px 8px;border-radius:7px;color:var(--ink);text-decoration:none;font-size:13px}.bvsl span{color:var(--mut);font-size:12px}.bvsl:hover{background:var(--line)}.bvsl.on{background:var(--mod);color:#fff}.bvsl.on span{color:#fff}
-.bvlect{position:sticky;top:8px;max-height:calc(100vh - 20px);overflow:auto}.bvlh{display:flex;align-items:flex-start;gap:8px}
+.bvlect{position:sticky;top:calc(var(--hh,56px) + 8px);max-height:calc(100vh - var(--hh,56px) - 16px);overflow:auto}
+.bvsp{position:sticky;top:calc(var(--hh,56px) + 8px);height:calc(100vh - var(--hh,56px) - 16px);cursor:col-resize;border-radius:6px;touch-action:none;background:linear-gradient(var(--line),var(--line)) center/2px 40px no-repeat}.bvsp:hover,.bvsp.on{background:color-mix(in srgb,var(--mod) 25%,transparent)}body.arrastrando{user-select:none;cursor:col-resize}
+@media (max-width:760px){.bvsp{display:none}}.bvlh{display:flex;align-items:flex-start;gap:8px}
 .bvgh{font-weight:700;margin:14px 0 6px;padding-bottom:3px;border-bottom:2px solid var(--line)}
 .bvlist{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
 .bvrow{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border-bottom:1px solid var(--line);cursor:pointer}.bvrow:last-child{border-bottom:0}.bvrow:hover{background:color-mix(in srgb,var(--mod) 6%,transparent)}
