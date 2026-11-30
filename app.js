@@ -100,7 +100,7 @@ const isTC=c=>/VISA|MASTER|TC|TARJETA/i.test(c||"");
 //   clave = PBKDF2-SHA256(frase, salt, 600.000 iteraciones) → AES-256-GCM
 //   dentro va todo el estado, incluida la "llave de datos" (dek) con la que se cifran los adjuntos.
 // Adjunto (.fma): "FMA1" + iv(12) + AES-256-GCM(dek, contenido)  (AAD = "fma|"+sha)
-const APP_VERSION="2026.11.30-medicacion";
+const APP_VERSION="2026.11.30-ajustes";
 const APP_ID="finanzas-memphis",FORMATO=3,ITER=600000,AAD_DATOS=new TextEncoder().encode("finanzas-memphis|datos");
 const CR={kek:null,salt:null,dek:null,deks:new Map()};
 const enc=new TextEncoder(),dec=new TextDecoder();
@@ -146,7 +146,7 @@ const FSA="showDirectoryPicker" in window;
 let dirHandle=null,saveTimer=null,dirty=false,syncTimer=null;
 function status(t){$("#st").textContent=t}
 let GEN=0;
-function changed(){GEN++;dirty=true;S.ultimaEdicion=new Date().toISOString();clearTimeout(saveTimer);saveTimer=setTimeout(persist,600);status("Guardando…")}
+function changed(){try{marcaCfg()}catch(e){}GEN++;dirty=true;S.ultimaEdicion=new Date().toISOString();clearTimeout(saveTimer);saveTimer=setTimeout(persist,600);status("Guardando…")}
 async function permiso(h,pedir){if(!h)return false;try{const o={mode:"readwrite"};if(await h.queryPermission(o)==="granted")return true;return pedir?(await h.requestPermission(o))==="granted":false}catch(e){return false}}
 async function subdir(ruta,crear=true){let d=dirHandle;if(PERFIL)ruta="perfiles/"+PERFIL+"/"+ruta;for(const p of ruta.split("/").filter(Boolean))d=await d.getDirectoryHandle(p,{create:crear});return d}
 async function escribir(ruta,datos){const partes=ruta.split("/");const nombre=partes.pop();const d=await subdir(partes.join("/"));const fh=await d.getFileHandle(nombre,{create:true});const w=await fh.createWritable();await w.write(datos);await w.close()}
@@ -322,6 +322,22 @@ function fusionLista(Ll,Rl,base,borr,hf,remotoMasNuevo,ord){ // fusión de 3 ví
 // Módulos nuevos registran aquí sus listas (fusión de 3 vías), su validación y sus ajustes
 const LISTAS_EXTRA=[],MIGRAR_EXTRA=[],CONFIG_EXTRA=[];
 const huellasExtra=(L,hf)=>{const o={};for(const x of L||[])o[x.id]=hf(x);return o};
+// Ajustes sincronizados: cada clave lleva su propia fecha de edición (_cfgT), para que un equipo
+// que no tenía un ajuste (p. ej. el ID de Google) no lo borre en los demás al sincronizar.
+function hCfg(v){const t=JSON.stringify(v===undefined?null:v)||"";let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return h+":"+t.length}
+function clavesCfg(){return["saldos","ventana","tipos","mapaCuentasSheets","bloqueoMin","syncPlano","familia",...CONFIG_EXTRA]}
+function marcaCfg(){if(!S)return;const T=S._cfgT||(S._cfgT={}),H=S._cfgH||(S._cfgH={}),ahora=new Date().toISOString();
+  for(const k of clavesCfg()){const h=hCfg(S[k]);if(H[k]===undefined){H[k]=h;continue}if(H[k]!==h){H[k]=h;T[k]=ahora}}}
+const vacioCfg=v=>v==null||v===""||(Array.isArray(v)&&!v.length);
+const objCfg=v=>v&&typeof v==="object"&&!Array.isArray(v);
+function rellenaCfg(a,b){if(!objCfg(a)||!objCfg(b))return vacioCfg(a)&&!vacioCfg(b)?b:a;const o=Object.assign({},a);
+  for(const [k,v] of Object.entries(b)){if(vacioCfg(o[k])&&!vacioCfg(v))o[k]=v;else if(objCfg(o[k])&&objCfg(v))o[k]=rellenaCfg(o[k],v)}return o}
+function fusionCfg(R,remotoMasNuevo){marcaCfg();const RT=objCfg(R._cfgT)?R._cfgT:{},LT=S._cfgT,LH=S._cfgH;
+  for(const k of clavesCfg()){if(R[k]==null)continue;const rt=String(RT[k]||""),lt=String(LT[k]||"");
+    if(rt||lt){if(rt>lt){S[k]=R[k];LT[k]=rt;LH[k]=hCfg(S[k])}continue}
+    // Sin fechas (datos de antes de esta versión): gana el más reciente, pero sin borrar lo que el otro sí tenía
+    S[k]=remotoMasNuevo?rellenaCfg(R[k],S[k]):rellenaCfg(S[k],R[k]);LH[k]=hCfg(S[k])}}
+MIGRAR_EXTRA.push(st=>{for(const n of ["_cfgT","_cfgH"]){const o=objCfg(st[n])?st[n]:{},r={};for(const [k,v] of Object.entries(o))if(/^\w{1,40}$/.test(k)&&typeof v==="string"&&v.length<=40)r[k]=v;st[n]=r}});
 function fusionar(R){ // R = estado remoto ya descifrado y migrado; modifica S
   const borr=new Map();for(const x of [...(S.eliminados||[]),...(R.eliminados||[])])if(!borr.has(x.id))borr.set(x.id,x);
   const remotoMasNuevo=(R.ultimaEdicion||"")>(S.ultimaEdicion||"");
@@ -337,7 +353,8 @@ function fusionar(R){ // R = estado remoto ya descifrado y migrado; modifica S
   {const k=new Set((S.sintomas||[]).map(normK));S.sintomas=[...(S.sintomas||[]),...(R.sintomas||[]).filter(x=>!k.has(normK(x)))]}
   S.mov=a.out;S.venc=b.out;S.rec=c.out;S.diario=d.out;S.fichas=fi.out;S.salud=sa.out;S.perfilesSalud=pe.out;S.vinculos=vi.out;S.eliminados=[...borr.values()].slice(-5000);
   {const pp=new Map();for(const p of [...(S.papelera||[]),...(R.papelera||[])])pp.set(p.tipo+"|"+p.obj.id+"|"+p.fecha,p);const lim=new Date(Date.now()-30*864e5).toISOString();S.papelera=[...pp.values()].filter(p=>p.fecha>=lim&&!(S[p.tipo]||[]).some(x=>x.id===p.obj.id)).sort((x,y)=>x.fecha.localeCompare(y.fecha)).slice(-500)}
-  if(remotoMasNuevo){for(const k of ["saldos","ventana","tipos","mapaCuentasSheets","bloqueoMin","syncPlano","familia",...CONFIG_EXTRA])if(R[k]!=null)S[k]=R[k];
+  fusionCfg(R,remotoMasNuevo);
+  if(remotoMasNuevo){
     const propias=new Map();for(const r of [...(S.reglas||[]),...(R.reglas||[])])if(r.propia)propias.set(r.patron+"|"+r.tipo,r);
     S.reglas=[...(R.reglas||[]).filter(r=>!r.propia),...propias.values()];}
   S.cuentas=[...new Set([...(S.cuentas||[]),...(R.cuentas||[])])];
