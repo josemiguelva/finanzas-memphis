@@ -467,3 +467,10 @@ span.ce-t{cursor:default}.ce.off .ce-t{padding-right:12px}.ce-n{font-size:11px;c
 [data-bvo].arr{opacity:.45}[data-bvo].over{outline:2px dashed var(--mod);outline-offset:-2px;background:color-mix(in srgb,var(--mod) 10%,transparent)}.bvsl.over{outline:2px dashed var(--mod)}
 .navb{display:inline-flex;gap:2px;margin-right:4px}.navb .b{padding:4px 8px;min-width:0}.navb .b:disabled{opacity:.35}
 @media (pointer:coarse),(max-width:760px){.navb{display:none}}
+/* 🏡 Hogar */
+.hoit.hecha b{opacity:.75}.hoit.venc{border-left:3px solid var(--neg,#c0392b)}.hoit .ih input[type=checkbox]{margin-right:6px}
+.hosub{display:flex;gap:6px;align-items:center;margin:3px 0}.hosub input:not([type]){flex:1;min-width:0}.hosub select{width:auto;max-width:40%}
+.homes{margin:14px 0 4px;font-size:.95rem;color:var(--muted,#666)}.hotip{margin:6px 0}.hotip .fchip{cursor:pointer}
+.hocfg{border-top:1px solid var(--line);padding:8px 0}.hocfg .opc{align-items:center}.hocfg .hoed{padding:2px 4px;margin-right:6px}
+.hoc{padding:6px 0;border-bottom:1px solid var(--line)}.hoc.hecha span.click{text-decoration:line-through;opacity:.6}.hotoca{padding:4px 0}.mini.hom{border-left:3px solid #b07d3a}
+@media (max-width:760px){.hotip{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.hotip .fchip{white-space:nowrap}}
