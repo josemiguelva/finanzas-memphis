@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#1f4e78">
+<title>Memphis · Nota rápida</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg">
+<style>
+ :root{--bg:#f6f7f9;--card:#fff;--tx:#1d2330;--mut:#667085;--line:#e3e6ec;--mod:#1f4e78;--ok:#1a7f4b;--warn:#b45309}
+ @media (prefers-color-scheme:dark){:root{--bg:#12161d;--card:#1b212b;--tx:#e8ebf0;--mut:#98a2b3;--line:#2b3340;--mod:#6ea8de;--ok:#4ade80;--warn:#fbbf24}}
+ *{box-sizing:border-box}html,body{height:100%}
+ body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;max-width:720px;margin:0 auto;padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+ header{display:flex;align-items:center;gap:8px;padding:4px 2px 8px}header b{flex:1;font-size:1.05rem}header a{color:var(--mod);text-decoration:none;font-size:.9rem}
+ textarea{flex:1;width:100%;min-height:40vh;resize:none;border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit;font-size:1.08rem;background:var(--card);color:var(--tx);outline:none}
+ textarea:focus{border-color:var(--mod)}
+ .dest{display:flex;gap:6px;overflow-x:auto;padding:8px 0}.dest button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--tx);border-radius:999px;padding:6px 12px;font:inherit;font-size:.92rem}
+ .dest button.on{background:var(--mod);border-color:var(--mod);color:#fff}
+ .bar{display:flex;gap:8px;align-items:center}.bar button{border:0;border-radius:12px;padding:14px 18px;font:inherit;font-weight:600;background:var(--mod);color:#fff;flex:1}
+ .bar button.s{flex:none;background:var(--card);color:var(--tx);border:1px solid var(--line);font-weight:500}
+ #est{font-size:.88rem;color:var(--mut);min-height:1.3em;padding:6px 2px}#est.ok{color:var(--ok)}#est.warn{color:var(--warn)}
+ #pend{font-size:.85rem;color:var(--mut);padding:2px}
+</style>
+</head>
+<body>
+<header><b>⚡ Nota rápida</b><a href="./" id="abrir">Abrir Memphis →</a></header>
+<textarea id="t" placeholder="Escribe… se guarda mientras escribes, con o sin internet." autofocus></textarea>
+<div class="dest" id="dest">
+ <button data-d="bandeja" class="on">📥 Bandeja</button><button data-d="diario">📓 Diario de hoy</button><button data-d="hogar">🏡 Hogar</button><button data-d="compras">🛒 Compras</button><button data-d="gasto">💰 Gasto</button>
+</div>
+<div class="bar"><button class="s" id="nueva" title="Empezar otra nota">＋</button><button id="g">Guardar</button></div>
+<div id="est"></div><div id="pend"></div>
+<script src="nota.js"></script>
+</body>
+</html>
