@@ -46,3 +46,10 @@ function irAcceso(){const q=new URLSearchParams(location.search),ir=q.get("ir");
     else if(ir==="hoy"&&typeof TD!=="undefined"){TD.fecha=hoyISO();TD.vista="dia";irModulo("dia")}}catch(e){}},300)}
 window.addEventListener("load",()=>{const dz=window.desbloqueado;if(typeof dz==="function")window.desbloqueado=function(){const r=dz.apply(this,arguments);setTimeout(()=>{recogerNotas();irAcceso()},400);return r};
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&S)recogerNotas()});addEventListener("focus",()=>{if(S)recogerNotas()})});
+// ⚙️ Ajustes › Conexiones: tarjeta de la nota rápida (abrir, estado, cómo ponerla como ícono en Android e iPhone)
+window.addEventListener("load",()=>{const ra=window.reorganizarAjustes;if(typeof ra!=="function")return;window.reorganizarAjustes=function(){const r=ra.apply(this,arguments);try{const s=$("#ajs-con")||$("#ajs-datos");if(!s||!S||$("#ajNota"))return r;
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent),lista=!!localStorage.getItem("memphisNotaPub");
+  s.insertAdjacentHTML("afterbegin",`<div class="card" id="ajNota"><h2>⚡ Nota rápida</h2><p class="small">Abre al instante, sin contraseña y sin internet. Lo que escribes queda cifrado en este equipo y pasa a Memphis al abrirla. ${lista?"✅ Lista en este equipo.":"⚠️ Se activa al abrir Memphis con tu contraseña en este equipo."}</p>
+   <div class="filters"><a class="b p" href="nota.html">⚡ Abrir nota rápida</a></div>
+   <details class="small"><summary>Ponerla como ícono propio</summary>${ios?`<p><b>iPhone (Safari):</b> toca «Abrir nota rápida», luego <b>Compartir ⬆️ › Agregar a inicio</b>. Queda un ícono «Nota» que abre directo la nota.</p>`:`<p><b>Android (Chrome):</b> mantén presionado el ícono de Memphis y elige <b>Nota rápida</b>. Si no aparece todavía (el teléfono tarda en actualizar el ícono), toca «Abrir nota rápida» y en el menú <b>⋮ › Instalar app</b> o <b>Agregar a pantalla de inicio</b>: queda como ícono aparte.</p>`}
+   <p>Con o sin ícono, todo lo que guardes aparece en Memphis la próxima vez que la abras.</p></details></div>`)}catch(e){}return r}});
