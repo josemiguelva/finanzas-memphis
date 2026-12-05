@@ -178,6 +178,7 @@ function vHogar(){const v=$("#view");document.querySelectorAll("#tabsH button").
   const nc=(S.compras||[]).filter(x=>!x.ok).length,np=visiblesHo().filter(x=>!x.hecho&&x.fecha&&x.fecha<=hoyISO()).length;
   const b=$("#tabsH [data-th=compras]");if(b)b.textContent="🛒 Compras"+(nc?" ("+nc+")":"");const b2=$("#tabsH [data-th=prox]");if(b2)b2.textContent="📌 Próximo"+(np?" ("+np+")":"");
   const cab=`<div class="filters hocab"><button class="b p" id="hoNuevo">＋ Anotar</button>${parHo()?`<span class="small muted">🤝 Compartido con ${esc(otroHo())}</span>`:`<span class="small muted">Para compartirlo, empareja con tu pareja en Ajustes › 🤝</span>`}</div>`;
+  if(HO.vista==="esp"&&typeof vEspacios==="function"){v.innerHTML=vEspacios();bindEspacios();return}
   v.innerHTML=cab+(HO.vista==="compras"?vComprasHo():HO.vista==="cfg"?vConfigHo():barraFiltrosHo()+(HO.vista==="prox"?vProxHo():vLineaHo()));bindHogar()}
 function bindHogar(){const v=$("#view");$("#hoNuevo").onclick=()=>editarHo(null,HO.vista==="prox"?{hecho:false,fecha:""}:{});
   v.querySelectorAll("[data-ho]").forEach(el=>el.onclick=ev=>{if(ev.target.closest("input,button,a,img"))return;editarHo(el.dataset.ho)});
@@ -199,7 +200,7 @@ function bindHogar(){const v=$("#view");$("#hoNuevo").onclick=()=>editarHo(null,
   v.querySelectorAll("[data-hvis]").forEach(c=>c.onchange=()=>{const O=new Set(S.hogarOcultos||[]);if(c.checked)O.delete(c.dataset.hvis);else O.add(c.dataset.hvis);S.hogarOcultos=[...O];changed();render()});
   v.querySelectorAll("[data-hked]").forEach(b=>b.onclick=()=>editarCatHo(b.dataset.hked));v.querySelectorAll("[data-hknew]").forEach(b=>b.onclick=()=>editarCatHo(null,b.dataset.hknew));
   if($("#hkTipo"))$("#hkTipo").onclick=()=>editarCatHo(null,"");if($("#hkTraer"))$("#hkTraer").onclick=traerDiarioHo;
-  if(typeof llenarMedia==="function")llenarMedia(v);if(typeof bindItems==="function"){try{v.querySelectorAll(".gal img[data-ver]").forEach(i=>i.onclick=ev=>{ev.stopPropagation();if(typeof verAdj==="function"){const a=buscaEntradaAdj(i.dataset.ver);if(a)verAdj(a)}})}catch(e){}}}
+  if(typeof llenarMedia==="function")llenarMedia(v);v.querySelectorAll("[data-ver]").forEach(i=>i.onclick=ev=>{ev.stopPropagation();const a=buscaEntradaAdj(i.dataset.ver);if(a&&typeof abrirAdj==="function")abrirAdj(a)})}
 // ---------------------------------------------------------------- compartir con la pareja (/pareja/<id>/hogar.json, cifrado)
 async function hoCifrar(o){const k=await llavePar(),iv=crypto.getRandomValues(new Uint8Array(12));return JSON.stringify({v:1,iv:u8b64(iv),ct:u8b64(new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv,additionalData:enc.encode(S.pareja.pid+"|hogar")},k,enc.encode(JSON.stringify(o)))))})}
 async function hoDescifrar(t){const o=JSON.parse(t),k=await llavePar();return JSON.parse(dec.decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:b64u8(o.iv),additionalData:enc.encode(S.pareja.pid+"|hogar")},k,b64u8(o.ct))))}
@@ -212,24 +213,25 @@ async function syncHogar(){const P=S.pareja;if(!P||P.estado!=="activo")return fa
       for(const [id,b] of borr){if(b.por===yo||b.ret)continue;const i=S[k].findIndex(x=>x.id===id);if(i>=0&&marca(S[k][i])<=b.t&&!S[k][i].priv){S[k].splice(i,1);(S.eliminados=S.eliminados||[]).push({id,fecha:ahora});cambio=true}delete vis[id]}
       for(const r0 of RL){const r=norm(r0);const b=borr.get(r.id);if(b&&!b.ret&&b.t>=marca(r))continue;const i=S[k].findIndex(x=>x.id===r.id);
         if(i<0){if(r.id in vis&&marca(r)<=vis[r.id])continue;S[k].push(r);vis[r.id]=marca(r);cambio=true;continue}
-        if(S[k][i].priv)continue;if(marca(r)>marca(S[k][i])){S[k][i]=r;vis[r.id]=marca(r);cambio=true}}
+        if(S[k][i].priv)continue;if(k==="espItems"){const vp={...(S[k][i].vistoPor||{}),...(r.vistoPor||{})};if(JSON.stringify(vp)!==JSON.stringify(S[k][i].vistoPor||{})&&marca(r)<=marca(S[k][i])){S[k][i].vistoPor=vp;cambio=true}r.vistoPor={...vp}}
+        if(marca(r)>marca(S[k][i])){S[k][i]=r;vis[r.id]=marca(r);cambio=true}}
       for(const id of Object.keys(vis))if(!S[k].some(x=>x.id===id)){if(!borr.has(id))RB.push({id,t:ahora,por:yo});delete vis[id]}
       const o={items:[],borr:RB.filter(b=>b.t>new Date(Date.now()-365*864e5).toISOString()).slice(-5000)};
-      for(const x of S[k]){if(x.priv){if(x.id in vis){o.borr.push({id:x.id,t:ahora,por:yo,ret:true});delete vis[x.id]}continue}if(k==="hogarCat"&&marca(x)===HO_T0)continue;const {_par,...lim}=x;o.items.push(lim);vis[x.id]=marca(x)}
+      for(const x of S[k]){if(x.priv||(k==="espItems"&&typeof espDe==="function"&&(espDe(x.espacio)||{}).priv)){if(x.id in vis){o.borr.push({id:x.id,t:ahora,por:yo,ret:true});delete vis[x.id]}continue}if(k==="hogarCat"&&marca(x)===HO_T0)continue;const {_par,...lim}=x;o.items.push(lim);vis[x.id]=marca(x)}
       const vivo=new Map(o.items.map(x=>[x.id,marca(x)]));o.borr=o.borr.filter(b=>{const t=vivo.get(b.id);return t==null||t<=b.t});out[k]=o}
     const firma=o=>JSON.stringify(Object.keys(HO_LIS).map(k=>[((o[k]||{}).items||[]).map(x=>x.id+marca(x)).sort(),((o[k]||{}).borr||[]).length]));
     if(meta&&firma(R)===firma(out))break;
     try{await dbxUp(ruta,await hoCifrar(out),rev?{".tag":"update",update:rev}:{".tag":"add"});break}catch(e){if(e.message==="DBX_409"&&intento<2)continue;throw e}}
   await subirAdjHo();if(cambio){changed();if(MOD==="hog"&&!document.querySelector("dialog[open]"))render()}return cambio}
 async function subirAdjHo(){const P=S.pareja;if(!P||typeof bytesAdj!=="function")return;P.com=P.com||{rev:"",vistos:{}};P.com.adj=P.com.adj||{};let n=0;
-  for(const x of S.hogar||[]){if(x.priv)continue;for(const a of x.adjuntos||[]){if(!a.sha||a.tipo==="enlace"||P.com.adj[a.sha]||n>=15)continue;
+  for(const x of [...(S.hogar||[]),...(S.espItems||[])]){if(x.priv)continue;for(const a of x.adjuntos||[]){if(!a.sha||a.tipo==="enlace"||P.com.adj[a.sha]||n>=15)continue;
     try{const p=await bytesAdj(a,{silencio:true}),kp=await llavePar(),iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv,additionalData:enc.encode("padj|"+a.sha)},kp,p)),buf=new Uint8Array(12+ct.length);buf.set(iv);buf.set(ct,12);
       await dbxUp(`/pareja/${P.pid}/adj/${a.sha}.fmp`,buf,{".tag":"overwrite"});P.com.adj[a.sha]=1;n++}catch(e){}}}if(n)changed()}
 // ---------------------------------------------------------------- enganches
 window.addEventListener("load",()=>{
   if(typeof MODS_OPC!=="undefined"&&!MODS_OPC.some(m=>m[0]==="hog"))MODS_OPC.push(["hog","🏡 Hogar"]);if(typeof MODK!=="undefined"&&!MODK.includes("hog"))MODK.push("hog");
   const mods=$("#mods");if(mods&&!mods.querySelector('[data-mod="hog"]')){const b=mods.querySelector('[data-mod="bib"]');const h='<button data-mod="hog">🏡 Hogar</button>';if(b)b.insertAdjacentHTML("afterend",h);else mods.insertAdjacentHTML("beforeend",h)}
-  const ref=$("#tabsB");if(ref&&!$("#tabsH"))ref.insertAdjacentHTML("afterend",'<nav id="tabsH" hidden><button data-th="linea" class="on">🕒 Línea de tiempo</button><button data-th="prox">📌 Próximo</button><button data-th="compras">🛒 Compras</button><button data-th="cfg">⚙️ Actividades</button></nav>');
+  const ref=$("#tabsB");if(ref&&!$("#tabsH"))ref.insertAdjacentHTML("afterend",'<nav id="tabsH" hidden><button data-th="linea" class="on">🕒 Línea de tiempo</button><button data-th="prox">📌 Próximo</button><button data-th="compras">🛒 Compras</button><button data-th="esp">📂 Espacios</button><button data-th="cfg">⚙️ Actividades</button></nav>');
   $("#tabsH").onclick=ev=>{const b=ev.target.closest("button");if(!b)return;HO.vista=b.dataset.th;render()};
   const im=window.irModulo;if(typeof im==="function")window.irModulo=function(m){const r=im.apply(this,arguments);const t=$("#tabsH");if(t)t.hidden=m!=="hog";return r};
   const rn=window.render;render=function(){if(typeof MOD!=="undefined"&&MOD==="hog"&&S){document.body.dataset.mod="hog";const t=$("#tabsH");if(t)t.hidden=false;["tabs","tabsD","tabsS","tabsB","tabsC","tabsP"].forEach(k=>{const n=$("#"+k);if(n)n.hidden=true});vHogar();return}return rn.apply(this,arguments)};
