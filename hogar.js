@@ -27,7 +27,7 @@ const HO_BASE=[ // [id, tipo, nombre, icono, subactividades, repetición]
 const HO_MES=["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
 const HO_U={d:["día","días"],s:["semana","semanas"],m:["mes","meses"],a:["año","años"]};
 // ---------------------------------------------------------------- datos
-const huellaHo=x=>JSON.stringify([x.act,x.tipo,x.titulo,x.nota,x.fecha,x.hora,x.hecho,x.resp,x.personas,x.subs,x.avisar,x.avisoMin,x.rep,x.costo,x.movId,(x.adjuntos||[]).map(a=>a.sha),x.priv,x.editado]);
+const huellaHo=x=>JSON.stringify([x.inv,x.act,x.tipo,x.titulo,x.nota,x.fecha,x.hora,x.hecho,x.resp,x.personas,x.subs,x.avisar,x.avisoMin,x.rep,x.costo,x.movId,(x.adjuntos||[]).map(a=>a.sha),x.priv,x.editado]);
 const huellaHc=x=>JSON.stringify([x.t,x.cant,x.ok,x.priv,x.editado]);
 const huellaHk=x=>JSON.stringify([x.nombre,x.ico,x.tipo,x.subs,x.rep,x.borr,x.editado]);
 LISTAS_EXTRA.push({k:"hogar",base:"_baseHo",hf:huellaHo,ord:(a,b)=>String(a.creado).localeCompare(String(b.creado))},
@@ -38,7 +38,7 @@ const txtHo=(v,n)=>String(v==null?"":v).slice(0,n);
 const listaHo=(v,n,m)=>Array.isArray(v)?[...new Set(v.map(x=>txtHo(x,m||60).trim()).filter(Boolean))].slice(0,n):[];
 const repHo=r=>r&&+r.n>0&&HO_U[r.u]?{n:Math.min(999,Math.round(+r.n)),u:r.u}:null;
 const fISOok=f=>/^\d{4}-\d\d-\d\d$/.test(String(f||""))?f:"";
-function normHo(x){return{id:txtHo(x.id||uid(),40),act:txtHo(x.act,40),tipo:txtHo(x.tipo||"t_otro",40),titulo:txtHo(x.titulo,300),nota:txtHo(x.nota,20000),fecha:fISOok(x.fecha),hora:/^\d\d:\d\d$/.test(x.hora||"")?x.hora:"",
+function normHo(x){return{id:txtHo(x.id||uid(),40),inv:txtHo(x.inv,40),act:txtHo(x.act,40),tipo:txtHo(x.tipo||"t_otro",40),titulo:txtHo(x.titulo,300),nota:txtHo(x.nota,20000),fecha:fISOok(x.fecha),hora:/^\d\d:\d\d$/.test(x.hora||"")?x.hora:"",
   hecho:!!x.hecho,hechoEn:txtHo(x.hechoEn,30),resp:listaHo(x.resp,10),personas:listaHo(x.personas,30),
   subs:(Array.isArray(x.subs)?x.subs:[]).slice(0,60).map(s=>({id:txtHo(s.id||uid(),40),t:txtHo(s.t,200),ok:!!s.ok,resp:txtHo(s.resp,60)})).filter(s=>s.t),
   avisar:listaHo(x.avisar,6),avisoMin:Number.isFinite(+x.avisoMin)&&x.avisoMin!==""&&x.avisoMin!=null?Math.max(0,Math.min(43200,Math.round(+x.avisoMin))):-1,rep:repHo(x.rep),
@@ -179,6 +179,7 @@ function vHogar(){const v=$("#view");document.querySelectorAll("#tabsH button").
   const b=$("#tabsH [data-th=compras]");if(b)b.textContent="🛒 Compras"+(nc?" ("+nc+")":"");const b2=$("#tabsH [data-th=prox]");if(b2)b2.textContent="📌 Próximo"+(np?" ("+np+")":"");
   const cab=`<div class="filters hocab"><button class="b p" id="hoNuevo">＋ Anotar</button>${parHo()?`<span class="small muted">🤝 Compartido con ${esc(otroHo())}</span>`:`<span class="small muted">Para compartirlo, empareja con tu pareja en Ajustes › 🤝</span>`}</div>`;
   if(HO.vista==="esp"&&typeof vEspacios==="function"){v.innerHTML=vEspacios();bindEspacios();return}
+  if(HO.vista==="casa"&&typeof vCasa==="function"){v.innerHTML=vCasa();bindCasa();return}
   v.innerHTML=cab+(HO.vista==="compras"?vComprasHo():HO.vista==="cfg"?vConfigHo():barraFiltrosHo()+(HO.vista==="prox"?vProxHo():vLineaHo()));bindHogar()}
 function bindHogar(){const v=$("#view");$("#hoNuevo").onclick=()=>editarHo(null,HO.vista==="prox"?{hecho:false,fecha:""}:{});
   v.querySelectorAll("[data-ho]").forEach(el=>el.onclick=ev=>{if(ev.target.closest("input,button,a,img"))return;editarHo(el.dataset.ho)});
@@ -224,14 +225,14 @@ async function syncHogar(){const P=S.pareja;if(!P||P.estado!=="activo")return fa
     try{await dbxUp(ruta,await hoCifrar(out),rev?{".tag":"update",update:rev}:{".tag":"add"});break}catch(e){if(e.message==="DBX_409"&&intento<2)continue;throw e}}
   await subirAdjHo();if(cambio){changed();if(MOD==="hog"&&!document.querySelector("dialog[open]"))render()}return cambio}
 async function subirAdjHo(){const P=S.pareja;if(!P||typeof bytesAdj!=="function")return;P.com=P.com||{rev:"",vistos:{}};P.com.adj=P.com.adj||{};let n=0;
-  for(const x of [...(S.hogar||[]),...(S.espItems||[])]){if(x.priv)continue;for(const a of x.adjuntos||[]){if(!a.sha||a.tipo==="enlace"||P.com.adj[a.sha]||n>=15)continue;
+  for(const x of [...(S.hogar||[]),...(S.espItems||[]),...(S.inventario||[]),...(S.documentos||[])]){if(x.priv)continue;for(const a of x.adjuntos||[]){if(!a.sha||a.tipo==="enlace"||P.com.adj[a.sha]||n>=15)continue;
     try{const p=await bytesAdj(a,{silencio:true}),kp=await llavePar(),iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv,additionalData:enc.encode("padj|"+a.sha)},kp,p)),buf=new Uint8Array(12+ct.length);buf.set(iv);buf.set(ct,12);
       await dbxUp(`/pareja/${P.pid}/adj/${a.sha}.fmp`,buf,{".tag":"overwrite"});P.com.adj[a.sha]=1;n++}catch(e){}}}if(n)changed()}
 // ---------------------------------------------------------------- enganches
 window.addEventListener("load",()=>{
   if(typeof MODS_OPC!=="undefined"&&!MODS_OPC.some(m=>m[0]==="hog"))MODS_OPC.push(["hog","🏡 Hogar"]);if(typeof MODK!=="undefined"&&!MODK.includes("hog"))MODK.push("hog");
   const mods=$("#mods");if(mods&&!mods.querySelector('[data-mod="hog"]')){const b=mods.querySelector('[data-mod="bib"]');const h='<button data-mod="hog">🏡 Hogar</button>';if(b)b.insertAdjacentHTML("afterend",h);else mods.insertAdjacentHTML("beforeend",h)}
-  const ref=$("#tabsB");if(ref&&!$("#tabsH"))ref.insertAdjacentHTML("afterend",'<nav id="tabsH" hidden><button data-th="linea" class="on">🕒 Línea de tiempo</button><button data-th="prox">📌 Próximo</button><button data-th="compras">🛒 Compras</button><button data-th="esp">📂 Espacios</button><button data-th="cfg">⚙️ Actividades</button></nav>');
+  const ref=$("#tabsB");if(ref&&!$("#tabsH"))ref.insertAdjacentHTML("afterend",'<nav id="tabsH" hidden><button data-th="linea" class="on">🕒 Línea de tiempo</button><button data-th="prox">📌 Próximo</button><button data-th="compras">🛒 Compras</button><button data-th="esp">📂 Espacios</button><button data-th="casa">🧰 Casa</button><button data-th="cfg">⚙️ Actividades</button></nav>');
   $("#tabsH").onclick=ev=>{const b=ev.target.closest("button");if(!b)return;HO.vista=b.dataset.th;render()};
   const im=window.irModulo;if(typeof im==="function")window.irModulo=function(m){const r=im.apply(this,arguments);const t=$("#tabsH");if(t)t.hidden=m!=="hog";return r};
   const rn=window.render;render=function(){if(typeof MOD!=="undefined"&&MOD==="hog"&&S){document.body.dataset.mod="hog";const t=$("#tabsH");if(t)t.hidden=false;["tabs","tabsD","tabsS","tabsB","tabsC","tabsP"].forEach(k=>{const n=$("#"+k);if(n)n.hidden=true});vHogar();return}return rn.apply(this,arguments)};
