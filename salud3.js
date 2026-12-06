@@ -39,7 +39,7 @@ const PERF_CAMPOS=["nac","sangre","eps","alergias","condiciones","medico","notas
 function fichaExacta(n){const k=claveF(n);return(S.fichas||[]).find(f=>f.tipo==="persona"&&(claveF(f.nombre)===k||(f.alias||[]).some(a=>claveF(a)===k)))}
 const compartidaF=f=>!!f&&typeof esComunNombre==="function"&&S.pareja&&S.pareja.estado==="activo"&&esComunNombre(f.nombre);
 function unirNombresS(K,X){let fA=fichaExacta(K),fB=fichaExacta(X),f,nota="";const ah=new Date().toISOString();
-  if(fA&&fB&&fA!==fB){const cA=compartidaF(fA),cB=compartidaF(fB);if(cA&&cB)return`«${fA.nombre}» y «${fB.nombre}» son dos fichas compartidas con tu pareja: pídele que use uno solo de los dos nombres.`;
+  if(fA&&fB&&fA!==fB){const cA=compartidaF(fA),cB=compartidaF(fB);if(cA&&cB&&!confirm(`«${fA.nombre}» y «${fB.nombre}» están compartidas con ${(S.pareja&&S.pareja.otro)||"tu pareja"}, así que se unen también en su app: queda «${fA.nombre}» y «${fB.nombre}» pasa a ser otro nombre de esa ficha. Sus registros de salud no se borran ni cambian. ¿Unirlas?`))return"";
     const [g,x]=cB&&!cA?[fB,fA]:[fA,fB];f=g; // se queda la compartida (no se borra nada de tu pareja)
     g.alias=[...new Set([...(g.alias||[]),x.nombre,...(x.alias||[])])].filter(a=>claveF(a)!==claveF(g.nombre));
     const a=datosP(x),b=datosP(g),m={...a,...b};for(const k of ["tel","email"])m[k]=[...new Set([...(a[k]||[]),...(b[k]||[])])];m.extra=[...(b.extra||[]),...(a.extra||[]).filter(y=>!(b.extra||[]).some(z=>z.k===y.k))];g.datos=normDatosP(m);
@@ -64,5 +64,5 @@ function unirPersonaS(n){const yo=nomPer(n),otros=famSalud().filter(x=>claveF(x)
    <label>«${esc(yo)}» es la misma persona que…</label><select id="suO" style="width:100%">${otros.map(x=>`<option ${x===pareci?"selected":""}>${esc(x)}</option>`).join("")}</select>
    <label style="margin-top:10px">Nombre que queda</label><div class="seg wrap" id="suK"><button class="${fichaExacta(yo)||!fichaExacta(pareci)?"on":""}" data-k="a">${esc(yo)}</button><button data-k="b" id="suKb" class="${!fichaExacta(yo)&&fichaExacta(pareci)?"on":""}">${esc(pareci)}</button></div>
    <p class="small muted">El otro nombre queda como «otro nombre» de la ficha: lo que se anote con él (también lo que comparta tu pareja) cae en la misma persona. No se borra ningún registro.</p>`,
-   [["Cancelar","",cerrar],["Unir","p",()=>{const o=$("#suO").value,b=$("#suK .on").dataset.k==="b",K=b?o:yo,X=b?yo:o;const e=unirNombresS(K,X);if(typeof e==="string"){alert(e);return}cerrar();TS.vista="perfil";TS.perfil=e.nombre;render();aviso(`🔀 Unidas en «${e.nombre}»`);if(e.nota)setTimeout(()=>alert(e.nota),300)}]]);
+   [["Cancelar","",cerrar],["Unir","p",()=>{const o=$("#suO").value,b=$("#suK .on").dataset.k==="b",K=b?o:yo,X=b?yo:o;const e=unirNombresS(K,X);if(typeof e==="string"){if(e)alert(e);return}cerrar();TS.vista="perfil";TS.perfil=e.nombre;render();aviso(`🔀 Unidas en «${e.nombre}»`);if(e.nota)setTimeout(()=>alert(e.nota),300)}]]);
   $("#suO").onchange=()=>{$("#suKb").textContent=$("#suO").value};$("#suK").onclick=e=>{const t=e.target.closest("button");if(!t)return;$("#suK").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===t))}}
