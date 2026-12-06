@@ -100,7 +100,7 @@ const isTC=c=>/VISA|MASTER|TC|TARJETA/i.test(c||"");
 //   clave = PBKDF2-SHA256(frase, salt, 600.000 iteraciones) → AES-256-GCM
 //   dentro va todo el estado, incluida la "llave de datos" (dek) con la que se cifran los adjuntos.
 // Adjunto (.fma): "FMA1" + iv(12) + AES-256-GCM(dek, contenido)  (AAD = "fma|"+sha)
-const APP_VERSION="2026.12.06-ligar";
+const APP_VERSION="2026.12.06-recurrentes";
 const APP_ID="finanzas-memphis",FORMATO=3,ITER=600000,AAD_DATOS=new TextEncoder().encode("finanzas-memphis|datos");
 const CR={kek:null,salt:null,dek:null,deks:new Map()};
 const enc=new TextEncoder(),dec=new TextDecoder();
@@ -714,7 +714,7 @@ function catAprendida(estab){const k=normK(estab);if(!k)return null;const c={};f
 function catAuto(estab,desc){const a=catAprendida(estab);if(a)return a;const r=regla(estab)||regla(desc);return r&&r.categoria?r.categoria:null}
 // ======================= Movimientos =======================
 const EST={conciliado:["ok","En banco y registro"],solo_banco:["bad","Solo en banco"],solo_registro:["warn","No está en el banco"],pendiente:["","Pendiente de extracto"],"":["",""]};
-function filtrar(list){const q=F.q.toLowerCase();return list.filter(m=>(!F.mes||m.fecha.startsWith(F.mes))&&(!F.cuenta||m.cuenta===F.cuenta)&&(!F.tipo||m.tipo===F.tipo)&&(!F.est||m.conciliacion===F.est)&&(!q||(m.desc+" "+m.estab+" "+m.concepto+" "+m.categoria+" "+m.nota).toLowerCase().includes(q)))}
+function filtrar(list){const q=F.q.toLowerCase();return list.filter(m=>(!F.mes||m.fecha.startsWith(F.mes))&&(!F.dia||m.fecha===F.dia)&&(!F.sem||(m.fecha>=F.sem&&m.fecha<=masDias(F.sem,6)))&&(!F.cuenta||m.cuenta===F.cuenta)&&(!F.tipo||m.tipo===F.tipo)&&(!F.est||m.conciliacion===F.est)&&(!q||(m.desc+" "+m.estab+" "+m.concepto+" "+m.categoria+" "+m.nota).toLowerCase().includes(q)))}
 function vMov(){
   const ms=meses(),cuentas=[...new Set(S.mov.map(m=>m.cuenta))].sort();
   const L=filtrar(S.mov).sort(ordenMov);
@@ -722,17 +722,21 @@ function vMov(){
   const show=L.slice(0,600);
   $("#view").innerHTML=`<div class="filters">
    <input id="fq" placeholder="Buscar…" value="${esc(F.q)}" style="flex:1;min-width:140px">
-   <select id="fm"><option value="">Todos los meses</option>${ms.map(k=>`<option ${k===F.mes?"selected":""}>${k}</option>`).join("")}</select>
+   <span class="seg" id="fper">${[["mes","Mes"],["sem","Semana"],["dia","Día"]].map(([k,l])=>`<button data-p="${k}" class="${(F.dia?"dia":F.sem?"sem":"mes")===k?"on":""}">${l}</button>`).join("")}</span>
+   ${F.dia||F.sem?`<span class="fnav"><button class="b s" id="fpA" title="Anterior">◀</button><input type="date" id="fd" value="${F.dia||F.sem}"><button class="b s" id="fpS" title="Siguiente">▶</button><span class="small"><b>${F.dia?esc(fechaCorta(F.dia)):"Semana "+esc(fechaCorta(F.sem))+" – "+esc(fechaCorta(masDias(F.sem,6)))}</b></span></span>`:`<select id="fm"><option value="">Todos los meses</option>${ms.map(k=>`<option ${k===F.mes?"selected":""}>${k}</option>`).join("")}</select>`}
    <select id="fc"><option value="">Todas las cuentas</option>${cuentas.map(k=>`<option ${k===F.cuenta?"selected":""}>${esc(k)}</option>`).join("")}</select>
    <select id="ft"><option value="">Todos los tipos</option>${S.tipos.map(t=>`<option ${t.tipo===F.tipo?"selected":""}>${esc(t.tipo)}</option>`).join("")}</select>
    <select id="fe"><option value="">Cualquier estado</option>${Object.entries(EST).filter(e=>e[0]).map(([k,v])=>`<option value="${k}" ${k===F.est?"selected":""}>${v[1]}</option>`).join("")}</select></div>
   <div class="small muted" style="margin-bottom:6px">${L.length} movimientos · gasto real ${fmt(tot.g)} · ingresos ${fmt(tot.i)}${L.length>600?" · se muestran 600 (filtra para ver más)":""}</div>
   <div class="card" style="padding:0"><div class="tw"><table class="mov"><tr><th>Fecha</th><th>Cuenta</th><th>Establecimiento / concepto</th><th>Tipo</th><th class="n">Valor</th><th>Estado</th></tr>
-  ${show.map(m=>`<tr class="click" data-id="${m.id}"><td>${m.fecha}${m.hora?`<div class="small muted">${m.hora}</div>`:""}</td><td class="small">${icoCuenta(m.cuenta)} ${esc(m.cuenta)}</td><td>${icoCat(m.categoria||"")} <b>${esc(m.estab||m.desc)}</b>${quien(m)==="fam"?` <span class="chip fam">${esc(famNombre())}</span>`:quien(m)==="ext"?` <span class="chip">otra persona</span>`:""}<div class="small muted">${esc(m.concepto)}${m.categoria?" · "+esc(m.categoria):""}${m.adjuntos&&m.adjuntos.length?" · 📎"+m.adjuntos.length:""}</div></td><td class="small">${esc(m.tipo)}</td><td class="n ${tipoInfo(m.tipo).ingreso?"pos":""}">${fmt(m.valor)}</td><td>${chipEst(m)}</td></tr>`).join("")}</table>
-  <div class="mcard">${show.map(m=>`<div class="mc click" data-id="${m.id}"><div class="t"><span>${icoCat(m.categoria||"")} ${esc(m.estab||m.desc)}${quien(m)==="fam"?` <span class="chip fam">${esc(famNombre())}</span>`:""}</span><span class="${tipoInfo(m.tipo).ingreso?"pos":""}">${fmt(m.valor)}</span></div><div class="small muted">${m.fecha}${m.hora?" "+m.hora:""} · ${esc(m.cuenta)} · ${esc(m.tipo)}</div><div class="small">${esc(m.concepto)} ${chipEst(m)}</div></div>`).join("")}</div></div></div>`;
+  ${show.map((m,i)=>`${encDia(show,i,6)}<tr class="click" data-id="${m.id}"><td>${m.fecha}${m.hora?`<div class="small muted">${m.hora}</div>`:""}</td><td class="small">${icoCuenta(m.cuenta)} ${esc(m.cuenta)}</td><td>${icoCat(m.categoria||"")} <b>${esc(m.estab||m.desc)}</b>${quien(m)==="fam"?` <span class="chip fam">${esc(famNombre())}</span>`:quien(m)==="ext"?` <span class="chip">otra persona</span>`:""}<div class="small muted">${esc(m.concepto)}${m.categoria?" · "+esc(m.categoria):""}${m.adjuntos&&m.adjuntos.length?" · 📎"+m.adjuntos.length:""}</div></td><td class="small">${esc(m.tipo)}</td><td class="n ${tipoInfo(m.tipo).ingreso?"pos":""}">${fmt(m.valor)}</td><td>${chipEst(m)}</td></tr>`).join("")}</table>
+  <div class="mcard">${show.map((m,i)=>`${encDia(show,i,0)}<div class="mc click" data-id="${m.id}"><div class="t"><span>${icoCat(m.categoria||"")} ${esc(m.estab||m.desc)}${quien(m)==="fam"?` <span class="chip fam">${esc(famNombre())}</span>`:""}</span><span class="${tipoInfo(m.tipo).ingreso?"pos":""}">${fmt(m.valor)}</span></div><div class="small muted">${m.fecha}${m.hora?" "+m.hora:""} · ${esc(m.cuenta)} · ${esc(m.tipo)}</div><div class="small">${esc(m.concepto)} ${chipEst(m)}</div></div>`).join("")}</div></div></div>`;
   const re=()=>vMov();
   $("#fq").oninput=e=>{F.q=e.target.value;clearTimeout(window._fq);window._fq=setTimeout(()=>{re();const i=$("#fq");i.focus();i.setSelectionRange(i.value.length,i.value.length)},250)};
-  $("#fm").onchange=e=>{F.mes=e.target.value;re()};$("#fc").onchange=e=>{F.cuenta=e.target.value;re()};$("#ft").onchange=e=>{F.tipo=e.target.value;re()};$("#fe").onchange=e=>{F.est=e.target.value;re()};
+  if($("#fm"))$("#fm").onchange=e=>{F.mes=e.target.value;re()};
+  document.querySelectorAll("#fper [data-p]").forEach(b=>b.onclick=()=>{const p=b.dataset.p,base=F.dia||F.sem||(F.mes&&F.mes<hoyISO().slice(0,7)?F.mes+"-01":hoyISO());F.dia=p==="dia"?(F.dia||(F.sem&&F.sem<=hoyISO()&&hoyISO()<=masDias(F.sem,6)?hoyISO():base)):"";F.sem=p==="sem"?lunesDe(F.sem||base):"";F.mes=p==="mes"?(F.mes||(base||hoyISO()).slice(0,7)):"";re()});
+  if($("#fd")){const mv=d=>{if(F.dia)F.dia=masDias(F.dia,d);else F.sem=masDias(F.sem,7*d);re()};$("#fpA").onclick=()=>mv(-1);$("#fpS").onclick=()=>mv(1);$("#fd").onchange=e=>{const v=e.target.value;if(!v)return;if(F.dia)F.dia=v;else F.sem=lunesDe(v);re()}}
+  $("#fc").onchange=e=>{F.cuenta=e.target.value;re()};$("#ft").onchange=e=>{F.tipo=e.target.value;re()};$("#fe").onchange=e=>{F.est=e.target.value;re()};
   document.querySelectorAll("[data-id]").forEach(t=>t.onclick=()=>editar(t.dataset.id));
 }
 function chipEst(m){const e=EST[m.conciliacion||""]||["",""];return (e[1]?`<span class="chip ${e[0]}">${e[1]}</span>`:"")+(m.revisar?`<span class="chip warn">revisar</span>`:"")}
@@ -995,10 +999,11 @@ function alertasRec(){const o=[];for(const r of S.rec||[]){if(!r.activo)continue
 function autoRegistrar(){ // recurrentes que no pasan por el banco (efectivo, otra cuenta): se anotan solos al llegar la fecha
   let n=0;const hoy=hoyISO();
   for(const r of S.rec||[]){if(!r.activo||!r.autoRegistro)continue;const desde=r.ultimoAuto?restarDias(r.ultimoAuto,-1):hoy;
-    for(const f of ocurrencias(r,desde,hoy)){const {monto,cuenta}=vigenteEn(r,f);if(S.mov.some(m=>m.recId===r.id&&m.fecha===f))continue;
+    for(const f of ocurrencias(r,desde,hoy)){const {monto,cuenta}=vigenteEn(r,f);if(S.mov.some(m=>m.recId===r.id&&m.fecha===f))continue;if(typeof recPagadoEn==="function"){const p=recPagadoEn(r,f)||(monto>0?candidatoSuelto(r,f,monto):null);if(p&&(p.recId===r.id||!monto||Math.abs(p.valor-monto)<=Math.max(50,monto*0.005)||recPagadoEn(r,f))){const m=S.mov.find(y=>y.id===p.id);if(m&&!m.recId){m.recId=r.id;m.editado=new Date().toISOString();VINC_AR++}continue}}
       S.mov.push({id:uid(),fecha:f,cuenta,desc:"",estab:r.comercio||r.nombre,concepto:r.nombre,categoria:r.categoria||"",tipo:tipoParaCuenta(cuenta,"Gasto débito"),valor:monto||0,origen:"recurrente",conciliacion:"",revisar:monto?"":"Recurrente sin valor: escríbelo",nota:"Anotado automáticamente (recurrente)",adjuntos:[],recId:r.id,editado:new Date().toISOString()});n++}
     if(ocurrencias(r,desde,hoy).length){r.ultimoAuto=hoy;r.editado=new Date().toISOString()}}
-  if(n){changed();aviso(`${n} pago${n>1?"s":""} recurrente${n>1?"s":""} anotado${n>1?"s":""} automáticamente (efectivo u otra cuenta).`)}return n}
+  if(n){changed();aviso(`${n} pago${n>1?"s":""} recurrente${n>1?"s":""} anotado${n>1?"s":""} automáticamente (efectivo u otra cuenta).`)}else if(VINC_AR){VINC_AR=0;changed()}VINC_AR=0;return n}
+let VINC_AR=0;
 // ✔ Ya se cobró: sin esperar el extracto. Vincula el movimiento más probable o lo anota; al importar luego el extracto se une solo (conciliación).
 function btnYa(x){return` <button class="b s yaC" data-yc="${esc(x.r.id)}|${esc(x.fecha)}" title="Marcar este cobro como hecho">✔ Ya se cobró</button>`}
 function candidatoYa(r,f,monto){const tol=r.unidad==="meses"||r.unidad==="anios"?10:3;const ocup=new Set();
@@ -1007,7 +1012,9 @@ function candidatoYa(r,f,monto){const tol=r.unidad==="meses"||r.unidad==="anios"
    .sort((a,b)=>Math.abs(a.valor-monto)-Math.abs(b.valor-monto)||Math.abs(diasEntre(a.fecha,f))-Math.abs(diasEntre(b.fecha,f)))[0]||null}
 async function yaCobro(rid,f){const r=(S.rec||[]).find(x=>x.id===rid);if(!r)return;const v=vigenteEn(r,f);let monto=v.monto;
   if(!(monto>0)){const x=await new Promise(ok=>{let res=null;dlg("¿Cuánto se cobró "+r.nombre+"?",`<label>Valor cobrado</label><input data-c="monto" inputmode="decimal" style="width:100%" autofocus>`,[["Cancelar","",()=>cerrar()],["Aplicar","p",()=>{res={monto:$("#dlgB [data-c=monto]").value};cerrar()}]]);$("#dlg").addEventListener("close",()=>ok(res),{once:true})});if(!x)return;monto=parseNum(String(x.monto||"").replace(/\.(?=\d{3}(\D|$))/g,""));if(!(monto>0))return aviso("Escribe el valor cobrado.")}
-  const c=candidatoYa(r,f,monto);const ahora=new Date().toISOString();
+  {const p=typeof recPagadoEn==="function"?recPagadoEn(r,f):null;if(p){aviso(`✔ ${r.nombre} ya está pagado: ${fechaCorta(p.fecha)} · ${fmt(p.valor)}`);return}}
+  let c=candidatoYa(r,f,monto);const ahora=new Date().toISOString();
+  if(!c&&typeof candidatoSuelto==="function"){const s=candidatoSuelto(r,f,monto);if(s){const ok=await new Promise(res=>{let v=null;dlg("¿Ya está anotado este pago?",`<p>Para <b>${esc(r.nombre)}</b> (${fmt(monto)}) encontré este movimiento:</p><div class="card"><b>${esc(fechaCorta(s.fecha))} ${s.fecha.slice(0,4)}</b> · ${esc(s.estab||s.desc||"")} · ${esc(s.cuenta)} · <b>${fmt(s.valor)}</b><div class="small muted">${esc(s.concepto||"")}</div></div><p class="small">Si es el mismo pago, lo uno al recurrente y no se anota otro (así no queda duplicado).</p>`,[["No, es otro: anotar nuevo","",()=>{v="nuevo";cerrar()}],["Sí, es ese","p",()=>{v="ese";cerrar()}]]);$("#dlg").addEventListener("close",()=>res(v),{once:true})});if(!ok)return;if(ok==="ese")c=s}}
   if(c){const antes=c.recId;c.recId=r.id;c.editado=ahora;changed();render();
     deshacer(`✔ ${r.nombre}: unido al movimiento del ${c.fecha} (${fmt(c.valor)})`,()=>{const m=S.mov.find(y=>y.id===c.id);if(m){if(antes)m.recId=antes;else delete m.recId;m.editado=new Date().toISOString();changed();render()}});return}
   const fecha=f>hoyISO()?hoyISO():f;
