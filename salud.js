@@ -273,7 +273,7 @@ function editarS(id,pre){const r0=id?(S.salud||[]).find(x=>x.id===id):null;pre=p
   SEL={per:r.personas.slice(),sin:r.sintomas.slice(),meds:(r.meds||[]).map(m=>({...m})),vac:(r.vacunas||[]).map(v=>({...v}))};
   ADJ=(r.adjuntos||[]).slice();ENL=(r.enlaces||[]).map(l=>({...l}));
   ADJCTX=()=>({fecha:$("#seF").value||r.fecha,estab:"salud-"+(SEL.per[0]||"familia"),concepto:"",desc:"",valor:0});ADJPINTA=pintaAdjD;ADJOPC={max:2000,q:0.82,umbral:400*1024};
-  const gente=[...new Set([...famSalud(),...(S.fichas||[]).filter(f=>f.tipo==="persona").map(f=>f.nombre)])];
+  const gente=[...new Set([...famSalud(),...(S.fichas||[]).filter(f=>f.tipo==="persona"&&(typeof esFamiliaF!=="function"||(esFamiliaF(f)&&permitidoS(f.nombre)))).map(f=>f.nombre),...SEL.per.map(nomPer)])];
   const md0=r.medidas||{};
   dlg(r0?"Editar registro de salud":"Nuevo registro de salud",`<div class="seg wrap">${Object.entries(STIPOS).map(([k,[i,l]])=>`<button data-stp="${k}" class="${r.tipo===k?"on":""}">${i} ${l.split(" /")[0]}</button>`).join("")}</div>
     <label>¿De quién?</label><div class="chips" id="sePer">${gente.map(n=>`<button class="fchip ${SEL.per.some(p=>claveF(nomPer(p))===claveF(n))?"on":"off"}" data-pp="${esc(n)}">${esc(n)}</button>`).join("")}<button class="fchip off" id="sePerN">+ otra</button></div>
