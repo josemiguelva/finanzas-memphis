@@ -146,7 +146,7 @@ const PARV={recs:new Map(),ev:new Map()};
 const idPar=(...p)=>"par_"+[...p].join("|").replace(/[^\w|-]/g,"").slice(0,60)+"_"+Math.abs([...p.join("|")].reduce((h,c)=>(h*31+c.charCodeAt(0))|0,7)).toString(36);
 function virtualesPar(){const I=S&&S.pareja&&S.pareja.estado==="activo"&&S.parejaIn;PARV.recs.clear();PARV.ev.clear();if(!I)return{R:[],P:[],E:[]};const otro=S.pareja.otro||"tu pareja",R=[],P=[],E=[];
   for(const p of I.personas||[]){(p.salud||[]).forEach((r,i)=>{const v={...r,id:idPar(p.nombre,r.fecha,r.hora||"",r.titulo||"",i),personas:[p.nombre],sintomas:r.sintomas||[],meds:r.meds||[],vacunas:r.vacunas||[],medidas:r.medidas||{},adjuntos:[],enlaces:[],versiones:[],texto:r.texto||"",titulo:r.titulo||"",fechaFin:r.fechaFin||"",horaFin:r.horaFin||"",inc:null,creado:"",editado:"",_par:otro};R.push(v);PARV.recs.set(v.id,{v,p})});
-    if(p.perfil&&!(S.perfilesSalud||[]).some(x=>claveF(x.nombre)===claveF(p.nombre)))P.push({...p.perfil,nombre:p.nombre,_par:otro})}
+    if(p.perfil&&!(S.perfilesSalud||[]).some(x=>clavesPer(p.nombre).includes(claveF(x.nombre))))P.push({...p.perfil,nombre:p.nombre,_par:otro})}
   (I.agenda||[]).forEach((e,i)=>{const v={id:idPar("ev",e.f,e.h,e.t,i),...e,_par:otro};E.push(v);PARV.ev.set(v.id,v)});return{R,P,E}}
 function conVirtuales(fn){if(!S||!S.parejaIn||!S.pareja||S.pareja.estado!=="activo")return fn();const {R,P,E}=virtualesPar();S.salud=S.salud||[];S.perfilesSalud=S.perfilesSalud||[];
   S.salud.push(...R);S.perfilesSalud.push(...P);PARV.agenda=E;try{return fn()}finally{S.salud=(S.salud||[]).filter(r=>!r._par);S.perfilesSalud=(S.perfilesSalud||[]).filter(p=>!p._par);PARV.agenda=null}}

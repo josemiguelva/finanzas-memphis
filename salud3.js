@@ -32,3 +32,31 @@ function ajustesSalud(){const c=structuredClone(SC()),F=(S.fichas||[]).filter(f=
 window.addEventListener("load",()=>{
   if(typeof famSalud==="function"){const fs=famSalud;famSalud=function(){const L=fs.apply(this,arguments),c=SC();if(!c.solo)return L;const out=L.filter(permitidoS);for(const p of c.personas)if(!out.some(n=>claveF(n)===claveF(p)))out.push(p);return out}}
   const rn=window.render;if(typeof rn==="function")window.render=function(){const r=rn.apply(this,arguments);try{if(S&&MOD==="sal")aplicarPestanasS()}catch(e){}return r}});
+// 🔀 «Es la misma persona que…»: une dos nombres de Salud (p. ej. «Ana» y «Ana Gómez»). El nombre que no queda pasa a ser
+// otro nombre (alias) de la ficha que queda: sus registros y su perfil se ven juntos. No se borra ni se renombra nada
+// compartido, así lo que escriba tu pareja con el otro nombre sigue llegando al mismo perfil.
+const PERF_CAMPOS=["nac","sangre","eps","alergias","condiciones","medico","notas"];
+function unirNombresS(K,X){let fK=fichaDe(K,"persona");if(!fK){asegurarFichas("@["+K+"]");fK=fichaDe(K,"persona")}if(!fK)return"No se pudo crear la ficha de "+K;
+  const fX=(S.fichas||[]).find(f=>f.tipo==="persona"&&f!==fK&&(claveF(f.nombre)===claveF(X)||(f.alias||[]).some(a=>claveF(a)===claveF(X))));
+  if(fX){if(typeof esComunNombre==="function"&&S.pareja&&S.pareja.estado==="activo"&&esComunNombre(fX.nombre))return`«${fX.nombre}» tiene su propia ficha compartida con tu pareja: únela desde 👥 Personas (menú de la ficha › 🔀 Unir), o pídele a ella que use el mismo nombre.`;
+    fK.alias=[...new Set([...(fK.alias||[]),fX.nombre,...(fX.alias||[])])].filter(a=>claveF(a)!==claveF(fK.nombre));
+    const a=datosP(fX),b=datosP(fK),m={...a,...b};for(const k of ["tel","email"])m[k]=[...new Set([...(a[k]||[]),...(b[k]||[])])];m.extra=[...(b.extra||[]),...(a.extra||[]).filter(x=>!(b.extra||[]).some(y=>y.k===x.k))];fK.datos=normDatosP(m);
+    if(fX.nota)fK.nota=[fK.nota,fX.nota].filter(Boolean).join("\n\n");for(const v of S.vinculos||[]){if(v.a==="f:"+fX.id)v.a="f:"+fK.id;if(v.b==="f:"+fX.id)v.b="f:"+fK.id}
+    S.fichas=S.fichas.filter(f=>f!==fX);(S.eliminados=S.eliminados||[]).push({id:fX.id,fecha:new Date().toISOString()})}
+  else if(claveF(X)!==claveF(fK.nombre)&&!(fK.alias||[]).some(a=>claveF(a)===claveF(X)))fK.alias=[...(fK.alias||[]),X];
+  fK.editado=new Date().toISOString();
+  const L=(S.perfilesSalud||[]).filter(p=>!p._par),pK=L.find(p=>claveF(p.nombre)===claveF(fK.nombre)),pX=L.find(p=>p!==pK&&claveF(p.nombre)===claveF(X));
+  if(pX){if(pK){for(const c of PERF_CAMPOS)if(!pK[c]&&pX[c])pK[c]=pX[c];pK.editado=new Date().toISOString()}
+    else S.perfilesSalud.push({...structuredClone(pX),id:uid(),nombre:fK.nombre,creado:new Date().toISOString(),editado:new Date().toISOString()})}
+  if(Array.isArray(S.saludFuera))S.saludFuera=S.saludFuera.filter(x=>claveF(x)!==claveF(X));
+  changed();return""}
+function unirPersonaS(n){const yo=nomPer(n),otros=famSalud().filter(x=>claveF(x)!==claveF(yo));
+  for(const f of (S.fichas||[]).filter(f=>f.tipo==="persona"&&esFamiliaF(f)))if(claveF(f.nombre)!==claveF(yo)&&!otros.some(x=>claveF(x)===claveF(f.nombre)))otros.push(f.nombre);
+  if(!otros.length){aviso("No hay otra persona en Salud con quien unir");return}
+  const pareci=otros.find(x=>claveF(x).split(" ")[0]===claveF(yo).split(" ")[0])||otros[0];
+  dlg("🔀 Es la misma persona",`<p class="small">Si una persona aparece dos veces (por ejemplo, con y sin apellido), únelas: sus registros, su perfil y su ficha se ven juntos.</p>
+   <label>«${esc(yo)}» es la misma persona que…</label><select id="suO" style="width:100%">${otros.map(x=>`<option ${x===pareci?"selected":""}>${esc(x)}</option>`).join("")}</select>
+   <label style="margin-top:10px">Nombre que queda</label><div class="seg wrap" id="suK"><button class="on" data-k="a">${esc(yo)}</button><button data-k="b" id="suKb">${esc(pareci)}</button></div>
+   <p class="small muted">El otro nombre queda como «otro nombre» de la ficha: lo que se anote con él (también lo que comparta tu pareja) cae en la misma persona. No se borra ningún registro.</p>`,
+   [["Cancelar","",cerrar],["Unir","p",()=>{const o=$("#suO").value,b=$("#suK .on").dataset.k==="b",K=b?o:yo,X=b?yo:o;const e=unirNombresS(K,X);if(e){alert(e);return}cerrar();TS.vista="perfil";TS.perfil=nomPer(K);render();aviso(`🔀 «${X}» ahora es «${nomPer(K)}»`)}]]);
+  $("#suO").onchange=()=>{$("#suKb").textContent=$("#suO").value};$("#suK").onclick=e=>{const t=e.target.closest("button");if(!t)return;$("#suK").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===t))}}
