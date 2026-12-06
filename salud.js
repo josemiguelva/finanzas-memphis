@@ -74,7 +74,7 @@ const COLP=["#185FA5","#9C5BB5","#2E8B57","#C0612B","#B8336A","#5F6B7A","#8A6D1F
 const colPer=n=>{const L=famSalud(),i=L.findIndex(x=>claveF(x)===claveF(nomPer(n)));return COLP[(i<0?parseInt(hashTxt(n).slice(0,2),16):i)%COLP.length]};
 const chipP=n=>`<a href="#" class="chipP" data-sper="${esc(nomPer(n))}" style="--c:${colPer(n)}">${esc(nomPer(n))}</a>`;
 const relDe=n=>{const f=fichaDe(n,"persona");return f&&f.datos&&f.datos.rel&&f.datos.rel!=="yo"?f.datos.rel:""};
-const perfilDe=n=>(S.perfilesSalud||[]).find(p=>clavesPer(n).includes(claveF(p.nombre)));
+const perfilDe=n=>{const K=clavesPer(n),L=(S.perfilesSalud||[]).filter(p=>K.includes(claveF(p.nombre))),c=claveF(nomPer(n));return L.find(p=>claveF(p.nombre)===c&&!p._par)||L.find(p=>!p._par)||L[0]};
 const diasS=(a,b)=>Math.round((dDe(b)-dDe(a))/864e5);
 function edad(nac){if(!nac)return"";const h=hoyISO();let a=+h.slice(0,4)-+nac.slice(0,4);if(h.slice(5)<nac.slice(5))a--;if(a>=2)return a+" años";const m=(+h.slice(0,4)-+nac.slice(0,4))*12+(+h.slice(5,7)-+nac.slice(5,7))-(h.slice(8)<nac.slice(8)?1:0);return m+" meses"}
 function rangoS(r,corto){let t=fechaCorta(r.fecha)+(corto?"":" "+r.fecha.slice(0,4));if(r.hora)t+=" · "+r.hora+(r.horaFin?"–"+r.horaFin:"");
@@ -170,7 +170,7 @@ function vPerfilS(){const n=TS.perfil,pf=perfilDe(n),f=fichaDe(n,"persona"),R=(S
   const V=vacunasDe(n),M=medidasDe(n),meds=[];for(const r of R)for(const m of r.meds||[])meds.push({r,m});const adj=R.flatMap(r=>(r.adjuntos||[]).filter(a=>a.tipo!=="enlace").map(a=>({a,r})));
   const diario=f?usosFicha(f).ent.length:0;const cnt={};for(const r of R.filter(r=>r.tipo==="episodio"))for(const s of r.sintomas)cnt[s]=(cnt[s]||0)+1;
   return`<div class="filters"><button class="b s" data-sv="perfiles">← Perfiles</button></div>
-   <div class="card pcard" style="--c:${colPer(n)}"><div class="ih"><h2 style="margin:0">👤 ${esc(n)}</h2><span class="sp"></span><button class="b s" id="sPerE">${pf?"Editar perfil":"Crear perfil"}</button><button class="b s p" data-snuevo="episodio" data-para="${esc(n)}">+ Registro</button><button class="b s" id="sExpP">📤 Compartir su historia</button><button class="b s" id="sPerD">👤 Ficha y contacto${diario?` · ${diario} en el diario`:""}</button></div>
+   <div class="card pcard" style="--c:${colPer(n)}"><div class="ih"><h2 style="margin:0">👤 ${esc(n)}</h2><span class="sp"></span><button class="b s" id="sPerE">${pf?"Editar perfil":"Crear perfil"}</button><button class="b s p" data-snuevo="episodio" data-para="${esc(n)}">+ Registro</button><button class="b s" id="sExpP">📤 Compartir su historia</button><button class="b s" id="sPerU" title="Si aparece dos veces con nombres distintos">🔀 Es la misma persona que…</button><button class="b s" id="sPerD">👤 Ficha y contacto${diario?` · ${diario} en el diario`:""}</button></div>
     ${relDe(n)?`<div class="small"><span class="chip">${esc(relDe(n))}</span></div>`:""}${pf?`<div class="kv small">${[["Nacimiento",pf.nac&&pf.nac+" ("+edad(pf.nac)+")"],["Sangre",pf.sangre],["EPS / prepagada",pf.eps],["Médico de cabecera",pf.medico],["Alergias",pf.alergias],["Condiciones",pf.condiciones]].filter(x=>x[1]).map(([k,v])=>`<div><span class="muted">${k}</span> ${esc(v)}</div>`).join("")}</div>${pf.notas?`<div class="mdv">${md(pf.notas)}</div>`:""}`:'<p class="small muted">Sin perfil: fecha de nacimiento, tipo de sangre, EPS, alergias…</p>'}</div>
    <div class="kpis"><div class="kpi"><div class="l">🤒 Episodios</div><div class="v">${R.filter(r=>r.tipo==="episodio").length}</div></div><div class="kpi"><div class="l">🩺 Citas</div><div class="v">${R.filter(r=>r.tipo==="cita").length}</div></div><div class="kpi"><div class="l">💉 Vacunas</div><div class="v">${V.length}</div></div><div class="kpi"><div class="l">📎 Archivos</div><div class="v">${adj.length}</div></div></div>
    <div class="g2"><div><h2 class="sub">Historia</h2>${R.map(r=>tarjetaS(r,{conFecha:true})).join("")||'<p class="small muted">Sin registros.</p>'}</div>
@@ -205,6 +205,7 @@ function bindSalud(){const sq=$("#sq");if(sq){sq.oninput=previewQS;sq.onkeydown=
   if($("#sNsA"))$("#sNsA").onclick=()=>{const v=$("#sNs").value.trim();if(!v)return;if(!S.sintomas.some(s=>normK(s)===normK(v)))S.sintomas.push(v.charAt(0).toUpperCase()+v.slice(1));changed();render()};
   if($("#sPerN"))$("#sPerN").onclick=nuevoPariente;if($("#sPar"))$("#sPar").onclick=nuevoPariente;
   if($("#sPerE"))$("#sPerE").onclick=()=>editarPerfil(TS.perfil);
+  if($("#sPerU"))$("#sPerU").onclick=()=>unirPersonaS(TS.perfil);
   if($("#sPerD"))$("#sPerD").onclick=()=>{let f=fichaDe(TS.perfil,"persona");if(!f){asegurarFichas("@["+TS.perfil+"]");f=fichaDe(TS.perfil,"persona");changed()}TD.vista="fichas";TD.ficha=f.id;irModulo("dia")};
   document.querySelectorAll("[data-evo]").forEach(b=>b.onclick=ev=>{ev.stopPropagation();evolucionS(b.dataset.evo)});
   document.querySelectorAll("[data-fin]").forEach(b=>b.onclick=ev=>{ev.stopPropagation();terminarS(b.dataset.fin)});

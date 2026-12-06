@@ -42,7 +42,17 @@ function marcadorJS(){const base=location.origin+location.pathname;return`javasc
 // ---------------------------------------------------------------- bot de Telegram (sin servidor: la app lo consulta al abrirse)
 const TG={ocupado:false,t:null};
 async function tgApi(token,met,params){const r=await fetch(`https://api.telegram.org/bot${token}/${met}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(params||{})});
-  let j=null;try{j=await r.json()}catch(e){}if(!j||!j.ok)throw new Error(j&&j.description?"Telegram: "+j.description:"Telegram no respondió ("+r.status+")");return j.result}
+  let j=null;try{j=await r.json()}catch(e){}if(!j||!j.ok){const e=new Error(j&&j.description?"Telegram: "+j.description:"Telegram no respondió ("+r.status+")");e.status=r.status;throw e}return j.result}
+// bot caído: Telegram lo congeló/eliminó o el token cambió → aviso claro (se guarda solo en este dispositivo)
+const TGF_K="memphisTgFalla";const tgFalla=()=>{try{return JSON.parse(localStorage.getItem(TGF_K)||"null")}catch(e){return null}};
+const botMuerto=e=>!!e&&([401,404].includes(e.status)||/unauthorized|not found|deactivated|frozen|deleted|banned|bot was blocked by the user/i.test(e.message||""));
+function marcarFallaTg(e){const T=S&&S.telegram;if(!T)return;const prev=tgFalla(),f={bot:T.bot||"",desde:prev&&prev.bot===T.bot?prev.desde:new Date().toISOString(),msg:String(e.message||"").slice(0,200),dia:hoyISO()};
+  try{localStorage.setItem(TGF_K,JSON.stringify(f))}catch(x){}if(!prev||prev.dia!==f.dia||prev.bot!==f.bot)avisoTgMuerto(f)}
+function limpiarFallaTg(){try{if(localStorage.getItem(TGF_K)){localStorage.removeItem(TGF_K);if(typeof MOD!=="undefined"&&MOD==="aj")render()}}catch(e){}}
+function avisoTgMuerto(f){const d=$("#deshacer")||document.createElement("div");d.id="deshacer";if(!d.parentNode)document.body.appendChild(d);
+  d.innerHTML=`<span>⚠️ Tu bot de Telegram${f.bot?" @"+esc(f.bot):""} ya no responde: Telegram lo congeló o eliminó, o cambió su token. Lo que le envíes no llegará a Memphis.</span><button id="tgfV">Conectar otro</button><button id="tgfX">✕</button>`;d.classList.add("on");clearTimeout(d._t);
+  $("#tgfV").onclick=()=>{d.classList.remove("on");conectarTelegram()};$("#tgfX").onclick=()=>d.classList.remove("on")}
+
 function nombreOrigen(m){const o=m.forward_origin;if(o){if(o.sender_user)return[o.sender_user.first_name,o.sender_user.last_name].filter(Boolean).join(" ");if(o.sender_user_name)return o.sender_user_name;if(o.chat)return o.chat.title||o.chat.username;if(o.sender_chat)return o.sender_chat.title}
   if(m.forward_from)return[m.forward_from.first_name,m.forward_from.last_name].filter(Boolean).join(" ");if(m.forward_sender_name)return m.forward_sender_name;return""}
 async function tgArchivo(token,fid,nombre,mime){const f=await tgApi(token,"getFile",{file_id:fid});if(!f.file_path)throw new Error("Archivo no disponible");
@@ -61,7 +71,7 @@ async function revisarTelegram(manual){const T=S&&S.telegram;if(!T||!T.token||!T
       if(await aBandeja({id:g.id,de:"telegram",titulo:"",texto:txt.join("\n"),url,files,fecha:g.fecha}))n++}
     if(U.length){T.offset=max+1;T.ult=new Date().toISOString();changed();await tgApi(T.token,"getUpdates",{offset:T.offset,timeout:0,limit:1}).catch(()=>{})}
     if(n)await tgApi(T.token,"sendMessage",{chat_id:T.chat,text:`✔ ${n} ${n>1?"capturas recibidas":"captura recibida"} en Memphis`+(TG.sinAdj?`\n⚠️ ${TG.sinAdj} adjunto${TG.sinAdj>1?"s":""} no se ${TG.sinAdj>1?"pudieron":"pudo"} traer (Telegram no deja descargarlos desde una página web). Para fotos y archivos usa «Compartir › Memphis» en el celular.`:""),disable_notification:true}).catch(()=>{});TG.sinAdj=0}
-  catch(e){err=e.message}finally{TG.ocupado=false}
+  catch(e){err=e.message;if(botMuerto(e))marcarFallaTg(e)}finally{TG.ocupado=false}if(!err)limpiarFallaTg()
   if(n)aviso(`📥 ${n} desde Telegram`);else if(manual)aviso(err||"Telegram: nada nuevo");if(err&&manual)alert(err+(/Failed to fetch|NetworkError|Load failed/i.test(err)?"\n\n(El navegador no pudo llegar a Telegram: revisa la conexión.)":""));return n}
 function conectarTelegram(){const T=S.telegram;
   dlg("✈️ Conectar tu bot de Telegram",`${T&&T.chat?`<p class="small">✓ Conectado a <b>@${esc(T.bot)}</b> para ${esc(T.nombre)}. Última revisión: ${T.ult?esc(tsBonito(T.ult)):"—"}.</p>`:""}
@@ -72,7 +82,7 @@ function conectarTelegram(){const T=S.telegram;
      const tok=$("#tgK").value.trim(),E=$("#tgE");if(!/^\d{5,15}:[\w-]{30,60}$/.test(tok)){E.innerHTML='<span class="neg">Ese no parece un token de bot (se ve así: 123456789:AA…).</span>';return}
      E.textContent="Probando…";try{const me=await tgApi(tok,"getMe");const U=await tgApi(tok,"getUpdates",{timeout:0,allowed_updates:["message"]});const pm=U.map(u=>u.message).filter(m=>m&&m.chat&&m.chat.type==="private").pop();
        if(!pm){E.innerHTML=`El bot <b>@${esc(me.username)}</b> funciona, pero no encuentro tu mensaje. Abre <b>t.me/${esc(me.username)}</b>, toca Iniciar, escríbele «hola» y vuelve a tocar Conectar.`;return}
-       const off=Math.max(...U.map(u=>u.update_id))+1;S.telegram={token:tok,chat:String(pm.chat.id),bot:me.username,nombre:[pm.from.first_name,pm.from.last_name].filter(Boolean).join(" "),offset:off,ult:new Date().toISOString()};changed();
+       const off=Math.max(...U.map(u=>u.update_id))+1;limpiarFallaTg();S.telegram={token:tok,chat:String(pm.chat.id),bot:me.username,nombre:[pm.from.first_name,pm.from.last_name].filter(Boolean).join(" "),offset:off,ult:new Date().toISOString()};changed();
        await tgApi(tok,"getUpdates",{offset:off,timeout:0,limit:1}).catch(()=>{});await tgApi(tok,"sendMessage",{chat_id:pm.chat.id,text:"✅ Conectado a Memphis. Lo que me mandes (texto, fotos, PDF, audios, enlaces) llegará a tu bandeja cuando abras la app."}).catch(()=>{});
        cerrar();aviso("✈️ Telegram conectado");render()}catch(e){E.innerHTML=`<span class="neg">${esc(e.message)}</span>`}}]])}
 setInterval(()=>{if(S&&S.telegram&&!document.hidden)revisarTelegram()},120000);
@@ -130,7 +140,7 @@ function capturasCard(){const T=S.telegram,A=S.anydo||{};const enApp=window.matc
   return`<div class="card" id="capCard"><h2>📥 Capturas, Telegram y Any.do</h2>
    <p class="small"><b>Celular (Android):</b> ${enApp?"✓ la app está instalada: al compartir desde WhatsApp, la galería o el navegador elige «Memphis».":"instala la app (menú del navegador › Instalar / Agregar a pantalla de inicio) y aparecerá «Memphis» en el menú Compartir."} En iPhone usa el bot de Telegram.</p>
    <p class="small"><b>Navegador del PC:</b> arrastra este botón a tu barra de marcadores; en cualquier página tócalo (con texto seleccionado si quieres) y queda en la bandeja: <a class="b s" id="capMk" href="#">🔖 Guardar en Memphis</a> <button class="b s" id="capMkC">Copiar el código</button></p>
-   <p class="small"><b>Telegram:</b> ${T&&T.chat?`✓ @${esc(T.bot)} conectado · última revisión ${T.ult?esc(tsBonito(T.ult)):"—"}`:"sin conectar"} <button class="b s" id="capTg">${T?"Ajustes del bot":"Conectar bot"}</button>${T?` <button class="b s" id="capTgR">Revisar ahora</button>`:""}</p>
+   ${T&&tgFalla()&&tgFalla().bot===(T.bot||"")?`<p class="small" style="color:var(--neg,#c0392b)"><b>⚠️ El bot @${esc(T.bot)} no responde desde ${esc(tsBonito(tgFalla().desde))}.</b> Telegram lo congeló o eliminó, o su token cambió (${esc(tgFalla().msg)}). Crea uno nuevo en @BotFather con /newbot y toca «Ajustes del bot» › Desconectar › Conectar con el token nuevo.</p>`:""}<p class="small"><b>Telegram:</b> ${T&&T.chat?`✓ @${esc(T.bot)} conectado · última revisión ${T.ult?esc(tsBonito(T.ult)):"—"}`:"sin conectar"} <button class="b s" id="capTg">${T?"Ajustes del bot":"Conectar bot"}</button>${T?` <button class="b s" id="capTgR">Revisar ahora</button>`:""}</p>
    <p class="small"><b>Any.do por WhatsApp:</b> número <input id="adN" value="${esc(A.num||ANYDO_NUM)}" style="width:130px"> plantilla <input id="adP" value="${esc(A.plantilla||"")}" style="width:min(380px,90%)"> <button class="b s" id="adG">Guardar</button> <button class="b s" id="adT">Probar</button><br><span class="muted">Usa {titulo}, {fecha} y {hora}. El botón «⏰ Any.do» aparece en citas, eventos, medicamentos y vencimientos: abre WhatsApp con el mensaje listo y tú tocas Enviar.</span></p></div>`}
 function bindCapturas(){const mk=$("#capMk");if(!mk)return;mk.setAttribute("href",marcadorJS());mk.onclick=ev=>{ev.preventDefault();alert("Arrástralo a la barra de marcadores (no lo toques aquí).")};
   $("#capMkC").onclick=async()=>{try{await navigator.clipboard.writeText(marcadorJS());aviso("Código copiado: crea un marcador nuevo y pégalo como dirección")}catch(e){prompt("Copia este código y pégalo como dirección de un marcador:",marcadorJS())}};
