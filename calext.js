@@ -17,13 +17,16 @@ CONFIG_EXTRA.push("calext");
 const cxListo=()=>{const X=S&&S.calext;return!!(X&&X.proxy&&X.clave&&X.cals.some(c=>c.activo))};
 async function idEvento(src,uidx){const h=new Uint8Array(await crypto.subtle.digest("SHA-256",enc.encode(src+"\n"+uidx)));return"g"+b64url(h).slice(0,30)}
 async function traerICS(c){const X=S.calext;const r=await fetch(X.proxy+"/ics?u="+encodeURIComponent(c.url),{headers:{"X-Memphis-Clave":X.clave},cache:"no-store"});
-  const t=await r.text();if(!r.ok)throw new Error(r.status===403?"la clave del intermediario no coincide":r.status===404?"Google no encontró ese calendario (¿restableciste la dirección?)":(t||("error "+r.status)).slice(0,120));
+  const t=await r.text();const freno=r.status===429||r.status===503||/<title>\s*Sorry|unusual traffic|tr[aá]fico inusual/i.test(t);
+  if(freno){const e=new Error("Google frenó por un rato las consultas a este calendario; se reintenta solo más tarde (tus eventos siguen como estaban)");e.freno=true;throw e}
+  if(!r.ok)throw new Error(r.status===403?"la clave del intermediario no coincide":r.status===404?"Google no encontró ese calendario (¿restableciste la dirección?)":/^\s*</.test(t)?"el servidor respondió con un error "+r.status:(t||("error "+r.status)).slice(0,120));
   if(!/BEGIN:VCALENDAR/.test(t))throw new Error("la respuesta no es un calendario");return t}
 const CX_EST=JSON.parse((()=>{try{return localStorage.getItem("memphisCalEst")||"{}"}catch(e){return"{}"}})());
 const cxEst=(id,v)=>{CX_EST[id]=v;try{localStorage.setItem("memphisCalEst",JSON.stringify(CX_EST))}catch(e){}};
 async function sincCalendarios(manual){if(!S||CX.ocupado||!cxListo()||navigator.onLine===false)return null;CX.ocupado=true;CX.ult=Date.now();const X=S.calext,desde=masDias(hoyISO(),-X.atras),hasta=masDias(hoyISO(),X.adelante),ah=new Date().toISOString();
   let n=0,u=0,b=0;const errores=[];
-  try{for(const c of X.cals.filter(c=>c.activo)){try{const {evs}=parseICS(await traerICS(c));const L=expandirICS(evs,desde,hasta),vistos=new Set();
+  try{for(const c of X.cals.filter(c=>c.activo)){const est=CX_EST[c.id]||{};if(est.pausa&&Date.now()<est.pausa)continue; // Google pidió esperar: no insistir
+      try{const {evs}=parseICS(await traerICS(c));const L=expandirICS(evs,desde,hasta),vistos=new Set();
       for(const x of L){vistos.add(x.uid);const id=await idEvento(c.id,x.uid);let e=(S.diario||[]).find(d=>d.id===id)||(S.diario||[]).find(d=>d.gcal&&d.gcal.uid===x.uid&&(!d.gcal.src||d.gcal.src===c.id));
         if(e){const cambia=e.titulo!==x.titulo||e.fecha!==x.fecha||e.hora!==x.hora||(e.horaFin||"")!==x.horaFin||!!e.todoDia!==x.todoDia||(e.lugar||"")!==x.lugar||e.gcal.desc!==x.desc||e.gcal.fuera||e.gcal.src!==c.id||e.gcal.cal!==c.nombre;
           if(cambia){Object.assign(e,{titulo:x.titulo,fecha:x.fecha,hora:x.hora,horaFin:x.horaFin,todoDia:x.todoDia,lugar:x.lugar,editado:ah});Object.assign(e.gcal,{desc:x.desc,src:c.id,cal:c.nombre,visto:ah});delete e.gcal.fuera;u++}}
@@ -32,7 +35,8 @@ async function sincCalendarios(manual){if(!S||CX.ocupado||!cxListo()||navigator.
       for(const e of [...(S.diario||[])]){if(!e.gcal||e.gcal.src!==c.id||vistos.has(e.gcal.uid)||e.fecha<desde||e.fecha>hasta||e.gcal.fuera)continue;
         const tuyo=(e.texto||"").trim()||(e.adjuntos||[]).length||(e.enlaces||[]).length||(S.vinculos||[]).some(v=>v.a==="d:"+e.id||v.b==="d:"+e.id);
         if(tuyo){e.gcal.fuera=true;e.editado=ah}else{S.diario=S.diario.filter(y=>y!==e);(S.eliminados=S.eliminados||[]).push({id:e.id,fecha:ah})}b++}
-      cxEst(c.id,{ok:ah,n:L.length})}catch(err){errores.push(c.nombre+": "+err.message);cxEst(c.id,{err:err.message,t:ah})}}}
+      cxEst(c.id,{ok:ah,n:L.length})}catch(err){if(err.freno){const k=Math.min(4,((est.frenos||0)+1));cxEst(c.id,{...est,err:err.message,t:ah,frenos:k,pausa:Date.now()+k*45*60000});if(manual)aviso("⏳ "+c.nombre+": "+err.message);continue}
+        errores.push(c.nombre+": "+err.message);cxEst(c.id,{err:err.message,t:ah})}}}
   finally{CX.ocupado=false}
   if(n||u||b){changed();if(["dia","semana","mes","anio"].includes(TD.vista)&&MOD==="dia")render()}
   if(manual)aviso(errores.length?"⚠️ "+errores.join(" · "):`🗓️ Calendarios al día${n||u||b?`: ${n} nuevos, ${u} cambiados${b?`, ${b} quitados`:""}`:""}`);
