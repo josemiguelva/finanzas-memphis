@@ -46,7 +46,7 @@ function chipsDet(o,dueño){const h=[],per=menciones(o.t).filter(m=>m.tipo==="pe
   if(o.lug&&!o.st.noLug)h.push(`<span class="dchip lug">📍 ${esc(o.lug.nombre)}<a href="#" data-dq="${esc(dueño)}" data-dl="1" title="No es ese lugar">✕</a></span>`);
   if(o.rec)h.push(o.st.rec===false?`<span class="dchip rec off">⏰ ¿Recordatorio ${esc(fechaBonitaE(o.rec.fecha,o.rec.hora))}? <a href="#" data-dq="${esc(dueño)}" data-dr="si">Sí</a></span>`
     :`<span class="dchip rec">⏰ Recordatorio ${esc(fechaBonitaE(o.rec.fecha,o.rec.hora||"08:00"))} · «${esc(o.rec.txt.slice(0,60))}»<a href="#" data-dq="${esc(dueño)}" data-dr="no" title="Sin recordatorio">✕</a></span>`);
-  for(const s of (o.sug||[]).slice(0,2))h.push(`<span class="dchip act ${o.st.lig.has(s.key)?"on":""}"><a href="#" data-dq="${esc(dueño)}" data-dk="${esc(s.key)}">${o.st.lig.has(s.key)?"🔗 Ligada:":"🔗 ¿Ligar con"} ${s.ico} ${esc(s.tit.slice(0,50))}${s.h?" · "+esc(s.h):""}${o.st.lig.has(s.key)?"":"?"}</a></span>`);
+  for(const s of (o.sug||[]).slice(0,typeof modoLig==="function"&&modoLig("d")!=="abierto"?1:2))h.push(`<span class="dchip act ${o.st.lig.has(s.key)?"on":""}"><a href="#" data-dq="${esc(dueño)}" data-dk="${esc(s.key)}">${o.st.lig.has(s.key)?"🔗 Ligada:":"🔗 ¿Ligar con"} ${s.ico} ${esc(s.tit.slice(0,50))}${s.f?" · "+esc(fechaCorta(s.f)):""}${s.h?" "+esc(s.h):""}${o.st.lig.has(s.key)?"":"?"}</a></span>`);
   return h.length?`<div class="dchips">${h.join("")}</div>`:""}
 function bindChips(dueño,st,campo,refrescar){document.querySelectorAll(`[data-dq="${dueño}"]`).forEach(a=>a.onclick=ev=>{ev.preventDefault();const X=$("#"+campo);
   if(a.dataset.dm){const [s,n]=a.dataset.dm.split("|");if(X){X.value=X.value.replace(new RegExp(`${s==="@"?"@":"#"}(\\[${n.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")}\\]|${n.split(" ")[0].replace(/[.*+?^${}()|[\]\\]/g,"\\$&")}\\b)`),s==="@"?n:n)}}
@@ -103,11 +103,13 @@ function pintaRelEd(){const box=$("#edRel");if(!box)return;const f=$("#deF")?$("
   const ya=new Set(yo&&typeof ligados==="function"?ligados(yo).map(x=>x.key):[]),dia=sugeridosDia(f,h,t,yo).slice(0,5);
   let par=[];if(typeof buscarTodo==="function"){const W=[...tokensE(t)].slice(0,6);const vis=new Set(dia.map(x=>x.key));const cnt={};for(const w of W)for(const r of buscarTodo(w,30)){if(!/^[dsbptf]:/.test(r.key)||r.key===yo||vis.has(r.key))continue;cnt[r.key]=cnt[r.key]||{r,n:0};cnt[r.key].n++}
     par=Object.values(cnt).filter(x=>x.n>=Math.min(2,W.length)).sort((a,b)=>b.n-a.n).slice(0,6).map(x=>({key:x.r.key,tit:x.r.tit,ico:x.r.ico,h:x.r.fecha?fechaCorta(x.r.fecha):""}))}
-  const fila=x=>{const on=ED.lig.has(x.key)||ya.has(x.key);return`<a href="#" class="dchip act ${on?"on":""}" data-rl="${esc(x.key)}">${on?"🔗":"＋"} ${x.ico} ${esc(String(x.tit).slice(0,60))}${x.h?" · "+esc(x.h):""}</a>`};
-  box.innerHTML=`<details ${dia.length||par.length?"open":""}><summary class="edlbl">🔗 Relacionar <span class="small muted">— toca para ligar</span></summary>
+  const fila=x=>{const on=ED.lig.has(x.key)||ya.has(x.key);return`<a href="#" class="dchip act ${on?"on":""}" data-rl="${esc(x.key)}">${on?"🔗":"＋"} ${x.ico} ${esc(String(x.tit).slice(0,60))}${x.f?" · <b>"+esc(fechaCorta(x.f))+(x.h?" "+esc(x.h):"")+"</b>":x.h?" · <b>"+esc(x.h)+"</b>":""}</a>`};
+  const nS=dia.length+par.length,abre=typeof modoLig==="function"?modoLig("d")==="abierto"&&nS>0:nS>0;
+  box.innerHTML=`<details ${abre||box.dataset.u?"open":""}><summary class="edlbl">🔗 Relacionar <span class="small muted">— ${nS?`💡 ${nS} sugerencia${nS>1?"s":""} · `:""}toca para buscar o ligar</span></summary>
    ${dia.length?`<div class="small muted">Ese día en tu agenda (${esc(fechaBonitaE(f,""))})</div><div class="dchips">${dia.map(fila).join("")}</div>`:`<div class="small muted">No hay actividades ese día.</div>`}
    ${par.length?`<div class="small muted" style="margin-top:4px">Parecido a lo que escribes</div><div class="dchips">${par.map(fila).join("")}</div>`:""}
    <div class="filters" style="margin-top:4px"><input id="edRQ" placeholder="Buscar algo para ligar: proyecto, actividad, libro, persona…" style="flex:1"><div id="edRR" class="dchips" style="width:100%"></div></div></details>`;
+  const dtR=box.querySelector("details");if(dtR)dtR.ontoggle=()=>{box.dataset.u=dtR.open?"1":""};
   box.querySelectorAll("[data-rl]").forEach(a=>a.onclick=ev=>{ev.preventDefault();const k=a.dataset.rl;if(ya.has(k)){if(confirm("¿Quitar este vínculo?")){desligar(yo,k);pintaRelEd()}return}if(ED.lig.has(k))ED.lig.delete(k);else ED.lig.add(k);pintaRelEd()});
   const q=$("#edRQ");q.oninput=()=>{clearTimeout(q._t);q._t=setTimeout(()=>{const R=q.value.trim().length>=2?buscarTodo(q.value,40).filter(r=>/^[dsbptf]:/.test(r.key)&&r.key!==yo).slice(0,8):[];$("#edRR").innerHTML=R.map(r=>fila({key:r.key,tit:r.tit,ico:r.ico,h:r.fecha?fechaCorta(r.fecha):""})).join("");
     $("#edRR").querySelectorAll("[data-rl]").forEach(a=>a.onclick=ev=>{ev.preventDefault();ED.lig.add(a.dataset.rl);q.value="";pintaRelEd()})},250)}}
