@@ -36,27 +36,33 @@ window.addEventListener("load",()=>{
 // otro nombre (alias) de la ficha que queda: sus registros y su perfil se ven juntos. No se borra ni se renombra nada
 // compartido, así lo que escriba tu pareja con el otro nombre sigue llegando al mismo perfil.
 const PERF_CAMPOS=["nac","sangre","eps","alergias","condiciones","medico","notas"];
-function unirNombresS(K,X){let fK=fichaDe(K,"persona");if(!fK){asegurarFichas("@["+K+"]");fK=fichaDe(K,"persona")}if(!fK)return"No se pudo crear la ficha de "+K;
-  const fX=(S.fichas||[]).find(f=>f.tipo==="persona"&&f!==fK&&(claveF(f.nombre)===claveF(X)||(f.alias||[]).some(a=>claveF(a)===claveF(X))));
-  if(fX){if(typeof esComunNombre==="function"&&S.pareja&&S.pareja.estado==="activo"&&esComunNombre(fX.nombre))return`«${fX.nombre}» tiene su propia ficha compartida con tu pareja: únela desde 👥 Personas (menú de la ficha › 🔀 Unir), o pídele a ella que use el mismo nombre.`;
-    fK.alias=[...new Set([...(fK.alias||[]),fX.nombre,...(fX.alias||[])])].filter(a=>claveF(a)!==claveF(fK.nombre));
-    const a=datosP(fX),b=datosP(fK),m={...a,...b};for(const k of ["tel","email"])m[k]=[...new Set([...(a[k]||[]),...(b[k]||[])])];m.extra=[...(b.extra||[]),...(a.extra||[]).filter(x=>!(b.extra||[]).some(y=>y.k===x.k))];fK.datos=normDatosP(m);
-    if(fX.nota)fK.nota=[fK.nota,fX.nota].filter(Boolean).join("\n\n");for(const v of S.vinculos||[]){if(v.a==="f:"+fX.id)v.a="f:"+fK.id;if(v.b==="f:"+fX.id)v.b="f:"+fK.id}
-    S.fichas=S.fichas.filter(f=>f!==fX);(S.eliminados=S.eliminados||[]).push({id:fX.id,fecha:new Date().toISOString()})}
-  else if(claveF(X)!==claveF(fK.nombre)&&!(fK.alias||[]).some(a=>claveF(a)===claveF(X)))fK.alias=[...(fK.alias||[]),X];
-  fK.editado=new Date().toISOString();
-  const L=(S.perfilesSalud||[]).filter(p=>!p._par),pK=L.find(p=>claveF(p.nombre)===claveF(fK.nombre)),pX=L.find(p=>p!==pK&&claveF(p.nombre)===claveF(X));
-  if(pX){if(pK){for(const c of PERF_CAMPOS)if(!pK[c]&&pX[c])pK[c]=pX[c];pK.editado=new Date().toISOString()}
-    else S.perfilesSalud.push({...structuredClone(pX),id:uid(),nombre:fK.nombre,creado:new Date().toISOString(),editado:new Date().toISOString()})}
-  if(Array.isArray(S.saludFuera))S.saludFuera=S.saludFuera.filter(x=>claveF(x)!==claveF(X));
-  changed();return""}
+function fichaExacta(n){const k=claveF(n);return(S.fichas||[]).find(f=>f.tipo==="persona"&&(claveF(f.nombre)===k||(f.alias||[]).some(a=>claveF(a)===k)))}
+const compartidaF=f=>!!f&&typeof esComunNombre==="function"&&S.pareja&&S.pareja.estado==="activo"&&esComunNombre(f.nombre);
+function unirNombresS(K,X){let fA=fichaExacta(K),fB=fichaExacta(X),f,nota="";const ah=new Date().toISOString();
+  if(fA&&fB&&fA!==fB){const cA=compartidaF(fA),cB=compartidaF(fB);if(cA&&cB)return`«${fA.nombre}» y «${fB.nombre}» son dos fichas compartidas con tu pareja: pídele que use uno solo de los dos nombres.`;
+    const [g,x]=cB&&!cA?[fB,fA]:[fA,fB];f=g; // se queda la compartida (no se borra nada de tu pareja)
+    g.alias=[...new Set([...(g.alias||[]),x.nombre,...(x.alias||[])])].filter(a=>claveF(a)!==claveF(g.nombre));
+    const a=datosP(x),b=datosP(g),m={...a,...b};for(const k of ["tel","email"])m[k]=[...new Set([...(a[k]||[]),...(b[k]||[])])];m.extra=[...(b.extra||[]),...(a.extra||[]).filter(y=>!(b.extra||[]).some(z=>z.k===y.k))];g.datos=normDatosP(m);
+    if(x.nota)g.nota=[g.nota,x.nota].filter(Boolean).join("\n\n");for(const v of S.vinculos||[]){if(v.a==="f:"+x.id)v.a="f:"+g.id;if(v.b==="f:"+x.id)v.b="f:"+g.id}
+    S.fichas=S.fichas.filter(y=>y!==x);(S.eliminados=S.eliminados||[]).push({id:x.id,fecha:ah})}
+  else if(fA||fB){f=fA||fB;const otro=fA?X:K;if(claveF(otro)!==claveF(f.nombre)&&!(f.alias||[]).some(a=>claveF(a)===claveF(otro)))f.alias=[...(f.alias||[]),otro]}
+  else{asegurarFichas("@["+K+"]");f=fichaExacta(K);if(!f)return"No se pudo crear la ficha de "+K;f.alias=[...(f.alias||[]),X]}
+  // nombre que queda: si la ficha es compartida no se renombra (se cambiaría también para tu pareja)
+  if(claveF(f.nombre)!==claveF(K)){if(compartidaF(f))nota=`Quedó como «${f.nombre}» porque esa ficha es compartida con tu pareja; «${K}» queda como otro nombre.`;
+    else{f.alias=[...new Set([...(f.alias||[]),f.nombre])].filter(a=>claveF(a)!==claveF(K));f.nombre=K}}
+  f.editado=ah;
+  const L=(S.perfilesSalud||[]).filter(p=>!p._par),pK=L.find(p=>claveF(p.nombre)===claveF(f.nombre)),otrosP=L.filter(p=>p!==pK&&[X,K,...(f.alias||[])].some(n=>claveF(n)===claveF(p.nombre)));
+  if(otrosP.length){let t=pK;if(!t){t={...structuredClone(otrosP[0]),id:uid(),nombre:f.nombre,creado:ah};S.perfilesSalud.push(t)}
+    for(const p of otrosP)for(const c of PERF_CAMPOS)if(!t[c]&&p[c])t[c]=p[c];t.editado=ah}
+  if(Array.isArray(S.saludFuera))S.saludFuera=S.saludFuera.filter(x=>claveF(x)!==claveF(X)&&claveF(x)!==claveF(K));
+  changed();return{nota,nombre:f.nombre}}
 function unirPersonaS(n){const yo=nomPer(n),otros=famSalud().filter(x=>claveF(x)!==claveF(yo));
   for(const f of (S.fichas||[]).filter(f=>f.tipo==="persona"&&esFamiliaF(f)))if(claveF(f.nombre)!==claveF(yo)&&!otros.some(x=>claveF(x)===claveF(f.nombre)))otros.push(f.nombre);
   if(!otros.length){aviso("No hay otra persona en Salud con quien unir");return}
   const pareci=otros.find(x=>claveF(x).split(" ")[0]===claveF(yo).split(" ")[0])||otros[0];
   dlg("🔀 Es la misma persona",`<p class="small">Si una persona aparece dos veces (por ejemplo, con y sin apellido), únelas: sus registros, su perfil y su ficha se ven juntos.</p>
    <label>«${esc(yo)}» es la misma persona que…</label><select id="suO" style="width:100%">${otros.map(x=>`<option ${x===pareci?"selected":""}>${esc(x)}</option>`).join("")}</select>
-   <label style="margin-top:10px">Nombre que queda</label><div class="seg wrap" id="suK"><button class="on" data-k="a">${esc(yo)}</button><button data-k="b" id="suKb">${esc(pareci)}</button></div>
+   <label style="margin-top:10px">Nombre que queda</label><div class="seg wrap" id="suK"><button class="${fichaExacta(yo)||!fichaExacta(pareci)?"on":""}" data-k="a">${esc(yo)}</button><button data-k="b" id="suKb" class="${!fichaExacta(yo)&&fichaExacta(pareci)?"on":""}">${esc(pareci)}</button></div>
    <p class="small muted">El otro nombre queda como «otro nombre» de la ficha: lo que se anote con él (también lo que comparta tu pareja) cae en la misma persona. No se borra ningún registro.</p>`,
-   [["Cancelar","",cerrar],["Unir","p",()=>{const o=$("#suO").value,b=$("#suK .on").dataset.k==="b",K=b?o:yo,X=b?yo:o;const e=unirNombresS(K,X);if(e){alert(e);return}cerrar();TS.vista="perfil";TS.perfil=nomPer(K);render();aviso(`🔀 «${X}» ahora es «${nomPer(K)}»`)}]]);
+   [["Cancelar","",cerrar],["Unir","p",()=>{const o=$("#suO").value,b=$("#suK .on").dataset.k==="b",K=b?o:yo,X=b?yo:o;const e=unirNombresS(K,X);if(typeof e==="string"){alert(e);return}cerrar();TS.vista="perfil";TS.perfil=e.nombre;render();aviso(`🔀 Unidas en «${e.nombre}»`);if(e.nota)setTimeout(()=>alert(e.nota),300)}]]);
   $("#suO").onchange=()=>{$("#suKb").textContent=$("#suO").value};$("#suK").onclick=e=>{const t=e.target.closest("button");if(!t)return;$("#suK").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===t))}}
