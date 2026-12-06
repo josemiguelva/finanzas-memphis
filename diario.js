@@ -271,7 +271,7 @@ function itemsRango(desde,hasta){const f=TD.filtros,out=[];
   if(f.venc)for(const b of S.biblio||[])if(b.vence&&b.vence>=desde&&b.vence<=hasta)out.push({k:"b",fecha:b.vence,hora:"",b,vence:true});
   if(f.fin)for(const m of S.mov)if(m.fecha>=desde&&m.fecha<=hasta)out.push({k:"m",fecha:m.fecha,hora:m.hora||"",m});
   if(f.venc)for(const v of S.venc||[])if(v.estado!=="cerrado"&&v.vence>=desde&&v.vence<=hasta)out.push({k:"v",fecha:v.vence,hora:"",v});
-  if(f.rec)for(const r of S.rec||[])if(r.activo!==false)for(const fx of ocurrencias(r,desde,hasta))out.push({k:"r",fecha:fx,hora:"",r});
+  if(f.rec)for(const r of S.rec||[])if(r.activo!==false)for(const fx of ocurrencias(r,desde,hasta))if(!(typeof recPagadoEn==="function"&&recPagadoEn(r,fx)))out.push({k:"r",fecha:fx,hora:"",r});
   return out.sort((a,b)=>a.fecha.localeCompare(b.fecha)||(a.hora||"").localeCompare(b.hora||""))}
 function tarjetaItem(x){
   if(x.k==="b")return x.vence?`<div class="it ven click" data-b="${esc(x.b.id)}">🗂️ Vence: <b>${esc(x.b.titulo)}</b></div>`:tarjetaB(x.b);
