@@ -17,7 +17,7 @@ const sigueTxt=r=>r.tipo==="accidente"||/esguince|golpe|fractura|torc|lesi|herid
 const hmE=t=>t?String(t).slice(11,16):"";
 
 function evolucionS(id,evoId){const r=(S.salud||[]).find(x=>x.id===id);if(!r)return;r.evo=r.evo||[];
-  const e0=evoId?r.evo.find(e=>e.id===evoId):null,eid=e0?e0.id:uid();
+  const volver=!!($("#dlg").open&&$("#evoBox,#dlgB .mdv")),e0=evoId?r.evo.find(e=>e.id===evoId):null,eid=e0?e0.id:uid();const fin=()=>{if(volver)verS(r.id);else{cerrar();render()}};
   let F=e0?(r.adjuntos||[]).filter(a=>a.evo===eid).map(a=>({...a})):[],tocoHora=!!e0;
   dlg(e0?"✏️ Editar anotación":"✍️ ¿Cómo sigue?",`<div class="small muted">${esc(limpiaMen(r.titulo)||sNom(r.tipo))} · ${r.personas.map(esc).join(", ")}</div>
     <div class="filters"><input type="date" id="evF" value="${e0?e0.f:hoyISO()}"><input type="time" id="evH" value="${e0?e0.h:ahoraHM()}"><input id="evT" placeholder="🌡 temp." style="width:80px" value="${e0&&e0.temp?e0.temp:""}"></div>
@@ -25,7 +25,7 @@ function evolucionS(id,evoId){const r=(S.salud||[]).find(x=>x.id===id);if(!r)ret
     <div class="filters"><label class="b s" style="cursor:pointer">📷 Tomar foto<input type="file" id="evCam" accept="image/*" capture="environment" hidden></label><label class="b s" style="cursor:pointer">🖼 Elegir fotos<input type="file" id="evGal" accept="image/*" multiple hidden></label></div>
     <div id="evFotos" class="gal"></div><div id="evNota" class="small muted"></div>
     ${e0?"":`<label class="small"><input type="checkbox" id="evS" ${["episodio","accidente"].includes(r.tipo)?"checked":""}> ${sigueTxt(r)} (extiende la fecha final hasta ese día)</label>`}`,
-   [...(e0?[["🗑 Borrar","",()=>{if(!confirm("¿Borrar esta anotación y sus fotos del registro?"))return;const antes=structuredClone(r);r.evo=r.evo.filter(e=>e.id!==eid);r.adjuntos=(r.adjuntos||[]).filter(a=>a.evo!==eid);r.editado=new Date().toISOString();changed();cerrar();verS(r.id);
+   [...(e0?[["🗑 Borrar","",()=>{if(!confirm("¿Borrar esta anotación y sus fotos del registro?"))return;const antes=structuredClone(r);r.evo=r.evo.filter(e=>e.id!==eid);r.adjuntos=(r.adjuntos||[]).filter(a=>a.evo!==eid);r.editado=new Date().toISOString();changed();fin();
       if(typeof deshacer==="function")deshacer("Anotación borrada",()=>{Object.assign(r,antes);changed();verS(r.id)})}]]:[]),
     ["Cancelar","",cerrar],[e0?"Guardar":"Anotar","p",()=>{const f=$("#evF").value||hoyISO(),h=$("#evH").value,t=$("#evX").value.trim(),tp=parseFloat(String($("#evT").value).replace(",","."));
       if(!t&&!tp&&!F.length){alert("Escribe algo o agrega una foto");return}const ah=new Date().toISOString();
@@ -33,7 +33,7 @@ function evolucionS(id,evoId){const r=(S.salud||[]).find(x=>x.id===id);if(!r)ret
       if(e0)r.evo[r.evo.indexOf(e0)]=e;else{if($("#evS")&&$("#evS").checked){e.sig=true;if((!r.fechaFin||r.fechaFin<f)&&f>=r.fecha)r.fechaFin=f}r.evo.push(e)}
       r.adjuntos=[...(r.adjuntos||[]).filter(a=>a.evo!==eid),...F.map(a=>({...a,evo:eid}))];
       if(tp>=35&&tp<=43&&(!r.medidas.temp||tp>r.medidas.temp))r.medidas.temp=tp;
-      for(const x of leerSalud(t).sintomas)if(!r.sintomas.includes(x))r.sintomas.push(x);asegurarFichas(t);r.editado=ah;changed();cerrar();verS(r.id);aviso(e0?"Anotación guardada":"✍️ Anotado")}]]);
+      for(const x of leerSalud(t).sintomas)if(!r.sintomas.includes(x))r.sintomas.push(x);asegurarFichas(t);r.editado=ah;changed();fin();aviso(e0?"Anotación guardada":"✍️ Anotado")}]]);
   const pinta=()=>{$("#evFotos").innerHTML=F.map((a,i)=>`<span style="position:relative;display:inline-block"><img data-mini="${a.sha}" alt="foto"><span class="small" style="position:absolute;left:2px;bottom:2px;background:#000a;color:#fff;padding:0 4px;border-radius:4px">${esc(hmE(a.tom)||"")}</span><a href="#" data-evq="${i}" style="position:absolute;right:2px;top:0;background:#000a;color:#fff;border-radius:50%;padding:0 6px;text-decoration:none">✕</a></span>`).join("");
     $("#evFotos").querySelectorAll("[data-evq]").forEach(x=>x.onclick=ev=>{ev.preventDefault();F.splice(+x.dataset.evq,1);pinta()});llenarMedia($("#evFotos"))};
   const agrega=async files=>{for(const f of files){const a=await fotoEvo(f,r,$("#evF").value||hoyISO());if(!a||F.some(x=>x.sha===a.sha))continue;F.push(a);
