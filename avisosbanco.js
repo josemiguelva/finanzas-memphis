@@ -10,12 +10,15 @@
 const numCO=s=>{let t=String(s||"").replace(/COP|\$|\s/gi,"");if(/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(t))t=t.replace(/\./g,"").replace(",",".");else if(/^\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(t))t=t.replace(/,/g,"");else if(/^\d+,\d{1,2}$/.test(t))t=t.replace(",",".");return Math.round((+t||0)*100)/100};
 const BANCOS=/bancolombia|nequi|davivienda|daviplata|bbva|banco de bogot[aá]|bogot[aá]|av villas|colpatria|scotiabank|ita[uú]|falabella|nu ?bank|nu colombia|lulo|rappipay|banco popular|caja social|bancoomeva|occidente|movii|dale!?/i;
 const MONTO=String.raw`(?:COP|\$)\s*([\d.,]+)`;
+// «20,00» / «1,234.56» / «1.234,56» en moneda extranjera
+const numUSD=x=>{x=String(x).trim();if(/,\d{2}$/.test(x))x=x.replace(/\./g,"").replace(",",".");else x=x.replace(/,/g,"");return Math.abs(parseFloat(x))||0};
 // Devuelve [{fecha,hora,dig,tc,desc,valor,entra,banco}] o []
-function leerNotifBanco(texto,fechaRef){const t=String(texto||"").replace(/\s+/g," ").trim();if(!/(\$|COP)\s*\d/.test(t)||t.length>6000)return[];
+function leerNotifBanco(texto,fechaRef){const t=String(texto||"").replace(/\s+/g," ").trim();if(!/(\$|COP|USD|EUR)\s*\d/i.test(t)||t.length>6000)return[];
   if(!BANCOS.test(t)&&!/(compraste|pagaste|transferiste|recibiste|retiraste|enviaste|compra aprobada|transacci[oó]n aprobada|pago aprobado)/i.test(t))return[];
   const out=[],banco=((t.match(BANCOS)||[])[0]||"").replace(/^./,c=>c.toUpperCase());
   const trozos=t.split(/(?<=[.!])\s+(?=(?:Bancolombia|Nequi|Davivienda|Compraste|Pagaste|Transferiste|Recibiste|Retiraste|Enviaste|Compra)\b)/i);
-  for(const s of trozos){let m,o=null;
+  for(const s0 of trozos){let m,o=null,div=null;let s=s0;
+    {const u=s.match(/(?:USD|US\$|U\$S|EUR|€)\s*([\d.,]+)/i);if(u){const mon=/EUR|€/i.test(u[0])?"EUR":"USD",val=numUSD(u[1]),tasa=typeof tasaSync==="function"?tasaSync(mon,fechaRef):0;if(val>0){div={mon,val,fuente:tasa?"trm":undefined,tasa:tasa||undefined};s=s.replace(u[0],"$"+Math.max(1,Math.round(val*(tasa||1))))}}}
     const dig=(s.match(/(?:T\.?\s?Cred(?:ito)?|T\.?\s?Deb(?:ito)?|tarjeta(?: de cr[eé]dito| d[eé]bito)?(?: terminada en)?|producto|cuenta|cta\.?)\s*(?:No\.?\s*)?\*{0,4}\s*(\d{4})\b/i)||s.match(/\*(\d{4})\b/)||[])[1]||"";
     const tc=/T\.?\s?Cred|cr[eé]dito|visa|mastercard|amex/i.test(s);
     const f=(s.match(/(\d{1,2})[\/-](\d{1,2})[\/-](\d{2,4})/)||[]);let fecha=fechaRef;if(f.length){const y=f[3].length===2?"20"+f[3]:f[3];fecha=`${y}-${String(f[2]).padStart(2,"0")}-${String(f[1]).padStart(2,"0")}`}
@@ -28,6 +31,7 @@ function leerNotifBanco(texto,fechaRef){const t=String(texto||"").replace(/\s+/g
     else if(m=s.match(new RegExp(String.raw`(?:Transferiste|Enviaste)\s+`+MONTO+String.raw`(?:.*?\s+a\s+(?:la cuenta\s+)?(.+?)`+fin+")?","i")))o={desc:"TRANSF A "+(m[2]||"").trim(),valor:numCO(m[1])};
     else if(m=s.match(new RegExp(String.raw`Recibiste\s+(?:una transferencia\s+)?(?:por|de)?\s*`+MONTO+String.raw`(?:\s+(?:de|del)\s+(.+?)`+fin+")?","i")))o={desc:"TRANSF DE "+(m[2]||"").trim(),valor:numCO(m[1]),entra:true};
     else if(m=s.match(new RegExp(String.raw`Retir(?:aste|o)\s+(?:por\s+)?`+MONTO+String.raw`(?:\s+en\s+(.+?)`+fin+")?","i")))o={desc:"RETIRO "+(m[2]||"CAJERO"),valor:numCO(m[1])};
+    if(o&&div)o.div=div;
     if(o&&o.valor>0&&!/rechazad|no fue aprobad|declinad|fallid/i.test(s))out.push({...o,desc:o.desc.replace(/\s+/g," ").trim().slice(0,120),fecha,hora,dig,tc,entra:!!o.entra,banco})}
   return out}
 function cuentaPara(n){const C=[...new Set([...(S.mov||[]).map(m=>m.cuenta),...Object.keys((S.saldos&&S.saldos.cuentas)||{})].filter(Boolean))];
@@ -43,6 +47,7 @@ function recurrentePara(m){let best=null,bs=1e9;for(const r of S.rec||[]){if(r.a
 const NB={ult:[]};
 function anotarNotifs(L,via){const hechos=[],dup=[],ah=new Date().toISOString();
   for(const n of L){const m=nuevo({fecha:n.fecha,cuenta:cuentaPara(n),desc:n.desc,valor:n.valor,entra:n.entra,hora:n.hora});if(!m)continue;
+    if(n.div){m.div=normDiv({...n.div,fecha:n.fecha});if(!m.div.tasa){m.revisar="💵 Falta la TRM: revisa el valor en pesos"}}
     const ya=yaExisteMov(m);if(ya){dup.push(ya);if(!/📲/.test(ya.nota||"")){ya.nota=((ya.nota||"")+" 📲 confirmado por "+via).trim();ya.editado=ah}continue}
     Object.assign(m,{origen:"notificacion",conciliacion:"pendiente",revisar:"📲 Notificación del banco",nota:("📲 "+via+(n.banco?" · "+n.banco:"")).trim(),editado:ah});
     const r=recurrentePara(m);if(r){m.recId=r.id;if(!m.concepto)m.concepto=r.nombre;if(!m.categoria&&r.categoria)m.categoria=r.categoria;m.nota+=" · 🔁 "+r.nombre}
