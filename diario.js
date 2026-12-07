@@ -37,7 +37,7 @@ function migrarDiario(st,{ISO,ID,normA}){
     return o});
   st.fichas=(Array.isArray(st.fichas)?st.fichas:[]).filter(f=>f&&typeof f==="object"&&String(f.nombre||"").trim()).map(f=>({id:ID.test(String(f.id))?String(f.id):uid(),
     nombre:s(f.nombre,120).trim(),tipo:f.tipo==="tema"?"tema":f.tipo==="lugar"?"lugar":"persona",alias:(Array.isArray(f.alias)?f.alias:[]).map(a=>s(a,120).trim()).filter(Boolean).slice(0,20),
-    nota:s(f.nota,20000),datos:typeof normDatosP==="function"?normDatosP(f.datos):{},creado:RE_DT.test(String(f.creado))?String(f.creado):new Date().toISOString(),editado:RE_DT.test(String(f.editado))?String(f.editado):""}));
+    nota:s(f.nota,20000),datos:typeof normDatosP==="function"?normDatosP(f.datos):{},foto:typeof normFotoF==="function"?normFotoF(f.foto):undefined,creado:RE_DT.test(String(f.creado))?String(f.creado):new Date().toISOString(),editado:RE_DT.test(String(f.editado))?String(f.editado):""}));
   // «@yo» antes creaba una persona llamada «yo»: si ya hay alguien con relación «yo», esa ficha sobra
   if(st.fichas.some(f=>f.tipo==="persona"&&f.datos&&f.datos.rel==="yo"&&claveF(f.nombre)!=="yo"))st.fichas=st.fichas.filter(f=>!(f.tipo==="persona"&&claveF(f.nombre)==="yo"&&!(f.datos&&f.datos.rel&&f.datos.rel!=="yo")&&!f.nota));
 }

@@ -8,7 +8,7 @@ const ES={id:"",sub:"linea",q:""};
 const ES_TIPOS={colegio:["🏫","Colegio"],inv:["🔬","Investigación"],salud:["🩺","Salud familiar"],viaje:["✈️","Viaje"],otro:["📂","Otro"]};
 const ES_CLASES={aviso:["📣","Aviso o circular"],doc:["📄","Documento"],foto:["🖼️","Fotos"],nota:["📝","Nota"],evento:["📅","Evento o reunión"],tarea:["☑️","Tarea o pendiente"],hito:["◆","Hito"]};
 const huellaEs=x=>JSON.stringify([x.nombre,x.ico,x.tipo,x.personas,x.color,x.archivado,x.editado]);
-const huellaEi=x=>JSON.stringify([x.espacio,x.clase,x.titulo,x.texto,x.fecha,x.hora,x.venc,x.hecho,x.personas,x.etiquetas,x.url,(x.adjuntos||[]).map(a=>a.sha),x.avisado,x.vistoPor,x.priv,x.editado]);
+const huellaEi=x=>JSON.stringify([x.espacio,x.clase,x.titulo,x.texto,x.fecha,x.hora,x.venc,x.hecho,x.personas,x.etiquetas,x.url,(x.adjuntos||[]).map(a=>a.sha||a.url),x.avisado,x.vistoPor,x.priv,x.editado]);
 LISTAS_EXTRA.push({k:"espacios",base:"_baseEs",hf:huellaEs,ord:(a,b)=>String(a.creado).localeCompare(String(b.creado))},{k:"espItems",base:"_baseEi",hf:huellaEi,ord:(a,b)=>String(a.creado).localeCompare(String(b.creado))});
 function normEs(x){return{id:txtHo(x.id||uid(),40),nombre:txtHo(x.nombre,80)||"Espacio",ico:txtHo(x.ico,8)||"📂",tipo:ES_TIPOS[x.tipo]?x.tipo:"otro",personas:listaHo(x.personas,20),color:/^#[0-9a-f]{6}$/i.test(x.color||"")?x.color:"",archivado:!!x.archivado,
   priv:!!x.priv,por:txtHo(x.por,4),quien:txtHo(x.quien,40),creado:txtHo(x.creado||new Date().toISOString(),30),editado:txtHo(x.editado,30)}}
