@@ -492,3 +492,4 @@ span.ce-t{cursor:default}.ce.off .ce-t{padding-right:12px}.ce-n{font-size:11px;c
 .coln{padding:4px 0;border-top:1px solid var(--line,#ddd)}.coln:first-of-type{border-top:0}.cobt{margin:4px 0 0;gap:4px}
 .cocal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin:6px 0}.cod{font-size:.75rem;text-align:center;border:1px solid var(--line,#ddd);border-radius:6px;padding:2px 0;cursor:pointer;min-height:2.2em}
 .cod b{display:block;font-weight:600}.cod.hoy{outline:2px solid var(--acc,#4a7)}.cod.festivo,.cod.finde,.cod.vacaciones{opacity:.55}
+.cocal .coh{font-size:.7rem;text-align:center;font-weight:600;opacity:.7;padding:2px 0}.cocal .coh:nth-child(6),.cocal .coh:nth-child(7){opacity:.45}.cocal .cov{min-height:2.2em}
