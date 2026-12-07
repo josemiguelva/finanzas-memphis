@@ -100,7 +100,7 @@ const isTC=c=>/VISA|MASTER|TC|TARJETA/i.test(c||"");
 //   clave = PBKDF2-SHA256(frase, salt, 600.000 iteraciones) → AES-256-GCM
 //   dentro va todo el estado, incluida la "llave de datos" (dek) con la que se cifran los adjuntos.
 // Adjunto (.fma): "FMA1" + iv(12) + AES-256-GCM(dek, contenido)  (AAD = "fma|"+sha)
-const APP_VERSION="2026.12.07-unicos";
+const APP_VERSION="2026.12.07-casafin";
 const APP_ID="finanzas-memphis",FORMATO=3,ITER=600000,AAD_DATOS=new TextEncoder().encode("finanzas-memphis|datos");
 const CR={kek:null,salt:null,dek:null,deks:new Map()};
 const enc=new TextEncoder(),dec=new TextDecoder();
@@ -213,7 +213,7 @@ function migrar(st){
   st.venc=(Array.isArray(st.venc)?st.venc:[]).filter(v=>v&&typeof v==="object"&&ISO.test(String(v.vence))).map(v=>({id:ID.test(String(v.id))?String(v.id):uid(),
     tipo:VTIPOS.includes(v.tipo)?v.tipo:"Otro",titulo:str(v.titulo).slice(0,200),comercio:str(v.comercio).slice(0,200),valor:Math.abs(+v.valor)||0,inicio:ISO.test(String(v.inicio))?v.inicio:"",
     meses:Math.max(0,Math.min(600,Math.floor(+v.meses||0))),vence:String(v.vence),avisar:Math.max(0,Math.min(3650,Math.floor(+v.avisar||0))),movId:ID.test(String(v.movId))?String(v.movId):"",
-    nota:str(v.nota),estado:v.estado==="cerrado"?"cerrado":"activo",editado:typeof v.editado==="string"&&/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(v.editado)?v.editado:null,
+    nota:str(v.nota),estado:v.estado==="cerrado"?"cerrado":"activo",invId:/^[\w-]{3,40}$/.test(String(v.invId||""))?String(v.invId):undefined,docId:/^[\w-]{3,40}$/.test(String(v.docId||""))?String(v.docId):undefined,editado:typeof v.editado==="string"&&/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(v.editado)?v.editado:null,
     adjuntos:(Array.isArray(v.adjuntos)?v.adjuntos:[]).filter(adjV).map(normA)}));
   const fISO=x=>ISO.test(String(x))?String(x):"";
   st.rec=(Array.isArray(st.rec)?st.rec:[]).filter(r=>r&&typeof r==="object"&&ISO.test(String(r.inicio))).map(r=>({id:ID.test(String(r.id))?String(r.id):uid(),nombre:str(r.nombre).slice(0,200),monto:Math.abs(+r.monto)||0,
@@ -917,7 +917,7 @@ function vVenc(){
    <button class="b p" id="vNew">+ Vencimiento</button><button class="b" id="vArch">📂 Archivo de documentos</button><button class="b" id="vIcsAll">Todos al calendario (.ics)</button></div>
   <div class="vgrid">${L.map(v=>{const [e,c]=estadoV(v);const m=v.movId&&S.mov.find(x=>x.id===v.movId);const nAdj=(v.adjuntos||[]).length;
     return`<div class="card vcard click" data-v="${esc(v.id)}"><div class="t"><span class="chip">${esc(v.tipo)}</span><span class="chip ${c}">${esc(e)}</span></div>
-     <h3>${esc(v.titulo)}</h3><div class="small muted">${esc(v.comercio||"")}${v.valor?" · "+fmt(v.valor):""}</div>
+     <h3>${esc(v.titulo)}</h3>${typeof chipFinCasa==="function"?chipFinCasa(v):""}<div class="small muted">${esc(v.comercio||"")}${v.valor?" · "+fmt(v.valor):""}</div>
      <div class="small">Vence <b>${esc(v.vence)}</b>${v.inicio?` · desde ${esc(v.inicio)}`:""}${v.meses?` (${esc(v.meses)} meses)`:""}</div>
      <div class="small muted">${m?`Compra: ${esc(m.fecha)} · ${esc(m.estab||m.desc)}`:""}${nAdj?` · 📎 ${nAdj}`:""}</div></div>`}).join("")||'<div class="muted">Nada aquí todavía. Usa "+ Vencimiento" o, desde un movimiento, "+ Garantía".</div>'}</div>`;
   $("#vq").oninput=e=>{FV.q=e.target.value;clearTimeout(vVenc._t);vVenc._t=setTimeout(()=>{vVenc();const i=$("#vq");i.focus();i.setSelectionRange(i.value.length,i.value.length)},250)};
