@@ -43,9 +43,9 @@ function lineaBase(s){return s.tipo==="festivo"?`🇨🇴 Festivo (${esc(s.fe)})
 function tarjetaCole(f){const C=colegios();if(!C.length)return"";f=f||hoyISO();
   return`<div class="card rsm" id="coIni"><div class="ih"><b>🏫 ${f===hoyISO()?"Hoy en el colegio":"Colegio · "+esc(fechaCorta(f))}</b><span class="sp"></span><a href="#" class="small" id="coIr">ver todo</a></div>
    ${C.map(e=>{const s=estadoCole(e,f),bt=!["festivo","finde","vacaciones"].includes(s.tipo)||s.R.length;
-     return`<div class="coln"><div class="small"><b>${esc(nomCorto(e))}</b> · ${lineaEstado(e,f)}</div>
+     return`<div class="coln"><div class="small"><b>${esc(nomCorto(e))}</b> · ${s.R.length?lineaBase(s).replace(/ <span class="muted">\(se asume que fue\)<\/span>/,""):lineaEstado(e,f)}</div>${s.R.map(r=>filaCd(r)).join("")}
        <div class="filters cobt">${bt?Object.entries(CO_EST).map(([k,[i,l]])=>`<button class="b s ${s.R.some(r=>r.estado===k)?"p":""}" data-co="${esc(e.id)}|${f}|${k}">${i} ${l}</button>`).join(""):`<button class="b s" data-co="${esc(e.id)}|${f}|especial">⭐ Anotar algo</button>`}</div></div>`}).join("")}</div>`}
-function bindCole(root){(root||document).querySelectorAll("[data-co]").forEach(b=>b.onclick=ev=>{ev.preventDefault();ev.stopPropagation();const [id,f,k]=b.dataset.co.split("|");marcarCole(id,f,k)});
+function bindCole(root){bindCd(root);(root||document).querySelectorAll("[data-co]").forEach(b=>b.onclick=ev=>{ev.preventDefault();ev.stopPropagation();const [id,f,k]=b.dataset.co.split("|");marcarCole(id,f,k)});
   const ir=(root||document).querySelector("#coIr");if(ir)ir.onclick=ev=>{ev.preventDefault();HO.vista="cole";irModulo("hog")}}
 function guardarCd(x){x=normCd(x);tocaHo(x);S.colDia=S.colDia||[];const i=S.colDia.findIndex(y=>y.id===x.id);if(i>=0)S.colDia[i]=x;else S.colDia.push(x);return x}
 function crearSaludCole(e,f,nota,motivo){const n=ninoDe(e),abierto=(S.salud||[]).find(r=>["episodio","accidente"].includes(r.tipo)&&r.personas.some(p=>claveF(p)===claveF(n))&&r.fecha<=f&&(!r.fechaFin||r.fechaFin>=masDias(f,-2))&&diasEntre(r.fecha,f)<=21);
@@ -70,6 +70,24 @@ function marcarCole(id,f,k,x0){const e=espDe(id);if(!e)return;const prev=x0||reg
      if(k==="especial"){x.titulo=$("#coT").value.trim();x.ini=$("#coI").value;x.fin=$("#coF").value;if(!x.titulo&&!n){alert("Escribe qué pasó");return}}
      guardarCd(x);changed();cerrar();render();aviso(`${CO_EST[k][0]} ${nomCorto(e)} · ${CO_EST[k][1]}`)}]]);
   if($("#coM"))$("#coM").onclick=ev=>{const b=ev.target.closest("[data-m]");if(!b)return;$("#coM").querySelectorAll("[data-m]").forEach(y=>{y.classList.toggle("on",y===b);y.classList.toggle("off",y!==b)});$("#coSL").hidden=!["enfermo","cita"].includes(b.dataset.m)}}
+const rangoCd=r=>r.ini&&r.fin?`${r.ini}–${r.fin}`:r.ini?(r.estado==="horario"?"entró "+r.ini:r.ini):r.fin?(r.estado==="horario"?"salió "+r.fin:"hasta "+r.fin):"";
+// resumen corto de un registro (para pasar el mouse y para la celda)
+const palabras=(t,n)=>{const w=String(t||"").trim().split(/\s+/).filter(Boolean);return w.slice(0,n).join(" ")+(w.length>n?"…":"")};
+function resumenCd(r){return`${CO_EST[r.estado][0]} ${r.estado==="especial"?(r.titulo||"Actividad"):CO_EST[r.estado][1]}${r.motivo?" ("+CO_MOT[r.motivo].replace(/^\S+\s/,"")+")":""}${rangoCd(r)?" "+rangoCd(r):""}${r.nota&&r.nota!==r.titulo?" · "+palabras(r.nota,8):""}`}
+function filaCd(r,conFecha){const largo=(r.nota||"").length>160;
+  return`<div class="cdrow" data-cdr="${esc(r.id)}"><div class="ih"><span class="small">${conFecha?`<b>${esc(fechaCorta(r.fecha))}</b> · `:""}${CO_EST[r.estado][0]} <b>${esc(r.estado==="especial"?(r.titulo||"Actividad especial"):CO_EST[r.estado][1])}</b>${r.motivo?" · "+esc(CO_MOT[r.motivo]):""}${rangoCd(r)?` · <b>${esc(rangoCd(r))}</b>`:""}${r.saludId?" · 🩺":""}</span><span class="sp"></span>
+    <button class="b s" data-cde="${esc(r.id)}" title="Editar">✏️</button><button class="b s" data-cdx="${esc(r.id)}" title="Borrar (se puede deshacer)">🗑</button></div>
+   ${r.nota&&r.nota!==r.titulo?`<div class="small">${largo?`<details><summary>${esc(r.nota.slice(0,160))}…</summary>${esc(r.nota.slice(160))}</details>`:esc(r.nota)}</div>`:""}</div>`}
+function bindCd(root){(root||document).querySelectorAll("[data-cde]").forEach(b=>b.onclick=ev=>{ev.stopPropagation();const r=(S.colDia||[]).find(x=>x.id===b.dataset.cde);if(r)marcarCole(r.espacio,r.fecha,r.estado,r)});
+  (root||document).querySelectorAll("[data-cdx]").forEach(b=>b.onclick=ev=>{ev.stopPropagation();borrarCd(b.dataset.cdx)})}
+function borrarCd(id){const r=(S.colDia||[]).find(x=>x.id===id);if(!r)return;const copia=structuredClone(r),e=espDe(r.espacio);
+  S.colDia=S.colDia.filter(x=>x.id!==id);(S.eliminados=S.eliminados||[]).push({id,fecha:new Date().toISOString()});changed();if(document.querySelector("dialog[open]"))cerrar();render();
+  deshacer(`🗑 Borrado: ${e?nomCorto(e)+" · ":""}${resumenCd(copia).slice(0,60)}`,()=>{S.eliminados=(S.eliminados||[]).filter(x=>x.id!==id);const y=normCd({...copia,id:uid(),editado:new Date().toISOString()});(S.colDia=S.colDia||[]).push(y);changed();render()})}
+// panel de un día: lo que pasó + botones, sin clics extra
+function diaCole(id,f){const e=espDe(id);if(!e)return;const s=estadoCole(e,f);
+  dlg(`🏫 ${esc(nomCorto(e))} · ${esc(fechaCorta(f))} ${f.slice(0,4)}`,`<div class="small">${lineaBase(s)}</div>${s.R.map(r=>filaCd(r)).join("")||'<p class="small muted">Sin novedades ese día.</p>'}
+    <div class="filters" style="margin-top:8px">${Object.entries(CO_EST).map(([k,[i,l]])=>`<button class="b s" data-co="${esc(id)}|${f}|${k}">${i} ${l}</button>`).join("")}</div>`,[["Cerrar","p",cerrar]]);
+  bindCd($("#dlgB"));$("#dlgB").querySelectorAll("[data-co]").forEach(b=>b.onclick=ev=>{ev.preventDefault();const [i,ff,k]=b.dataset.co.split("|");cerrar();setTimeout(()=>marcarCole(i,ff,k),60)})}
 // calendario escolar del niño
 function calendarioCole(id){const e=espDe(id);if(!e)return;const P=()=>(S.colPer||[]).filter(p=>p.espacio===id).sort((a,b)=>b.desde.localeCompare(a.desde));
   const pinta=()=>{$("#coPL").innerHTML=P().map(p=>`<div class="ih" style="border-bottom:1px solid var(--line);padding:4px 0"><span>${CO_PER[p.tipo][0]} <b>${CO_PER[p.tipo][1]}</b> · ${esc(fechaCorta(p.desde))}${p.hasta?" → "+esc(fechaCorta(p.hasta))+" "+p.hasta.slice(0,4):" en adelante"}${p.ini?` · ${esc(p.ini)}–${esc(p.fin||"?")}`:""}${["clases","horario"].includes(p.tipo)?" · "+p.dias.map(d=>"DLMXJVS"[d]).join(""):""}${p.nota?` <span class="muted small">· ${esc(p.nota)}</span>`:""}</span><span class="sp"></span><a href="#" data-cpx="${esc(p.id)}">quitar</a></div>`).join("")||'<p class="muted small">Aún no hay periodos. Agrega cuándo hay clases, vacaciones o vacaciones recreativas.</p>';
@@ -94,19 +112,18 @@ function vColegio(){const C=colegios(),hoy=hoyISO(),mes=COV.mes||hoy.slice(0,7);
   return tarjetaCole(hoy)+`<div class="filters" style="margin-top:8px"><button class="b s" id="coMA">◀</button><b>${esc(HO_MES[+mes.slice(5)-1]+" "+mes.slice(0,4))}</b><button class="b s" id="coMS">▶</button></div>`+C.map(e=>{
     const D=dias.filter(f=>f<=hoy).map(f=>({f,s:estadoCole(e,f)})),cl=D.filter(x=>x.s.tipo==="clases"||x.s.tipo==="recreativas"&&x.s.R.length),fal=D.filter(x=>x.s.R.some(r=>r.estado==="nofue")),
       ot=D.filter(x=>x.s.R.some(r=>r.estado==="horario")),es=D.filter(x=>x.s.R.some(r=>r.estado==="especial")),rec=D.filter(x=>x.s.tipo==="recreativas"&&x.s.R.some(r=>r.estado!=="nofue"));
-    const fila=x=>x.s.R.map(r=>`<div class="small click" data-cor="${esc(r.id)}">${esc(fechaCorta(x.f))} · ${CO_EST[r.estado][0]} ${esc(CO_EST[r.estado][1])}${r.motivo?" · "+esc(CO_MOT[r.motivo]):""}${r.ini||r.fin?` · ${esc(r.ini||"?")}–${esc(r.fin||"?")}`:""}${r.titulo?" · "+esc(r.titulo):""}${r.nota?` <span class="muted">· ${esc(r.nota.slice(0,90))}</span>`:""}${r.saludId?" · 🩺":""}</div>`).join("");
+    const fila0=x=>x.s.R.map(r=>`<div class="small click" data-cor="${esc(r.id)}">${esc(fechaCorta(x.f))} · ${CO_EST[r.estado][0]} ${esc(CO_EST[r.estado][1])}${r.motivo?" · "+esc(CO_MOT[r.motivo]):""}${r.ini||r.fin?` · ${esc(r.ini||"?")}–${esc(r.fin||"?")}`:""}${r.titulo?" · "+esc(r.titulo):""}${r.nota?` <span class="muted">· ${esc(r.nota.slice(0,90))}</span>`:""}${r.saludId?" · 🩺":""}</div>`).join("");
     return`<div class="card"><div class="ih"><b>${esc(e.ico)} ${esc(ninoDe(e))}</b><span class="sp"></span><button class="b s" data-cocal="${esc(e.id)}">⚙️ Calendario escolar</button></div>
       <div class="small">${cl.length} día${cl.length===1?"":"s"} de clase hasta hoy · ❌ ${fal.length} falla${fal.length===1?"":"s"} · 🕐 ${ot.length} con otro horario · ⭐ ${es.length} actividad${es.length===1?"":"es"}${rec.length?` · 🎨 fue ${rec.length} día${rec.length===1?"":"s"} a recreativas`:""}</div>
-      <div class="cocal">${["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"].map(d=>`<span class="coh">${d}</span>`).join("")}${'<span class="cov"></span>'.repeat((dDe(ini).getDay()+6)%7)}${dias.map(f=>{const s=estadoCole(e,f),r=s.R[0],ic=r?CO_EST[r.estado][0]:s.tipo==="festivo"?"🇨🇴":s.tipo==="vacaciones"?"🏖️":s.tipo==="recreativas"?"🎨":s.tipo==="clases"?(f<=hoy?"·":""):"";return`<span class="cod ${f===hoy?"hoy":""} ${s.tipo}" title="${esc(fechaCorta(f)+" · "+({clases:"clases",festivo:"festivo",vacaciones:"vacaciones",recreativas:"vacaciones recreativas",finde:"fin de semana",sin:"sin calendario"}[s.tipo]||s.tipo))}" data-cod="${esc(e.id)}|${f}"><b>${+f.slice(8)}</b>${ic}</span>`}).join("")}</div>
-      ${D.filter(x=>x.s.R.length).reverse().map(fila).join("")||'<p class="small muted">Sin novedades este mes.</p>'}</div>`}).join("")}
+      <div class="cocal">${["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"].map(d=>`<span class="coh">${d}</span>`).join("")}${'<span class="cov"></span>'.repeat((dDe(ini).getDay()+6)%7)}${dias.map(f=>{const s=estadoCole(e,f),r=s.R[0],ic=r?CO_EST[r.estado][0]:s.tipo==="festivo"?"🇨🇴":s.tipo==="vacaciones"?"🏖️":s.tipo==="recreativas"?"🎨":s.tipo==="clases"?(f<=hoy?"·":""):"";const tip=[fechaCorta(f)+" · "+({clases:"clases"+(s.ini?` ${s.ini}–${s.fin||"?"}`:""),festivo:"festivo: "+s.fe,vacaciones:"vacaciones",recreativas:"vacaciones recreativas",finde:"fin de semana",sin:"sin calendario"}[s.tipo]||s.tipo),...s.R.map(resumenCd)].join("\n");
+        return`<span class="cod ${f===hoy?"hoy":""} ${s.tipo} ${s.R.length?"con":""}" title="${esc(tip)}" data-cod="${esc(e.id)}|${f}"><b>${+f.slice(8)}</b>${s.R.map(r=>CO_EST[r.estado][0]).join("")||ic}${s.R.length?`<small class="cotx">${esc(palabras(s.R.map(r=>r.estado==="especial"?r.titulo||"Actividad":rangoCd(r)?rangoCd(r):r.motivo?CO_MOT[r.motivo].replace(/^\S+\s/,""):CO_EST[r.estado][1]).join(" · "),4))}</small>`:""}</span>`}).join("")}</div>
+      <h3 class="small" style="margin:8px 0 2px">🗒️ Agenda de novedades</h3>${dias.filter(f=>estadoCole(e,f).R.length).reverse().flatMap(f=>estadoCole(e,f).R.map(r=>filaCd(r,true))).join("")||'<p class="small muted">Sin novedades este mes.</p>'}</div>`}).join("")}
 function bindColegio(){const v=$("#view");bindCole(v);if($("#coEsp"))$("#coEsp").onclick=ev=>{ev.preventDefault();HO.vista="esp";render()};
   const mv=d=>{const m=COV.mes||hoyISO().slice(0,7),dt=new Date(+m.slice(0,4),+m.slice(5)-1+d,1);COV.mes=`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,"0")}`;render()};
   if($("#coMA"))$("#coMA").onclick=()=>mv(-1);if($("#coMS"))$("#coMS").onclick=()=>mv(1);
   v.querySelectorAll("[data-cocal]").forEach(b=>b.onclick=()=>calendarioCole(b.dataset.cocal));
   v.querySelectorAll("[data-cor]").forEach(el=>el.onclick=()=>{const r=(S.colDia||[]).find(x=>x.id===el.dataset.cor);if(r)marcarCole(r.espacio,r.fecha,r.estado,r)});
-  v.querySelectorAll("[data-cod]").forEach(el=>el.onclick=()=>{const [id,f]=el.dataset.cod.split("|");const e=espDe(id);if(!e)return;
-    const d=document.createElement("div");d.innerHTML=tarjetaCole(f);dlg(`🏫 ${esc(fechaCorta(f))}`,d.innerHTML,[["Cerrar","p",cerrar]]);bindCole($("#dlgB"));
-    $("#dlgB").querySelectorAll("[data-co]").forEach(b=>{const o=b.onclick;b.onclick=ev=>{cerrar();setTimeout(()=>o(ev),50)}})})}
+  v.querySelectorAll("[data-cod]").forEach(el=>el.onclick=()=>{const [id,f]=el.dataset.cod.split("|");diaCole(id,f)});bindCd(v)}
 
 // ------------------------------------------------------------------ 🚗 salidas y paseos
 function vSalidas(){const L=(typeof visiblesHo==="function"?visiblesHo():S.hogar||[]).filter(x=>x.tipo==="t_paseo"||/^a_(finde|vacas)/.test(x.act||"")).sort((a,b)=>(b.fecha||"").localeCompare(a.fecha||"")||(b.hora||FRANJA_H[b.franja]||"").localeCompare(a.hora||FRANJA_H[a.franja]||""));
@@ -126,7 +143,7 @@ function leerCole(t){const m=String(t||"").match(/^\s*(?:🏫|cole(?:gio)?|jard[
     const fx=s=>s?s.replace(/[.h]/,":").padStart(5,"0"):"";ini=fx(mi&&mi[1]);fin=fx(mf&&mf[1]);if(!ini&&!fin){if(hs.length>1){ini=hs[0];fin=hs[1]}else fin=hs[0]}}
   else if(/\b(actividad|izada|salida pedagogica|presentacion|evento|disfraz|reunion|entrega de|bazar|feria|dia de)\b/.test(n)){estado="especial";titulo=body.replace(/^\S+\s*/,"").replace(/\b([01]?\d|2[0-3])[:.h][0-5]\d\b/g,"").replace(/\bactividad\b/i,"").replace(/\s+/g," ").trim().slice(0,120);ini=hs[0]||"";fin=hs[1]||""}
   const nota=body.replace(e?new RegExp("^\\s*"+normK(nomCorto(e)).replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b\\s*","i"):/^$/,"").trim();
-  return{e,fecha,estado,motivo,ini,fin,titulo,nota:estado==="especial"?"":nota}}
+  return{e,fecha,estado,motivo,ini,fin,titulo,nota:estado==="especial"||/^(s[ií] )?(fue|asisti[oó])[.!]?$/i.test(nota)?"":nota}}
 function capturarCole(t){const c=leerCole(t);if(!c)return null;if(!c.e)return{error:"¿De quién? Crea el espacio «Colegio de…» o escribe el nombre del niño."};
   const x=guardarCd({...((c.estado!=="especial"&&regDia(c.e.id,c.fecha).find(r=>r.estado!=="especial"))||{}),espacio:c.e.id,fecha:c.fecha,estado:c.estado,motivo:c.motivo,ini:c.ini,fin:c.fin,titulo:c.titulo,nota:c.nota});
   if(x.estado==="nofue"&&["enfermo","cita"].includes(x.motivo)&&!x.saludId){x.saludId=crearSaludCole(c.e,c.fecha,c.nota,x.motivo)}changed();
@@ -176,5 +193,11 @@ window.addEventListener("load",()=>{
       if(/^\s*(🚗|paseo|salida|salimos|fuimos)\s*[:：-]/i.test(t)){const r=capturarPaseoHogar(t);if(r){aviso(r.msg);return{id:r.x.id,hogar:true}}}}
     return ab.apply(this,arguments)}}
 });
-function bindHogar0(v){v.querySelectorAll("[data-ho]").forEach(el=>el.onclick=ev=>{if(ev.target.closest("input,button,a,img"))return;editarHo(el.dataset.ho)});
+function bindHogar0(v){bindHox(v);v.querySelectorAll("[data-ho]").forEach(el=>el.onclick=ev=>{if(ev.target.closest("input,button,a,img"))return;editarHo(el.dataset.ho)});
   v.querySelectorAll("[data-hok]").forEach(c=>c.onchange=()=>{const x=S.hogar.find(y=>y.id===c.dataset.hok);if(!x)return;marcarHechoHo(x,c.checked);changed();render()});if(typeof llenarMedia==="function")llenarMedia(v)}
+
+// 🗑 borrar una actividad de Hogar con deshacer inmediato
+function bindHox(v){(v||document).querySelectorAll("[data-hox]").forEach(b=>b.onclick=ev=>{ev.stopPropagation();const x=(S.hogar||[]).find(y=>y.id===b.dataset.hox);if(!x)return;const copia=structuredClone(x);
+  S.hogar=S.hogar.filter(y=>y.id!==x.id);(S.eliminados=S.eliminados||[]).push({id:x.id,fecha:new Date().toISOString()});changed();render();
+  deshacer(`🗑 Borrado: ${String(copia.titulo||"actividad").slice(0,50)}`,()=>{S.eliminados=(S.eliminados||[]).filter(y=>y.id!==copia.id);const y=normHo({...copia,id:uid(),editado:new Date().toISOString()});S.hogar.push(y);changed();render()})})}
+window.addEventListener("load",()=>{const bh=bindHogar;bindHogar=function(){const r=bh.apply(this,arguments);bindHox($("#view"));return r}});
