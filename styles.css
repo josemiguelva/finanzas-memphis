@@ -497,3 +497,5 @@ span.ce-t{cursor:default}.ce.off .ce-t{padding-right:12px}.ce-n{font-size:11px;c
 @media (min-width:760px){.cod .cotx{display:block}.cod{min-height:3.4em}}
 .cod.con{border-color:var(--acc,#4a7);font-weight:500}.cdrow{border-top:1px solid var(--line,#ddd);padding:3px 0}.cdrow .b.s{padding:2px 6px}
 .hoit .hox{padding:0 6px;opacity:.6}.hoit .hox:hover{opacity:1}
+.qdel{border:0;background:transparent;cursor:pointer;font-size:.85rem;opacity:.35;padding:0 4px;margin-left:auto;line-height:1}.qdel:hover,.qdel:focus{opacity:1}
+.it>.qdel{float:right}tr .qdel{margin-left:6px}
