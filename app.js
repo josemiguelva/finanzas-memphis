@@ -100,7 +100,7 @@ const isTC=c=>/VISA|MASTER|TC|TARJETA/i.test(c||"");
 //   clave = PBKDF2-SHA256(frase, salt, 600.000 iteraciones) → AES-256-GCM
 //   dentro va todo el estado, incluida la "llave de datos" (dek) con la que se cifran los adjuntos.
 // Adjunto (.fma): "FMA1" + iv(12) + AES-256-GCM(dek, contenido)  (AAD = "fma|"+sha)
-const APP_VERSION="2026.12.06-recurrentes";
+const APP_VERSION="2026.12.06-familia";
 const APP_ID="finanzas-memphis",FORMATO=3,ITER=600000,AAD_DATOS=new TextEncoder().encode("finanzas-memphis|datos");
 const CR={kek:null,salt:null,dek:null,deks:new Map()};
 const enc=new TextEncoder(),dec=new TextDecoder();
@@ -780,7 +780,7 @@ function editar(id){
      if(fh.fecha)$("#eF").value=fh.fecha;if(fh.hora)m.hora=fh.hora;else delete m.hora;
      const i0=S.mov.findIndex(x=>x.id===m.id),antes=i0>=0?JSON.parse(JSON.stringify(S.mov[i0])):null;
      Object.assign(m,{fecha:$("#eF").value,valor:v,cuenta:$("#eC").value.trim(),tipo:$("#eT").value,estab:normalizarComercio($("#eE").value),categoria:$("#eK").value.trim(),concepto:$("#eCo").value.trim(),desc:$("#eD").value.trim(),nota:$("#eN").value.trim(),revisar:$("#eR").value.trim(),adjuntos:ADJ});
-     for(const a of m.adjuntos){a.nombre=nombreAdj(m,a);if(a.tipo!=="enlace")a.ruta=a.ruta||rutaAdj(m,a)}m.editado=new Date().toISOString();
+     for(const a of m.adjuntos){a.nombre=nombreAdj(m,a);if(a.tipo!=="enlace")a.ruta=a.ruta||rutaAdj(m,a)}if(typeof unicosAdj==="function")unicosAdj(m.adjuntos);m.editado=new Date().toISOString();
      if(isTC(m.cuenta)){const n=Math.max(1,+$("#eQn").value||1),ti=$("#eQi").value.trim();const prev=m.tc||{};
        if(n>1||prev.cuotas>1){m.tc=normTC(Object.assign({},prev,{cuotas:n,modalidad:$("#eQm").value,tasaMV:ti===""?prev.tasaMV:parseNum(ti),cuotaActual:+$("#eQa").value||prev.cuotaActual,manual:true,valorCuota:prev.corte?prev.valorCuota:null,saldo:prev.corte?prev.saldo:null}))}else delete m.tc}else delete m.tc;
      const pg=$("#eP").value;if(pg)m.pagador=pg;else delete m.pagador;m.tipo=tipoParaCuenta(m.cuenta,m.tipo,m.pagador);
@@ -883,17 +883,17 @@ function dataURLtoBlob(d){const [h,b]=d.split(",");const mime=h.match(/:(.*?);/)
 $("#attIn").onchange=e=>adjuntarArchivos(e.target.files);
 $("#camIn").onchange=e=>adjuntarArchivos(e.target.files);
 async function adjuntarArchivos(files){const md=ADJCTX?ADJCTX():movDlg(),td=$("#adjT").value;
-  for(let f of files){f=await comprimirImagen(f);
+  for(let f of files){const tom=typeof fechaCaptura==="function"?await fechaCaptura(f):"",mm=!f.type&&typeof mimeDeNombre==="function"?mimeDeNombre(f.name):"";if(mm)f=new File([f],f.name,{type:mm,lastModified:f.lastModified});f=await comprimirImagen(f);
     if(f.size>25*1024*1024){alert(`${f.name} pesa más de 25 MB: mejor guárdalo en Drive/Dropbox y pega el enlace.`);continue}
     const bytes=new Uint8Array(await f.arrayBuffer());const sha=await sha256(bytes);
     if(ADJ.some(a=>a.sha===sha)){alert(`${f.name}: ya está adjunto en este movimiento.`);continue}
     const otroR=todosRegistros().find(([x])=>(x.adjuntos||[]).some(a=>a.sha===sha));const otro=otroR&&otroR[0];
     if(otro&&!confirm(`${f.name} es el mismo archivo que ya está en ${otroR[1]}. ¿Enlazarlo también aquí? No se guarda una segunda copia.`))continue;
     const prev=otro&&otro.adjuntos.find(a=>a.sha===sha);
-    const a={tipo:"archivo",sha,codigo:sha.slice(0,8),mime:/^[\w.+-]+\/[\w.+-]+$/.test(f.type)&&f.type!=="image/svg+xml"&&!/html|xml|javascript/i.test(f.type)?f.type:"application/octet-stream",tam:f.size,original:f.name,tipoDoc:td,fechaDoc:md.fecha,savedAt:new Date().toISOString()};
+    const a={tipo:"archivo",sha,codigo:sha.slice(0,8),mime:/^[\w.+-]+\/[\w.+-]+$/.test(f.type)&&f.type!=="image/svg+xml"&&!/html|xml|javascript/i.test(f.type)?f.type:"application/octet-stream",tam:f.size,original:f.name,tipoDoc:td,fechaDoc:md.fecha,savedAt:new Date().toISOString()};if(tom)a.tom=tom;
     a.nombre=nombreAdj(md,a);
     if(prev){a.ruta=prev.ruta;a.enCarpeta=prev.enCarpeta}else{a.ruta=rutaAdj(md,a);status("Cifrando adjunto…");await guardarAdj(a,bytes)}
-    ADJ.push(a)}
+    ADJ.push(a);if(typeof unicosAdj==="function")unicosAdj(ADJ)}
   status("");pintaAdj()}
 function parseNum(s){s=String(s).trim().replace(/[$\s]/g,"");if(/,\d{1,2}$/.test(s))s=s.replace(/\./g,"").replace(",",".");else s=s.replace(/,/g,"");return Math.abs(parseFloat(s))}
 

@@ -92,7 +92,7 @@ function editarEi(id,pre){const ah=new Date().toISOString(),x0=id?(S.espItems||[
         personas:$("#eiP").value.split(",").map(s=>s.trim()).filter(Boolean),etiquetas:$("#eiE").value.split(",").map(s=>s.trim()).filter(Boolean),hecho:$("#eiOk").checked,avisado:av,priv:$("#eiPriv")?$("#eiPriv").checked:false});
       tocaHo(n);if(x0)Object.assign(x0,n);else(S.espItems=S.espItems||[]).push(n);changed();cerrar();render();aviso("📂 Guardado")}]]);
   pinta();document.querySelectorAll("#eiCl input").forEach(r=>r.onchange=()=>document.querySelectorAll("#eiCl label").forEach(l=>l.className="fchip "+(l.querySelector("input").checked?"on":"off")));
-  $("#eiAdj").onchange=async ev=>{for(const f of ev.target.files){try{EIE.adj.push(await adjDeArchivo(f,$("#eiF").value||hoyISO()))}catch(er){aviso(String(er.message||er))}}ev.target.value="";pinta()}}
+  $("#eiAdj").onchange=async ev=>{for(const f of ev.target.files){try{EIE.adj.push(await adjDeArchivo(f,$("#eiF").value||hoyISO(),($("#eiT")||{}).value||""))}catch(er){aviso(String(er.message||er))}}ev.target.value="";pinta()}}
 function bindEspacios(){const v=$("#view");document.querySelectorAll("#tabsH button").forEach(b=>b.classList.toggle("on",b.dataset.th==="esp"));
   const on=(s,f)=>{const el=$(s);if(el)el.onclick=f};
   on("#esNuevo",()=>editarEspacio(null));on("#esVolver",()=>{ES.id="";ES.q="";render()});on("#esEdit",()=>editarEspacio(ES.id));on("#esAdd",()=>editarEi(null,{clase:ES.sub==="fotos"?"foto":ES.sub==="docs"?"doc":ES.sub==="pend"?"aviso":"nota"}));

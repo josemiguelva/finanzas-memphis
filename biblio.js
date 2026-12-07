@@ -108,7 +108,7 @@ function historialB(x){const V=(x.versiones||[]).map((v,i)=>({v,i})).reverse();d
   document.querySelectorAll("[data-rv]").forEach(b=>b.onclick=()=>{const v=x.versiones[+b.dataset.rv];guardarVersion(x,v.titulo,v.texto);changed();verB(x.id)})}
 function editarB(id,pre){const x0=id?(S.biblio||[]).find(y=>y.id===id):null;pre=pre||{};
   const x=x0?structuredClone(x0):{id:uid(),tipo:pre.tipo||"nota",titulo:pre.titulo||"",texto:pre.texto||"",url:pre.url||"",doi:normDOI(pre.texto||pre.url||""),autores:[],anio:"",revista:"",vol:"",num:"",pags:"",editorial:"",etiquetas:TB.etq?[TB.etq]:[],coleccion:TB.col||"",estado:"",vence:"",fijado:false,adjuntos:pre.adjuntos||[],creado:new Date().toISOString(),editado:"",versiones:[]};
-  ADJ=(x.adjuntos||[]).slice();ENL=[];ADJCTX=()=>({fecha:hoyISO(),estab:"biblioteca",concepto:"",desc:"",valor:0});ADJPINTA=pintaAdjD;ADJOPC={max:2200,q:0.85,umbral:600*1024};
+  ADJ=(x.adjuntos||[]).slice();ENL=[];ADJCTX=()=>({fecha:hoyISO(),titulo:x.titulo||"",estab:"biblioteca",concepto:"",desc:"",valor:0});ADJPINTA=pintaAdjD;ADJOPC={max:2200,q:0.85,umbral:600*1024};
   const temas=(S.fichas||[]).filter(f=>f.tipo==="tema").map(f=>f.nombre),cols=[...new Set((S.biblio||[]).map(y=>y.coleccion).filter(Boolean))];
   dlg(x0?"Editar":"Nuevo en la biblioteca",`<div class="seg wrap">${Object.entries(BTIPOS).map(([k,[i,l]])=>`<button data-btp="${k}" class="${x.tipo===k?"on":""}">${i} ${l.split(" /")[0]}</button>`).join("")}</div>
     <input id="bT" placeholder="Título" value="${esc(x.titulo)}" style="width:100%;margin-top:8px;font-weight:600">
