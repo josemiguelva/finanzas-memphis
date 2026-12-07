@@ -62,7 +62,7 @@ function marcarCole(id,f,k,x0){const e=espDe(id);if(!e)return;const prev=x0||reg
      <details ${x0?"":""}><summary class="small">Varios días con este horario</summary><div class="grid2"><label>Desde <input type="date" id="coD" value="${f}"></label><label>Hasta <input type="date" id="coH" value=""></label></div><p class="small muted">Se guarda como «horario especial» de lunes a viernes (sin festivos) y no hay que marcarlo cada día.</p></details>`:""}
    ${k==="especial"?`<label>Qué <input id="coT" value="${esc(x.titulo)}" placeholder="Izada de bandera, salida pedagógica, presentación…" style="width:100%"></label><div class="grid2"><label>Desde <input type="time" id="coI" value="${esc(x.ini)}"></label><label>Hasta <input type="time" id="coF" value="${esc(x.fin)}"></label></div>`:""}
    <label>Novedad</label><textarea id="coN" rows="3" style="width:100%" placeholder="${k==="nofue"?"Fiebre desde anoche…":"Algo que contar"}">${esc(x.nota)}</textarea>`,
-   [...(x0||prev?[["🗑 Quitar","",()=>{S.colDia=S.colDia.filter(y=>y.id!==x.id);(S.eliminados=S.eliminados||[]).push({id:x.id,fecha:new Date().toISOString()});changed();cerrar();render()}]]:[]),["Cancelar","",cerrar],["Guardar","p",()=>{
+   [...(x0||prev?[["🗑 Borrar","",()=>{cerrar();borrarCd(x.id)}]]:[]),["Cancelar","",cerrar],["Guardar","p",()=>{
      const n=$("#coN").value.trim(),ah=new Date().toISOString();x.nota=n;
      if(k==="nofue"){const on=$("#coM .on");x.motivo=on?on.dataset.m:"otro";if($("#coS")&&$("#coS").checked&&!x.saludId&&["enfermo","cita"].includes(x.motivo))x.saludId=crearSaludCole(e,f,n,x.motivo)}
      if(k==="horario"){x.ini=$("#coI").value;x.fin=$("#coF").value;const h=$("#coH")&&$("#coH").value,d=$("#coD")&&$("#coD").value||f;
@@ -74,18 +74,18 @@ const rangoCd=r=>r.ini&&r.fin?`${r.ini}–${r.fin}`:r.ini?(r.estado==="horario"?
 // resumen corto de un registro (para pasar el mouse y para la celda)
 const palabras=(t,n)=>{const w=String(t||"").trim().split(/\s+/).filter(Boolean);return w.slice(0,n).join(" ")+(w.length>n?"…":"")};
 function resumenCd(r){return`${CO_EST[r.estado][0]} ${r.estado==="especial"?(r.titulo||"Actividad"):CO_EST[r.estado][1]}${r.motivo?" ("+CO_MOT[r.motivo].replace(/^\S+\s/,"")+")":""}${rangoCd(r)?" "+rangoCd(r):""}${r.nota&&r.nota!==r.titulo?" · "+palabras(r.nota,8):""}`}
-function filaCd(r,conFecha){const largo=(r.nota||"").length>160;
+function filaCd(r,conFecha,conBorrar){const largo=(r.nota||"").length>160;
   return`<div class="cdrow" data-cdr="${esc(r.id)}"><div class="ih"><span class="small">${conFecha?`<b>${esc(fechaCorta(r.fecha))}</b> · `:""}${CO_EST[r.estado][0]} <b>${esc(r.estado==="especial"?(r.titulo||"Actividad especial"):CO_EST[r.estado][1])}</b>${r.motivo?" · "+esc(CO_MOT[r.motivo]):""}${rangoCd(r)?` · <b>${esc(rangoCd(r))}</b>`:""}${r.saludId?" · 🩺":""}</span><span class="sp"></span>
-    <button class="b s" data-cde="${esc(r.id)}" title="Editar">✏️</button><button class="b s" data-cdx="${esc(r.id)}" title="Borrar (se puede deshacer)">🗑</button></div>
+    <button class="b s" data-cde="${esc(r.id)}" title="Editar">✏️</button>${conBorrar?`<button class="b s" data-cdx="${esc(r.id)}" title="Borrar (se puede deshacer)">🗑 Borrar</button>`:""}</div>
    ${r.nota&&r.nota!==r.titulo?`<div class="small">${largo?`<details><summary>${esc(r.nota.slice(0,160))}…</summary>${esc(r.nota.slice(160))}</details>`:esc(r.nota)}</div>`:""}</div>`}
-function bindCd(root){(root||document).querySelectorAll("[data-cde]").forEach(b=>b.onclick=ev=>{ev.stopPropagation();const r=(S.colDia||[]).find(x=>x.id===b.dataset.cde);if(r)marcarCole(r.espacio,r.fecha,r.estado,r)});
+function bindCd(root){if(!(root&&root.id==="dlgB"))(root||document).querySelectorAll("[data-cdr]").forEach(el=>el.onclick=ev=>{if(ev.target.closest("button,a,summary"))return;const r=(S.colDia||[]).find(x=>x.id===el.dataset.cdr);if(r)diaCole(r.espacio,r.fecha)});(root||document).querySelectorAll("[data-cde]").forEach(b=>b.onclick=ev=>{ev.stopPropagation();const r=(S.colDia||[]).find(x=>x.id===b.dataset.cde);if(r)marcarCole(r.espacio,r.fecha,r.estado,r)});
   (root||document).querySelectorAll("[data-cdx]").forEach(b=>b.onclick=ev=>{ev.stopPropagation();borrarCd(b.dataset.cdx)})}
 function borrarCd(id){const r=(S.colDia||[]).find(x=>x.id===id);if(!r)return;const copia=structuredClone(r),e=espDe(r.espacio);
   S.colDia=S.colDia.filter(x=>x.id!==id);(S.eliminados=S.eliminados||[]).push({id,fecha:new Date().toISOString()});changed();if(document.querySelector("dialog[open]"))cerrar();render();
   deshacer(`🗑 Borrado: ${e?nomCorto(e)+" · ":""}${resumenCd(copia).slice(0,60)}`,()=>{S.eliminados=(S.eliminados||[]).filter(x=>x.id!==id);const y=normCd({...copia,id:uid(),editado:new Date().toISOString()});(S.colDia=S.colDia||[]).push(y);changed();render()})}
 // panel de un día: lo que pasó + botones, sin clics extra
 function diaCole(id,f){const e=espDe(id);if(!e)return;const s=estadoCole(e,f);
-  dlg(`🏫 ${esc(nomCorto(e))} · ${esc(fechaCorta(f))} ${f.slice(0,4)}`,`<div class="small">${lineaBase(s)}</div>${s.R.map(r=>filaCd(r)).join("")||'<p class="small muted">Sin novedades ese día.</p>'}
+  dlg(`🏫 ${esc(nomCorto(e))} · ${esc(fechaCorta(f))} ${f.slice(0,4)}`,`<div class="small">${lineaBase(s)}</div>${s.R.map(r=>filaCd(r,false,true)).join("")||'<p class="small muted">Sin novedades ese día.</p>'}
     <div class="filters" style="margin-top:8px">${Object.entries(CO_EST).map(([k,[i,l]])=>`<button class="b s" data-co="${esc(id)}|${f}|${k}">${i} ${l}</button>`).join("")}</div>`,[["Cerrar","p",cerrar]]);
   bindCd($("#dlgB"));$("#dlgB").querySelectorAll("[data-co]").forEach(b=>b.onclick=ev=>{ev.preventDefault();const [i,ff,k]=b.dataset.co.split("|");cerrar();setTimeout(()=>marcarCole(i,ff,k),60)})}
 // calendario escolar del niño

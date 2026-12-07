@@ -128,7 +128,7 @@ function editarHo(id,pre){const ah=new Date().toISOString(),x0=id?(S.hogar||[]).
 // ---------------------------------------------------------------- vistas
 function filaHo(x){const t=catHo(x.tipo)||{},sub=x.subs.length?` · ☑️ ${x.subs.filter(s=>s.ok).length}/${x.subs.length}`:"",hoy=hoyISO(),venc=!x.hecho&&x.fecha&&x.fecha<hoy;
   return`<div class="it hoit ${x.hecho?"hecha":""} ${venc?"venc":""}" data-ho="${esc(x.id)}"><div class="ih"><input type="checkbox" data-hok="${esc(x.id)}" ${x.hecho?"checked":""} title="Hecho">
-    ${x.hora?`<span class="hr2">${esc(x.hora)}</span>`:x.franja&&typeof FRANJA_TXT!=="undefined"?`<span class="hr2">${esc(FRANJA_TXT[x.franja])}</span>`:""}<b class="click">${icoHo(x)} ${esc(x.titulo||"(sin título)")}</b>${x.priv?" 🔒":""}<span class="sp"></span><button class="b s hox" data-hox="${esc(x.id)}" title="Borrar (se puede deshacer)">🗑</button>
+    ${x.hora?`<span class="hr2">${esc(x.hora)}</span>`:x.franja&&typeof FRANJA_TXT!=="undefined"?`<span class="hr2">${esc(FRANJA_TXT[x.franja])}</span>`:""}<b class="click">${icoHo(x)} ${esc(x.titulo||"(sin título)")}</b>${x.priv?" 🔒":""}<span class="sp"></span>
     ${x.costo?`<span class="small">${pesosHo(x.costo)}</span>`:""}${x.rep?`<span class="chip" title="Se repite">🔁 ${esc(repTxt(x.rep))}</span>`:""}</div>
    <div class="small muted">${esc([t.nombre,x.resp.length?"👤 "+x.resp.join(", "):"",x.personas.length?"con "+x.personas.join(", "):"",x.quien&&parHo()?"anotó "+x.quien:""].filter(Boolean).join(" · "))}${sub}${venc?' · <b class="neg">vencido</b>':""}</div>
    ${x.nota?`<div class="small">${esc(x.nota.slice(0,240))}${x.nota.length>240?"…":""}</div>`:""}${galeria(x,{chico:true})}</div>`}
