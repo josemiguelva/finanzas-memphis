@@ -20,7 +20,7 @@ function leerRecibo(t){const D=typeof datosFactura==="function"?datosFactura(Str
   return{valor:total,fecha:fecha||(D.fecha&&D.fecha<=hoyISO()?D.fecha:""),comercio:com||D.comercio||""}}
 async function reciboAGasto(file,opc){opc=opc||{};let txt="";aviso("🧾 Leyendo el recibo… (la primera vez descarga el lector)");
   try{txt=await leerTextoImagen(await reducirImagen(file))}catch(e){aviso("No se pudo leer: "+(e.message||e));return null}
-  const R=leerRecibo(txt),fecha=R.fecha||opc.fecha||hoyISO();RECIBO_ULT=txt;let adj=null;try{adj=await adjDeArchivo(file,fecha)}catch(e){}
+  const R=leerRecibo(txt),fecha=R.fecha||opc.fecha||hoyISO();RECIBO_ULT=txt;let adj=null;try{adj=await adjDeArchivo(file,fecha,(R.estab||R.comercio||"recibo"))}catch(e){}
   if(!R.valor){aviso("No encontré el total en la foto. Te dejo el gasto para completarlo.")}
   // ¿ya está ese gasto (por SMS, correo o extracto)?
   let m=R.valor?(S.mov||[]).filter(x=>Math.abs(x.valor-R.valor)<=Math.max(1,R.valor*0.01)&&Math.abs(diasEntre(x.fecha,fecha))<=3).sort((a,b)=>Math.abs(diasEntre(a.fecha,fecha))-Math.abs(diasEntre(b.fecha,fecha)))[0]:null;const ah=new Date().toISOString();

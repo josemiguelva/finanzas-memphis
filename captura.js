@@ -18,10 +18,10 @@ const huellaBa=x=>JSON.stringify([x.titulo,x.texto,x.url,(x.adjuntos||[]).map(a=
 MIGRAR_EXTRA.push(migrarBandeja);LISTAS_EXTRA.push({k:"bandeja",base:"_baseBa",hf:huellaBa,ord:(x,y)=>x.fecha.localeCompare(y.fecha)});CONFIG_EXTRA.push("anydo");
 
 // ---------------------------------------------------------------- archivos → adjuntos cifrados (sin diálogos)
-async function adjDeArchivo(f,fecha){f=await comprimirImagen(f);if(f.size>25*1048576)throw new Error(`${f.name}: pesa más de 25 MB`);
+async function adjDeArchivo(f,fecha,titulo){const tom=typeof fechaCaptura==="function"?await fechaCaptura(f):"";f=await comprimirImagen(f);if(f.size>25*1048576)throw new Error(`${f.name}: pesa más de 25 MB`);
   const bytes=new Uint8Array(await f.arrayBuffer()),sha=await sha256(bytes);const prev=todosAdj().map(x=>x[1]).find(a=>a.sha===sha);
-  const a={tipo:"archivo",sha,codigo:sha.slice(0,8),mime:/^[\w.+-]+\/[\w.+-]+$/.test(f.type)&&f.type!=="image/svg+xml"&&!/html|xml|javascript/i.test(f.type)?f.type:"application/octet-stream",tam:f.size,original:f.name||"archivo",tipoDoc:"Captura",fechaDoc:fecha||hoyISO(),savedAt:new Date().toISOString()};
-  a.nombre=nombreAdj({fecha:a.fechaDoc,estab:"captura",concepto:"",desc:"",valor:0},a);if(prev){a.ruta=prev.ruta;a.enCarpeta=prev.enCarpeta}else{a.ruta=rutaAdj({},a);await guardarAdj(a,bytes)}return a}
+  const a={tipo:"archivo",sha,codigo:sha.slice(0,8),mime:/^[\w.+-]+\/[\w.+-]+$/.test(f.type)&&f.type!=="image/svg+xml"&&!/html|xml|javascript/i.test(f.type)?f.type:"application/octet-stream",tam:f.size,original:f.name||"archivo",tipoDoc:"Captura",fechaDoc:fecha||hoyISO(),savedAt:new Date().toISOString()};if(tom)a.tom=tom;if(a.mime==="application/octet-stream"&&typeof mimeDeNombre==="function"&&mimeDeNombre(a.original))a.mime=mimeDeNombre(a.original);
+  a.nombre=nombreAdj({fecha:a.fechaDoc,titulo:titulo||"",estab:"captura",concepto:"",desc:"",valor:0},a);if(prev){a.ruta=prev.ruta;a.enCarpeta=prev.enCarpeta}else{a.ruta=rutaAdj({},a);await guardarAdj(a,bytes)}return a}
 async function aBandeja({de,titulo,texto,url,files,fecha,id}){const ah=new Date().toISOString(),adj=[];for(const f of files||[]){try{adj.push(await adjDeArchivo(f,diaLocal(fecha||ah)))}catch(e){aviso(e.message)}}
   const it={id:id||uid(),de:de||"manual",titulo:String(titulo||"").slice(0,300),texto:String(texto||"").slice(0,50000),url:/^https?:\/\//i.test(url||"")?url:"",adjuntos:adj,fecha:fecha||ah,creado:ah,editado:""};
   if((S.bandeja||[]).some(x=>x.id===it.id))return null;(S.bandeja=S.bandeja||[]).push(it);changed();pintaBadge();return it}
@@ -55,9 +55,9 @@ function avisoTgMuerto(f){const d=$("#deshacer")||document.createElement("div");
 
 function nombreOrigen(m){const o=m.forward_origin;if(o){if(o.sender_user)return[o.sender_user.first_name,o.sender_user.last_name].filter(Boolean).join(" ");if(o.sender_user_name)return o.sender_user_name;if(o.chat)return o.chat.title||o.chat.username;if(o.sender_chat)return o.sender_chat.title}
   if(m.forward_from)return[m.forward_from.first_name,m.forward_from.last_name].filter(Boolean).join(" ");if(m.forward_sender_name)return m.forward_sender_name;return""}
-async function tgArchivo(token,fid,nombre,mime){const f=await tgApi(token,"getFile",{file_id:fid});if(!f.file_path)throw new Error("Archivo no disponible");
+async function tgArchivo(token,fid,nombre,mime,cuando){const f=await tgApi(token,"getFile",{file_id:fid});if(!f.file_path)throw new Error("Archivo no disponible");
   const X=S&&S.calext;const r=X&&X.proxy&&X.clave?await fetch(X.proxy.replace(/\/+$/,"")+"/tg/"+f.file_path,{headers:{"X-Memphis-Clave":X.clave,"X-Memphis-Bot":token}}):await fetch(`https://api.telegram.org/file/bot${token}/${f.file_path}`);if(!r.ok)throw new Error("No se pudo bajar el archivo");const b=await r.blob();
-  return new File([b],nombre||f.file_path.split("/").pop(),{type:mime||b.type||"application/octet-stream"})}
+  return new File([b],nombre||f.file_path.split("/").pop(),{type:mime||b.type||"application/octet-stream",lastModified:cuando||Date.now()})}
 async function revisarTelegram(manual){const T=S&&S.telegram;if(!T||!T.token||!T.chat||TG.ocupado||navigator.onLine===false)return;TG.ocupado=true;let n=0,err="";
   try{const U=await tgApi(T.token,"getUpdates",{offset:T.offset||0,timeout:0,allowed_updates:["message"]});let max=T.offset?T.offset-1:0;const grupos=new Map();
     for(const u of U){max=Math.max(max,u.update_id);const m=u.message;if(!m||String(m.chat.id)!==T.chat)continue;const k=m.media_group_id?"g"+m.media_group_id:"m"+m.message_id;
@@ -65,8 +65,8 @@ async function revisarTelegram(manual){const T=S&&S.telegram;if(!T||!T.token||!T
     for(const g of grupos.values()){const files=[],txt=[];let url="";
       for(const m of g.msgs){const de=nombreOrigen(m);if(de&&!txt.some(t=>t.startsWith("↪️")))txt.push(`↪️ Reenviado de ${de}`);const t=m.text||m.caption||"";if(t)txt.push(t);
         for(const e of [...(m.entities||[]),...(m.caption_entities||[])])if(!url&&(e.type==="url"||e.type==="text_link"))url=e.url||t.substr(e.offset,e.length);
-        try{if(m.photo&&m.photo.length){const p=m.photo[m.photo.length-1];files.push(await tgArchivo(T.token,p.file_id,`foto_${m.message_id}.jpg`,"image/jpeg"))}
-          for(const [x,def] of [[m.document,"documento"],[m.voice,"nota_de_voz.ogg"],[m.audio,"audio"],[m.video,"video.mp4"],[m.video_note,"video.mp4"]])if(x){if(x.file_size>20*1048576){txt.push(`(Archivo de más de 20 MB que Telegram no deja descargar: ${x.file_name||def})`);continue}files.push(await tgArchivo(T.token,x.file_id,x.file_name||def,x.mime_type))}}
+        try{if(m.photo&&m.photo.length){const p=m.photo[m.photo.length-1];files.push(await tgArchivo(T.token,p.file_id,`foto_${m.message_id}.jpg`,"image/jpeg",(m.date||0)*1000))}
+          for(const [x,def] of [[m.document,"documento"],[m.voice,"nota_de_voz.ogg"],[m.audio,"audio"],[m.video,"video.mp4"],[m.video_note,"video.mp4"]])if(x){if(x.file_size>20*1048576){txt.push(`(Archivo de más de 20 MB que Telegram no deja descargar: ${x.file_name||def})`);continue}files.push(await tgArchivo(T.token,x.file_id,x.file_name||def,x.mime_type,(m.date||0)*1000))}}
         catch(e){const sinCors=/fetch|network|load failed/i.test(e.message);txt.push(sinCors?"(📎 Este mensaje traía un adjunto que se quedó en Telegram: Telegram no deja que una página web descargue archivos. Compártelo directo con Memphis desde el celular, o configura el intermediario en Datos › 🗓️ Calendarios)":`(No se pudo bajar un adjunto: ${e.message})`);if(sinCors)TG.sinAdj=(TG.sinAdj||0)+1}}
       if(await aBandeja({id:g.id,de:"telegram",titulo:"",texto:txt.join("\n"),url,files,fecha:g.fecha}))n++}
     if(U.length){T.offset=max+1;T.ult=new Date().toISOString();changed();await tgApi(T.token,"getUpdates",{offset:T.offset,timeout:0,limit:1}).catch(()=>{})}

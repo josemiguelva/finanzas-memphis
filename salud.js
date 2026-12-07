@@ -274,7 +274,7 @@ function editarS(id,pre){const r0=id?(S.salud||[]).find(x=>x.id===id):null;pre=p
   const r=r0?structuredClone(r0):{id:uid(),tipo:pre.tipo||"episodio",titulo:pre.titulo||"",texto:pre.texto||"",fecha:pre.fecha||hoyISO(),hora:pre.hora||"",fechaFin:pre.fechaFin||"",horaFin:pre.horaFin||"",personas:pre.personas||(TS.per?[TS.per]:[]),sintomas:pre.sintomas||[],lugar:pre.lugar||"",medico:"",esp:"",estado:"",meds:[],vacunas:[],medidas:pre.medidas||{},inc:null,adjuntos:[],enlaces:[],fuentes:[],movs:[],creado:new Date().toISOString(),editado:"",versiones:[]};
   SEL={per:r.personas.slice(),sin:r.sintomas.slice(),meds:(r.meds||[]).map(m=>({...m})),vac:(r.vacunas||[]).map(v=>({...v}))};
   ADJ=(r.adjuntos||[]).slice();ENL=(r.enlaces||[]).map(l=>({...l}));
-  ADJCTX=()=>({fecha:$("#seF").value||r.fecha,estab:"salud-"+(SEL.per[0]||"familia"),concepto:"",desc:"",valor:0});ADJPINTA=pintaAdjD;ADJOPC={max:2000,q:0.82,umbral:400*1024};
+  ADJCTX=()=>({fecha:$("#seF").value||r.fecha,titulo:($("#seT")&&$("#seT").value.trim())||"",estab:"salud-"+(SEL.per[0]||"familia"),concepto:"",desc:"",valor:0});ADJPINTA=pintaAdjD;ADJOPC={max:2000,q:0.82,umbral:400*1024};
   const gente=[...new Set([...famSalud(),...(S.fichas||[]).filter(f=>f.tipo==="persona"&&(typeof esFamiliaF!=="function"||(esFamiliaF(f)&&permitidoS(f.nombre)))).map(f=>f.nombre),...SEL.per.map(nomPer)])];
   const md0=r.medidas||{};
   dlg(r0?"Editar registro de salud":"Nuevo registro de salud",`<div class="seg wrap">${Object.entries(STIPOS).map(([k,[i,l]])=>`<button data-stp="${k}" class="${r.tipo===k?"on":""}">${i} ${l.split(" /")[0]}</button>`).join("")}</div>
@@ -336,7 +336,7 @@ function guardarS(r,r0){if(GRAB){alert("Detén la grabación antes de guardar.")
   Object.assign(r,{fecha:f,hora:$("#seH").value||"",horaFin:vis("hf")?$("#seHF").value||"":"",fechaFin:ff&&ff>=f?ff:"",personas:SEL.per.map(nomPer),sintomas:vis("sint")?SEL.sin.slice():r.sintomas,
     esp:vis("cita")?$("#seEsp").value.trim():r.esp,medico:vis("cita")?$("#seMed").value.trim():r.medico,lugar:vis("cita")?resolverLugar($("#seL").value.trim()):r.lugar,estado:vis("cita")?$("#seE").value:r.estado,
     meds:vis("med")?SEL.meds.filter(m=>m.n):r.meds,vacunas:vis("vac")?SEL.vac.filter(v=>v.v):r.vacunas,medidas:vis("medi")?medidas:r.medidas,
-    inc:vis("inc")&&RE_ISO.test($("#seId").value)?{desde:$("#seId").value,dias:Math.round(nm("#seIn"))}:vis("inc")?null:r.inc,adjuntos:ADJ.slice(),enlaces:ENL.filter(l=>l.url)});
+    inc:vis("inc")&&RE_ISO.test($("#seId").value)?{desde:$("#seId").value,dias:Math.round(nm("#seIn"))}:vis("inc")?null:r.inc,adjuntos:(typeof adjFinales==="function"?adjFinales():ADJ.slice()),enlaces:ENL.filter(l=>l.url)});
   if(!titulo&&!texto.trim()&&!r.sintomas.length&&!ADJ.length&&!r.meds.length&&!r.vacunas.length){alert("El registro está vacío.");return}
   const tit=titulo||(r.tipo==="episodio"&&r.sintomas.length?r.sintomas.slice(0,2).join(" y "):r.tipo==="vacuna"&&r.vacunas.length?"Vacuna "+r.vacunas[0].v:r.tipo==="medicamento"&&r.meds.length?r.meds[0].n:sNom(r.tipo));
   for(const s of r.sintomas)if(!S.sintomas.includes(s))S.sintomas.push(s);

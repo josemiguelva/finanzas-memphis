@@ -4,14 +4,14 @@
 // en orden, o dos fotos lado a lado para comparar. Lo anotado antes (texto al final de la nota) queda como estaba.
 
 // hora en que se tomó la foto: EXIF (JPEG) y si no, la fecha del archivo
-async function horaFoto(f){const out=d=>{if(!d||isNaN(d))return"";const p=n=>String(n).padStart(2,"0");return`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`};
+async function horaFoto(f){if(typeof fechaCaptura==="function"){const t=await fechaCaptura(f);if(t)return t.length>=16?t:t+"T00:00"}const out=d=>{if(!d||isNaN(d))return"";const p=n=>String(n).padStart(2,"0");return`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`};
   try{if(/jpe?g/i.test(f.type||"")){const b=new Uint8Array(await f.slice(0,131072).arrayBuffer());let txt="";for(let i=0;i<b.length;i++)txt+=b[i]>=32&&b[i]<127?String.fromCharCode(b[i]):" ";
       const m=txt.match(/((?:19|20)\d\d):([01]\d):([0-3]\d) ([0-2]\d):([0-5]\d):([0-5]\d)/);if(m){const d=new Date(+m[1],+m[2]-1,+m[3],+m[4],+m[5]);if(d<=new Date(Date.now()+864e5))return out(d)}}}catch(e){}
   const lm=f.lastModified?new Date(f.lastModified):null;return lm&&lm<=new Date(Date.now()+6e4)&&lm>new Date(Date.now()-5*365*864e5)?out(lm):out(new Date())}
 async function fotoEvo(f,r,fecha){const tom=await horaFoto(f);f=await comprimirImagen(f);if(f.size>25*1024*1024){alert(`${f.name} pesa más de 25 MB.`);return null}
   const bytes=new Uint8Array(await f.arrayBuffer()),sha=await sha256(bytes);
   const a={tipo:"archivo",sha,codigo:sha.slice(0,8),mime:/^image\/(jpeg|png|webp|gif|heic|heif)$/.test(f.type)?f.type:"application/octet-stream",tam:f.size,original:f.name,tipoDoc:"Foto",fechaDoc:tom.slice(0,10)||fecha,savedAt:new Date().toISOString(),tom};
-  a.nombre=nombreAdj({fecha:a.fechaDoc,desc:r.titulo||"salud"},a);const prev=(S.salud||[]).flatMap(x=>x.adjuntos||[]).find(x=>x.sha===sha);
+  if(a.mime==="application/octet-stream"&&typeof mimeDeNombre==="function"&&mimeDeNombre(f.name))a.mime=mimeDeNombre(f.name);a.nombre=nombreAdj({fecha:a.fechaDoc,titulo:limpiaMen(r.titulo)||"salud"},a);const prev=(S.salud||[]).flatMap(x=>x.adjuntos||[]).find(x=>x.sha===sha);
   if(prev){a.ruta=prev.ruta;a.enCarpeta=prev.enCarpeta}else{a.ruta=rutaAdj({},a);status("Cifrando foto…");await guardarAdj(a,bytes);status("")}return a}
 const sigueTxt=r=>r.tipo==="accidente"||/esguince|golpe|fractura|torc|lesi|herida|quemadura/i.test(r.titulo+" "+(r.sintomas||[]).join(" "))?"sigue con molestias":"sigue enfermo/a";
 const hmE=t=>t?String(t).slice(11,16):"";
