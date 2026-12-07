@@ -26,7 +26,7 @@ function listaAvisos(){const A=S.avisos,hoy=hoyISO(),fin=masDias(hoy,8),ahora=Da
   const ANTES=[[3,"en 3 días"],[1,"mañana"],[0,"hoy"]],fechaBonita=f=>{const d=dDe(f);return d.toLocaleDateString("es-CO",{weekday:"long",day:"numeric",month:"long"})};
   if(A.pagos)for(const r of S.rec||[]){if(r.activo===false)continue;for(const f of ocurrencias(r,hoy,masDias(fin,3))){const v=(vigenteEn(r,f)||{}).monto||0;if(f<=fin)agenda(f,"",`💳 ${r.nombre}`);
     for(const [n,cuando] of ANTES){const d=masDias(f,-n);pon(`r${r.id}_${f}_${n}`,msDe(d,"07:00"),`💳 ${n?`Pago ${cuando} (${fechaBonita(f)})`:"Hoy toca pagar"}: ${r.nombre}${v?" · "+fmt(v):""}`,`💳 Tienes un pago ${cuando}.`)}}}
-  if(A.venc)for(const v of S.venc||[]){if(v.estado==="cerrado"||!v.vence||v.vence<hoy||v.vence>masDias(fin,3))continue;if(v.vence<=fin)agenda(v.vence,"",`⏰ Vence: ${v.titulo}`);
+  if(A.venc)for(const v of S.venc||[]){if(v.estado==="cerrado"||v.invId||v.docId||!v.vence||v.vence<hoy||v.vence>masDias(fin,3))continue;if(v.vence<=fin)agenda(v.vence,"",`⏰ Vence: ${v.titulo}`);
     for(const [n,cuando] of ANTES){const d=masDias(v.vence,-n);pon(`v${v.id}_${n}`,msDe(d,"07:00"),`⏰ ${n?`Vence ${cuando} (${fechaBonita(v.vence)})`:"Vence hoy"}: ${v.titulo}`,`⏰ Algo vence ${cuando}.`)}}
   if(A.cumple&&typeof proxCumple==="function")for(const f of S.fichas||[]){const c=f.tipo==="persona"&&f.datos&&f.datos.cumple;if(!c)continue;const d=proxCumple(c,hoy);if(d>fin)continue;agenda(d,"",`🎂 ${f.nombre}`);pon(`b${f.id}_${d}`,msDe(d,"07:00"),`🎂 Hoy cumple años ${f.nombre}`,"🎂 Hoy hay un cumpleaños.")}
   if(A.resumen)for(let i=0;i<=8;i++){const f=masDias(hoy,i),L=(porDia[f]||[]).sort((a,b)=>(a[0]||"99").localeCompare(b[0]||"99"));if(!L.length)continue;
