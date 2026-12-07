@@ -4,7 +4,7 @@
 // conexiones (calendarios, Telegram, Gmail, Mis gastos) y lo propio de Finanzas. Reúne las tarjetas que ya existían.
 // =====================================================================================================
 "use strict";
-const SEC_AJ=[["disp","📱 Este dispositivo"],["seg","🔐 Seguridad y acceso"],["datos","☁️ Datos y respaldos"],["con","🔌 Conexiones"],["fin","💰 Finanzas"],["otros","Otros"]];
+const SEC_AJ=[["disp","📱 Este dispositivo"],["seg","🔐 Seguridad y acceso"],["datos","☁️ Datos y respaldos"],["con","🔌 Conexiones"],["fin","💰 Finanzas"],["otros","🧩 Otros"]];
 function seccionDe(card){const id=card.id||"",h=normK((card.querySelector("h2,h3,summary b,b")||{}).textContent||"");
   if(/recCard|pvCard|dispCard/.test(id)||/seguridad|recordar|privad|huella|bloqueo|dispositivos/.test(h))return"seg";
   if(/cxCard|gmCard|bzCard/.test(id)||/calendario|telegram|captur|gmail|correo|mis gastos|buzon/.test(h))return"con";
@@ -24,10 +24,12 @@ function tarjetaImportar(){return`<div class="card" id="ajImp"><h2>📥 Importar
 let AJ_SEC="";
 function reorganizarAjustes(){const v=$("#view");if(!v)return;const cards=[...v.children].filter(el=>el.classList.contains("card")||el.querySelector("h2"));const por={};for(const c of cards){const s=seccionDe(c);(por[s]=por[s]||[]).push(c)}
   v.innerHTML=`<div class="ajh"><h1 style="margin:0">⚙️ Ajustes</h1><span class="sp"></span><input id="ajQ" placeholder="🔎 Buscar un ajuste…" style="max-width:240px"></div>
-   <nav class="ajnav">${SEC_AJ.filter(([k])=>k==="disp"||por[k]).map(([k,l])=>`<a href="#" data-ajs="${k}">${l}</a>`).join("")}</nav>
+   <nav class="ajnav">${SEC_AJ.map(([k,l])=>`<a href="#" data-ajs="${k}" ${k==="disp"||por[k]?"":"hidden"}>${l}</a>`).join("")}</nav>
    <div id="ajCont">${SEC_AJ.map(([k,l])=>`<section class="ajsec" id="ajs-${k}" ${k!=="disp"&&!por[k]&&k!=="datos"?"hidden":""}><h2 class="ajt">${l}</h2></section>`).join("")}</div>`;
   const sec=k=>$("#ajs-"+k);sec("disp").insertAdjacentHTML("beforeend",tarjetaDispositivo());sec("datos").insertAdjacentHTML("beforeend",tarjetaImportar());
   for(const [k] of SEC_AJ)for(const c of por[k]||[])sec(k).appendChild(c);
+  // los módulos que agregan tarjetas después (Otros, Datos…) también deben quedar en el índice
+  setTimeout(()=>{for(const [k] of SEC_AJ){const se=$("#ajs-"+k),a=document.querySelector(`.ajnav [data-ajs="${k}"]`);if(!se||!a)continue;const lleno=[...se.children].some(c=>!c.classList.contains("ajt"));if(lleno)se.hidden=false;a.hidden=!lleno&&k!=="disp"}},0);
   // enlaces
   document.querySelectorAll("[data-ajs]").forEach(a=>a.onclick=ev=>{ev.preventDefault();AJ_SEC=a.dataset.ajs;sec(AJ_SEC).scrollIntoView({behavior:"smooth",block:"start"})});
   $("#ajQ").oninput=()=>{const q=normK($("#ajQ").value);document.querySelectorAll("#ajCont .ajsec > .card, #ajCont .ajsec > div").forEach(c=>{c.hidden=!!q&&!normK(c.textContent).includes(q)});document.querySelectorAll("#ajCont .ajsec").forEach(s=>{s.querySelector(".ajt").hidden=!!q&&![...s.children].some(c=>!c.classList.contains("ajt")&&!c.hidden)})};
