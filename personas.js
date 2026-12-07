@@ -66,7 +66,7 @@ function listaPersonasHtml(){const q=normK(TP.q),P=(S.fichas||[]).filter(f=>f.ti
   const U=new Map(),usos=f=>{if(!U.has(f.id)){const u=usosFicha(f);U.set(f.id,{n:u.ent.length+u.mov.length,u})}return U.get(f.id)};
   const orden=(a,b)=>usos(b).n-usos(a).n||a.nombre.localeCompare(b.nombre,"es");
   const h0=hoyISO(),cum=P.filter(f=>datosP(f).cumple).map(f=>({f,p:proxCumple(datosP(f).cumple,h0)})).filter(x=>x.p<=masDias(h0,30)).sort((a,b)=>a.p.localeCompare(b.p));
-  const fila=f=>{const d=datosP(f),u=usos(f),ns=f.tipo==="persona"&&typeof esDe==="function"?(S.salud||[]).filter(r=>esDe(r,f.nombre)).length:0,ico=f.tipo==="persona"?"👤":f.tipo==="lugar"?"📍":"🏷️";
+  const fila=f=>{const d=datosP(f),u=usos(f),ns=f.tipo==="persona"&&typeof esDe==="function"?(S.salud||[]).filter(r=>esDe(r,f.nombre)).length:0,ico=f.tipo==="persona"?(typeof avatarF==="function"?avatarF(f,30):"👤"):f.tipo==="lugar"?"📍":"🏷️";
     const sub=f.tipo==="persona"?[(d.sub||[]).join(", "),d.rel,d.cargo&&d.org?d.cargo+" · "+d.org:d.cargo||d.org,...(d.extra||[]).slice(0,2).map(x=>x.k+": "+x.v)].filter(Boolean).join(" · "):f.tipo==="lugar"?[(f.alias||[]).join(", "),d.dir].filter(Boolean).join(" · "):"";
     return`<div class="pfila" data-fi="${esc(f.id)}"><span>${ico}</span><span class="pn"><b>${f.tipo==="tema"?"#":""}${esc(f.nombre)}</b>${sub?` <span class="small muted">${esc(sub)}</span>`:""}</span>${d.salud?'<span title="En Salud">🩺</span>':""}<span class="ps">${u.n?u.n+" ✎":""}${ns?" · "+ns+" 🩺":""}</span></div>`};
   const sec=(id,tit,L,vacio)=>{const abierto=q?L.length>0:(TPA[id]!=null?TPA[id]:L.length<=8);const MAX=q?200:60;

@@ -499,3 +499,12 @@ span.ce-t{cursor:default}.ce.off .ce-t{padding-right:12px}.ce-n{font-size:11px;c
 .hoit .hox{padding:0 6px;opacity:.6}.hoit .hox:hover{opacity:1}
 .qdel{border:0;background:transparent;cursor:pointer;font-size:.85rem;opacity:.35;padding:0 4px;margin-left:auto;line-height:1}.qdel:hover,.qdel:focus{opacity:1}
 .it>.qdel{float:right}tr .qdel{margin-left:6px}
+/* avatares, familia y enlaces */
+.av{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;object-fit:cover;vertical-align:middle;flex:none;background:var(--line,#ddd)}
+.av.ini{color:#fff;font-weight:700;line-height:1}.avclick{cursor:pointer}
+.famsel .opc{margin:2px 0}.famsel .lejana .fchip{opacity:.75;font-size:.9em}.famsel .fchip .av{margin-right:2px}
+.lcards{display:flex;flex-direction:column;gap:6px;margin:6px 0}
+.lcard{display:flex;gap:8px;align-items:center;border:1px solid var(--line,#ddd);border-radius:10px;padding:6px;text-decoration:none;color:inherit;max-width:520px;background:var(--card,transparent)}
+.lcard .lth{width:64px;height:64px;flex:none;border-radius:8px;overflow:hidden;display:flex;align-items:center;justify-content:center;background:var(--bg2,#f2f2f2)}
+.lcard .lth img{width:100%;height:100%;object-fit:cover}.lcard .lico{font-size:1.8rem}.lcard .ltx{display:flex;flex-direction:column;min-width:0}.lcard .ltx b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lcard.chico .lth{width:40px;height:40px}.lcard.chico .lico{font-size:1.2rem}

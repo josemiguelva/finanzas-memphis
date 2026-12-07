@@ -238,7 +238,7 @@ async function syncComun(){const P=S.pareja;if(!P||P.estado!=="activo")return fa
   await subirAdjComun();if(cambioLocal){changed();if(!document.querySelector("dialog[open]"))render()}return cambioLocal}
 // adjuntos: copia cifrada con la llave de pareja
 async function subirAdjComun(){const P=S.pareja;if(!P||!P.com)return;P.com.adj=P.com.adj||{};let n=0;
-  for(const [k,col] of Object.entries(KCOM)){if(k==="f"||k==="p")continue;for(const x of S[col]||[]){if(!((k+":"+x.id) in P.com.vistos))continue;for(const a of x.adjuntos||[]){if(!a.sha||a.tipo==="enlace"||P.com.adj[a.sha]||n>=15)continue;
+  for(const [k,col] of Object.entries(KCOM)){if(k==="p")continue;for(const x of S[col]||[]){if(!((k+":"+x.id) in P.com.vistos))continue;for(const a of (k==="f"?(x.foto?[x.foto]:[]):(x.adjuntos||[]))){if(!a.sha||a.tipo==="enlace"||P.com.adj[a.sha]||n>=15)continue;
     try{const p=await bytesAdj(a,{silencio:true}),kp=await llavePar(),iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv,additionalData:enc.encode("padj|"+a.sha)},kp,p)),buf=new Uint8Array(12+ct.length);buf.set(iv);buf.set(ct,12);
       await dbxUp(`/pareja/${P.pid}/adj/${a.sha}.fmp`,buf,{".tag":"overwrite"});P.com.adj[a.sha]=1;n++}catch(e){}}}}if(n)changed()}
 async function bajarAdjComun(a){const P=S.pareja;if(!P||P.estado!=="activo"||!a||!a.sha)return null;const d=await dbxDown(`/pareja/${P.pid}/adj/${a.sha}.fmp`);if(!d||!d.bytes)return null;
