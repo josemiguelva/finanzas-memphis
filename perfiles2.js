@@ -110,3 +110,45 @@ window.addEventListener("load",()=>{
       $("#pwG").onclick=()=>{const v=$("#pwU").value.trim().replace(/\/$/,"");if(v&&!/^https:\/\/[a-z0-9.-]+\.workers\.dev$/i.test(v)){alert("Debe ser una dirección https://….workers.dev");return}S.prevWorker=v;changed();aviso(v?"Worker guardado":"Worker quitado")};
       $("#pwP").onclick=async()=>{const v=$("#pwU").value.trim().replace(/\/$/,"");$("#pwE").textContent="Probando…";try{let ok=null,ult="";for(const u of ["https://example.com/","https://www.wikipedia.org/","https://github.com/"]){try{const r=await fetch(v+"/meta?u="+encodeURIComponent(u));const j=await r.json().catch(()=>({}));if(r.ok&&j.t){ok=j.t;break}ult=`${r.status}${j.error?": "+j.error:j.uso?": el Worker responde, pero la dirección no llega a /meta":""}`}catch(e){ult=String(e.message||e)}}
         $("#pwE").textContent=ok?`✅ Funciona: «${ok}»`:`❌ Respondió, pero sin datos (${ult}). Revisa que pegaste el código completo y tocaste «Deploy».`}catch(e){$("#pwE").textContent="❌ No responde: revisa la dirección y que el Worker esté publicado"}}}}catch(e){}return r}});
+
+// ------------------------------------------------------------------ 4) una sola opción por persona (apodos y variantes)
+const fichaRel=re=>(S.fichas||[]).find(f=>f.tipo==="persona"&&re.test(String((f.datos||{}).rel||"").toLowerCase()));
+const fichaYo=()=>fichaRel(/^yo$/),fichaPar=()=>fichaRel(/pareja|espos|novi/);
+// tu nombre en la app (p. ej. «JM») y el de tu pareja quedan como «otros nombres» de sus fichas
+function aliasYoPar(){let n=0;const par=[[fichaYo(),typeof yoHo==="function"?yoHo():""],[fichaPar(),typeof otroHo==="function"?otroHo():""]];
+  for(const [f,nm] of par){if(!f||!nm||/^(yo|mi pareja)$/i.test(nm))continue;if(claveF(nm)===claveF(f.nombre)||(f.alias||[]).some(a=>claveF(a)===claveF(nm)))continue;
+    const otra=(S.fichas||[]).find(x=>x!==f&&x.tipo==="persona"&&(claveF(x.nombre)===claveF(nm)||(x.alias||[]).some(a=>claveF(a)===claveF(nm))));if(otra)continue;
+    f.alias=[...(f.alias||[]),nm];f.editado=new Date().toISOString();n++}if(n)changed();return n}
+function canonP(n){if(!n)return n;const f=typeof fichaDe==="function"?fichaDe(n,"persona"):null;if(f)return f.nombre;
+  if(/^yo$/i.test(n)||(typeof yoHo==="function"&&claveF(n)===claveF(yoHo()))){const y=fichaYo();if(y)return y.nombre}
+  if(typeof otroHo==="function"&&otroHo()&&claveF(n)===claveF(otroHo())){const p=fichaPar();if(p)return p.nombre}return n}
+const unicosP=L=>{const vis=new Set(),o=[];for(const n of L){const c=canonP(n);if(c&&!vis.has(claveF(c))){vis.add(claveF(c));o.push(c)}}return o};
+// ¿dos fichas parecen la misma persona? (una contiene a la otra, o iniciales: «JM» ~ «José Miguel …»)
+const palabrasN=n=>normK(n).replace(/[^a-z0-9ñ ]/g," ").split(/\s+/).filter(w=>w.length>0);
+function parecidas(a,b){const A=palabrasN(a),B=palabrasN(b);if(!A.length||!B.length)return false;const [c,l]=A.length<=B.length?[A,B]:[B,A];
+  if(c.length&&c.every(w=>l.includes(w))&&c.join(" ")!==l.join(" "))return true;
+  const ini=l.map(w=>w[0]).join(""),corto=c.join("");return corto.length>=2&&corto.length<=4&&c.length===1&&ini.startsWith(corto)}
+CONFIG_EXTRA.push("noDupP");
+MIGRAR_EXTRA.push(st=>{st.noDupP=(Array.isArray(st.noDupP)?st.noDupP:[]).map(String).filter(x=>/^[\w-]{3,40}\|[\w-]{3,40}$/.test(x)).slice(-300)});
+function posiblesRepetidos(){const P=(S.fichas||[]).filter(f=>f.tipo==="persona"),no=new Set(S.noDupP||[]),out=[];
+  for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const a=P[i],b=P[j],k=[a.id,b.id].sort().join("|");if(no.has(k))continue;
+    const na=[a.nombre,...(a.alias||[])],nb=[b.nombre,...(b.alias||[])];if(na.some(x=>nb.some(y=>claveF(x)===claveF(y)||parecidas(x,y))))out.push([a,b,k])}return out.slice(0,20)}
+const pesoF=f=>(f.foto?3:0)+((f.datos||{}).rel?2:0)+Object.keys(f.datos||{}).length*0.1+(f.alias||[]).length*0.2+(f.nombre.split(" ").length>1?1:0);
+function unirFichasDirecto(g,f){g.alias=[...new Set([...(g.alias||[]),f.nombre,...(f.alias||[])])].filter(a=>claveF(a)!==claveF(g.nombre));
+  const a=datosP(f),b=datosP(g),m={...a,...b};for(const k of ["tel","email"])m[k]=[...new Set([...(a[k]||[]),...(b[k]||[])])];m.extra=[...(b.extra||[]),...(a.extra||[]).filter(x=>!(b.extra||[]).some(y=>y.k===x.k))];g.datos=normDatosP(m);
+  if(!g.foto&&f.foto)g.foto=f.foto;if(f.nota)g.nota=[g.nota,f.nota].filter(Boolean).join("\n\n");for(const v of S.vinculos||[]){if(v.a==="f:"+f.id)v.a="f:"+g.id;if(v.b==="f:"+f.id)v.b="f:"+g.id}
+  S.fichas=S.fichas.filter(x=>x!==f);(S.eliminados=S.eliminados||[]).push({id:f.id,fecha:new Date().toISOString()});g.editado=new Date().toISOString();if(typeof TD!=="undefined"&&TD.ficha===f.id)TD.ficha=g.id;changed()}
+function tarjetaRepetidos(){const R=posiblesRepetidos();if(!R.length)return"";
+  return`<div class="card alerta" id="pRep"><h2>👥 ¿Son la misma persona? (${R.length})</h2><p class="small">Si es la misma, únelas: queda un solo nombre para elegir en toda la app y el otro sigue reconociéndose como apodo. Si alguna está compartida con tu pareja, se une también en su app.</p>
+   ${R.map(([a,b,k])=>{const [g,f]=pesoF(a)>=pesoF(b)?[a,b]:[b,a];return`<div class="filters" style="align-items:center;border-top:1px solid var(--line,#ddd);padding-top:4px">${avatarF(g,24)} <b>${esc(g.nombre)}</b> ↔ ${avatarF(f,24)} <b>${esc(f.nombre)}</b><span class="sp"></span>
+     <button class="b s p" data-pun="${esc(g.id)}|${esc(f.id)}">Unir en «${esc(g.nombre)}»</button><button class="b s" data-pun="${esc(f.id)}|${esc(g.id)}">en «${esc(f.nombre)}»</button><button class="b s" data-pno="${esc(k)}">No son</button></div>`}).join("")}</div>`}
+document.addEventListener("click",ev=>{const u=ev.target.closest&&ev.target.closest("[data-pun]"),n=ev.target.closest&&ev.target.closest("[data-pno]");if(!u&&!n)return;ev.preventDefault();ev.stopPropagation();
+  if(n){(S.noDupP=S.noDupP||[]).push(n.dataset.pno);changed();render();return}
+  const [gi,fi]=u.dataset.pun.split("|"),g=S.fichas.find(x=>x.id===gi),f=S.fichas.find(x=>x.id===fi);if(!g||!f)return;
+  if(!confirm(`¿Unir «${f.nombre}» dentro de «${g.nombre}»? Queda «${g.nombre}» y «${f.nombre}» pasa a ser otro nombre (apodo).`))return;
+  const copia=structuredClone(f);unirFichasDirecto(g,f);render();deshacer(`🔀 Unidas en «${g.nombre}»`,()=>{S.fichas.push({...copia,id:uid(),editado:new Date().toISOString()});g.alias=(g.alias||[]).filter(a=>![copia.nombre,...(copia.alias||[])].some(x=>claveF(x)===claveF(a)));changed();render()})},true);
+window.addEventListener("load",()=>{
+  // elegir personas: siempre un solo nombre por persona
+  const fh=familiaHo;familiaHo=function(){try{aliasYoPar()}catch(e){}const r=fh.apply(this,arguments),c=unicosP(r.c),l=unicosP(r.l).filter(n=>!c.some(x=>claveF(x)===claveF(n)));return{c,l}};
+  if(typeof famSalud==="function"){const fs=famSalud;famSalud=function(){return unicosP(fs.apply(this,arguments))}}
+  if(typeof listaPersonasHtml==="function"){const lp=listaPersonasHtml;listaPersonasHtml=function(){try{aliasYoPar()}catch(e){}return tarjetaRepetidos()+lp.apply(this,arguments)}}});
