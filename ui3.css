@@ -164,3 +164,20 @@ body.ui3 #view input,body.ui3 #view select,body.ui3 #view textarea{max-width:100
 body.ui3 #view .ih input[type=file]{min-width:0;flex:0 1 auto}
 @media (max-width:420px){body.ui3 #view .ih:has(input[type=file]){flex-wrap:wrap}}
 body.ui3 #view label.small:has(>select){display:block;max-width:100%}body.ui3 #view label.small>select{max-width:100%}
+/* barra de contexto sobre el teclado (cajas de captura, celular) */
+#kbCtx{position:fixed;left:0;right:0;z-index:9998;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;padding:4px 4px;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -2px 10px rgb(0 0 0 / .12)}
+#kbCtx::-webkit-scrollbar{display:none}
+#kbCtx button{flex:none;min-width:50px;display:flex;flex-direction:column;align-items:center;gap:0;padding:4px 6px;border:0;background:transparent;border-radius:8px;color:var(--ink)}
+#kbCtx button span{font-size:19px;line-height:1.2}#kbCtx button small{font-size:10px;color:var(--mut)}
+#kbCtx button:active{background:var(--chip)}
+#kbPop{position:fixed;left:8px;right:8px;z-index:9999;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;box-shadow:0 6px 24px rgb(0 0 0 / .18)}
+#kbPop .filters{flex-wrap:wrap;gap:6px;margin-top:6px}
+#kbPop input[type=time]{font-size:16px}
+dialog .atay{width:100%;table-layout:fixed}dialog .atay td{vertical-align:top;padding:5px 6px}dialog .atay td:first-child{width:46%}
+dialog .atay code,dialog .atay kbd{white-space:normal;word-break:break-word}
+dialog details>summary{cursor:pointer;margin:10px 0 4px}
+@media (max-width:767px){
+  body.ui3.menuv2 header{flex-wrap:wrap;column-gap:0}
+  body.ui3.menuv2 header>.b{min-width:32px;min-height:36px;padding:4px 3px;font-size:16.5px}
+}
+@media (max-width:374px){body.ui3.menuv2 header h1{font-size:15px}body.ui3.menuv2 header>.b{min-width:29px;font-size:15.5px}}
