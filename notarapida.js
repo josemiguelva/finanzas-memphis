@@ -43,6 +43,7 @@ function irAcceso(){const q=new URLSearchParams(location.search),ir=q.get("ir");
   setTimeout(()=>{try{if(ir==="gasto"){irModulo("fin");const b=$("#btnNuevo");if(b)b.click()}
     else if(ir==="compras"&&typeof HO!=="undefined"){HO.vista="compras";irModulo("hog")}
     else if(ir==="hogar"&&typeof editarHo==="function"){irModulo("hog");editarHo(null)}
+    else if(ir==="salud"&&typeof editarS==="function"){irModulo("sal");editarS(null)}
     else if(ir==="hoy"&&typeof TD!=="undefined"){TD.fecha=hoyISO();TD.vista="dia";irModulo("dia")}}catch(e){}},300)}
 window.addEventListener("load",()=>{const dz=window.desbloqueado;if(typeof dz==="function")window.desbloqueado=function(){const r=dz.apply(this,arguments);setTimeout(()=>{recogerNotas();irAcceso()},400);return r};
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&S)recogerNotas()});addEventListener("focus",()=>{if(S)recogerNotas()})});

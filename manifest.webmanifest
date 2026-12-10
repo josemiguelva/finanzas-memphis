@@ -52,18 +52,6 @@
   "id": "./",
   "shortcuts": [
     {
-      "name": "Nota rápida",
-      "short_name": "Nota",
-      "url": "./nota.html",
-      "icons": [
-        {
-          "src": "icons/icon-192.png",
-          "sizes": "192x192",
-          "type": "image/png"
-        }
-      ]
-    },
-    {
       "name": "Anotar gasto",
       "short_name": "Gasto",
       "url": "./?ir=gasto",
@@ -76,9 +64,33 @@
       ]
     },
     {
+      "name": "Nota rápida",
+      "short_name": "Nota",
+      "url": "./nota.html",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
       "name": "Foto de recibo",
       "short_name": "Recibo",
       "url": "./?ir=recibo",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Anotar en Salud",
+      "short_name": "Salud",
+      "url": "./?ir=salud",
       "icons": [
         {
           "src": "icons/icon-192.png",
