@@ -31,3 +31,10 @@ window.addEventListener("load",()=>{
   // el doble toque no amplía; el pellizco tampoco (meta viewport). Si un navegador lo ignora, se anula el gesto
   document.addEventListener("gesturestart",ev=>ev.preventDefault(),{passive:false});
 });
+// Etapa 2: la ayuda de «¿Qué pasó…?» y del Diario queda plegada en una línea en el celular
+function marcarAyudas(){[["#iq","#iqP"],["#qc","#qcP"]].forEach(([i,p])=>{const e=$(p),inp=$(i);if(!e)return;const vacio=!inp||!inp.value.trim();e.classList.toggle("ayudaP",vacio&&!(typeof INI!=="undefined"&&INI.busca&&p==="#iqP"));if(!vacio)e.classList.remove("abierta")})}
+window.addEventListener("load",()=>{
+  const v=$("#view");if(v)new MutationObserver(()=>{clearTimeout(UI3.a);UI3.a=setTimeout(marcarAyudas,20)}).observe(v,{childList:true,subtree:true});
+  document.addEventListener("input",ev=>{if(ev.target&&(ev.target.id==="iq"||ev.target.id==="qc"))setTimeout(marcarAyudas,0)});
+  document.addEventListener("click",ev=>{const a=ev.target.closest&&ev.target.closest(".ayudaP");if(a)a.classList.toggle("abierta")});
+});
