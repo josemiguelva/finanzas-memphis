@@ -128,3 +128,30 @@ body.ui3 input,body.ui3 select,body.ui3 textarea{border-radius:10px}
 body.ui3 dialog{border-radius:18px}
 body.ui3 .kpi .v{letter-spacing:-.01em}
 body.ui3 h1,body.ui3 h2{letter-spacing:-.01em}
+
+/* ============ Mejoras 3 ============ */
+/* tamaño de letra (Apariencia) */
+:root[data-letra="g"] #view,:root[data-letra="g"] dialog>.bd,:root[data-letra="g"] #masSheet .msgrid{zoom:1.1}
+:root[data-letra="mg"] #view,:root[data-letra="mg"] dialog>.bd,:root[data-letra="mg"] #masSheet .msgrid{zoom:1.2}
+:root[data-letra="g"] header nav button,:root[data-letra="g"] dialog>.hd,:root[data-letra="g"] dialog>.ft{font-size:1.08em}
+:root[data-letra="mg"] header nav button,:root[data-letra="mg"] dialog>.hd,:root[data-letra="mg"] dialog>.ft{font-size:1.15em}
+/* resumen semanal y topes */
+.rsem .rsfila{margin:6px 0}
+.topes .tfila{margin:8px 0}.topes .tbar{height:6px;border-radius:4px;background:var(--chip);overflow:hidden;margin-top:4px}
+.topes .tbar span{display:block;height:100%;background:var(--warn);border-radius:4px}.topes .tbar span.pas{background:var(--bad)}
+@media (max-width:767px){
+  /* Inicio compacto: saludo arriba y en una fila Trabajo/Personal/Ambos + ocultar montos */
+  body.ui3 .inih{gap:6px 8px;margin-bottom:8px}
+  body.ui3 .inih>div:first-child{flex:1 1 100%}
+  body.ui3 .inih h1{font-size:1.2em!important}
+  body.ui3 .inih>.sp{display:none}
+  body.ui3 .inih .seg button{padding:6px 10px;font-size:13px}
+  body.ui3 #iDisc{padding:6px 9px}
+  /* ventanas desde abajo, al alcance del pulgar */
+  body.ui3 dialog:has(>.bd)[open]{margin:auto 0 0;width:100vw;max-width:100vw;border-radius:20px 20px 0 0;border-bottom:0;max-height:92dvh;display:flex;flex-direction:column;animation:subeHoja .18s ease-out}
+  body.ui3 dialog:has(>.bd)[open]>.hd{position:relative;padding-top:18px}
+  body.ui3 dialog:has(>.bd)[open]>.hd::before{content:"";position:absolute;top:7px;left:50%;width:38px;height:4px;margin-left:-19px;border-radius:3px;background:var(--line)}
+  body.ui3 dialog:has(>.bd)[open]>.bd{max-height:none;flex:1 1 auto;min-height:0}
+  body.ui3 dialog:has(>.bd)[open]>.ft{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+}
+@keyframes subeHoja{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
