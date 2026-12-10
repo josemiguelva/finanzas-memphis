@@ -100,7 +100,7 @@ const isTC=c=>/VISA|MASTER|TC|TARJETA/i.test(c||"");
 //   clave = PBKDF2-SHA256(frase, salt, 600.000 iteraciones) → AES-256-GCM
 //   dentro va todo el estado, incluida la "llave de datos" (dek) con la que se cifran los adjuntos.
 // Adjunto (.fma): "FMA1" + iv(12) + AES-256-GCM(dek, contenido)  (AAD = "fma|"+sha)
-const APP_VERSION="2026.12.10-quien";
+const APP_VERSION="2026.12.10-arreglos";
 const APP_ID="finanzas-memphis",FORMATO=3,ITER=600000,AAD_DATOS=new TextEncoder().encode("finanzas-memphis|datos");
 const CR={kek:null,salt:null,dek:null,deks:new Map()};
 const enc=new TextEncoder(),dec=new TextDecoder();
@@ -1385,7 +1385,7 @@ function regla(desc){const d=String(desc||"").toUpperCase();for(const r of S.reg
 
 // ======================= Datos =======================
 function vDatos(){
-  const tam=new Blob([JSON.stringify(S)]).size;let nAdj=0,pend=0;for(const [m,a] of todosAdj()){nAdj++;if(a.tipo!=="enlace"&&!a.enCarpeta)pend++}
+  const tam=new Blob([JSON.stringify(S)]).size;let nAdj=0,pend=0;const pV=new Set();for(const [m,a] of todosAdj()){nAdj++;if(a.tipo!=="enlace"&&a.sha&&!a.enCarpeta&&!pV.has(a.sha)){pV.add(a.sha);pend++}}
   const dbxCard=`<div class="card"><h2>Dropbox</h2>${conDropbox()?`<p class="small">✓ Conectado. Cada cambio se cifra y se guarda solo en <b>Dropbox › Aplicaciones › (tu app) </b>; los otros dispositivos lo ven en menos de un minuto. ${DBX.error?`<br><span class="neg">${esc(DBX.error)}</span>`:""}</p>
      <label style="display:flex;gap:8px;align-items:flex-start;color:var(--ink)"><input type="checkbox" id="xPlano" ${S.syncPlano!==false?"checked":""}><span class="small">Escribir el archivo para la sincronización semanal con Sheets, Notion y Capacities (<b>sin cifrar</b>: movimientos y notas, sin facturas). Si lo apagas, esa sincronización se detiene.</span></label>
      <label style="display:flex;gap:8px;align-items:flex-start;color:var(--ink)"><input type="checkbox" id="xPre" ${S.precarga!==false?"checked":""}><span class="small">El texto se sincroniza al instante y los adjuntos van aparte: se <b>suben en segundo plano</b> (con reintentos) y en los otros dispositivos se bajan <b>cuando los abres</b>. Activa esto para traer además, sin que lo pidas, las fotos, audios y PDF de los últimos 60 días (hasta 60 MB por vez; no lo hace en modo ahorro de datos).</span></label>
@@ -1416,7 +1416,7 @@ function vDatos(){
     if(dirHandle){$("#dSubAdj").onclick=subirAdjCarpeta;$("#dSyncW").onclick=async()=>{try{await escribirSync();changed();alert("Escrito en sync/finanzas_sync.json")}catch(e){alert(e.message)}}}}
   if(conDropbox()){$("#xSync").onclick=()=>dbxSync("manual");$("#xPlano").onchange=e=>{S.syncPlano=e.target.checked;changed()};$("#xPre").onchange=e=>{S.precarga=e.target.checked;changed();if(S.precarga){PRE.hecho=0;precargarAdj()}};
     if($("#xRepl"))$("#xRepl").onclick=async()=>{if(!confirm("Se sobrescribe el archivo de datos en Dropbox con lo que tiene este dispositivo. ¿Seguir?"))return;try{const s=await sellar(S);const r=await dbxUp(DBX_RUTA,s,{".tag":"overwrite"});S.dbx.rev=r.rev;S.dbx.sucio=false;S._base=huellas(S.mov);S._baseV=huellasV(S.venc);S._baseR=huellasR(S.rec);DBX.pausa=false;DBX.danado=false;DBX.error="";await DB.set("estado",await sellar(S));alert("Listo")}catch(e){alert(e.message)}vDatos()};$("#xOff").onclick=async()=>{if(!confirm("Este dispositivo dejará de sincronizar con Dropbox (tus datos en Dropbox no se borran). ¿Seguir?"))return;try{await fetch("https://api.dropboxapi.com/2/auth/token/revoke",{method:"POST",headers:{Authorization:"Bearer "+await dbxTok()}})}catch(e){}S.dbx=null;DBX.token=null;await persist();vDatos()};
-    $("#xAdj").onclick=async()=>{let n=0;for(const [m,a] of todosAdj()){if(a.tipo==="enlace"||!a.sha||a.enCarpeta)continue;a.ruta=a.ruta||rutaAdj(m,a);const c=await DB.get("adj:"+a.sha);if(c){try{await dbxUp("/"+a.ruta,c,{".tag":"overwrite"});a.enCarpeta=true;n++}catch(e){}}}changed();alert(n+" adjuntos subidos a Dropbox");vDatos()}}
+    $("#xAdj").onclick=async()=>{await subirPendientesAdj();vDatos()}}
   else $("#xOn").onclick=pedirAppKey;
   $("#dDown").onclick=async()=>descargar(new Blob([await sellar(S)],{type:"application/octet-stream"}),"finanzas-memphis.fmx");
   if($("#dZipP"))$("#dZipP").onclick=()=>zipAdj(true);
@@ -1462,6 +1462,14 @@ function filasExport(){return S.mov.slice().sort((a,b)=>a.fecha.localeCompare(b.
 function exportXlsx(){const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(filasExport()),"Movimientos");
   const R=agrupar();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(Object.keys(R).sort().map(k=>({Mes:k,Ingresos:R[k].ing,"Gasto real":R[k].gas,"Con TC":R[k].tc,Financieros:R[k].fin,Ahorro:R[k].ing-R[k].gas,"Flujo caja":R[k].flu,"Δ Deuda TC":R[k].dtc,"Δ Deuda créditos":R[k].dcr,"Otras cuentas":R[k].otra}))),"Resumen");
   XLSX.writeFile(wb,`finanzas_memphis_${new Date().toISOString().slice(0,10)}.xlsx`)}
+// sube lo que falta; si ya está en Dropbox solo lo marca; si el archivo no está en este dispositivo, avisa dónde subirlo
+async function subirPendientesAdj(){const V=new Map();for(const [m,a] of todosAdj()){if(a.tipo==="enlace"||!a.sha||a.enCarpeta)continue;if(!V.has(a.sha))V.set(a.sha,{m,L:[]});V.get(a.sha).L.push(a)}
+  if(!V.size){alert("No hay adjuntos pendientes.");return}let sub=0,ya=0,falta=0,err=0,i=0;
+  for(const [sha,{m,L}] of V){i++;status(`Revisando adjuntos ${i}/${V.size}…`);const ruta=L[0].ruta||rutaAdj(m,L[0]);let ok=false;
+    try{if(await dbxMeta("/"+ruta)){ok=true;ya++}else{const c=await DB.get("adj:"+sha);if(c){await dbxUp("/"+ruta,c,{".tag":"overwrite"});ok=true;sub++}else falta++}}catch(e){err++}
+    if(ok)for(const a of L){a.ruta=a.ruta||ruta;a.enCarpeta=true}}
+  status("");changed();const o=[];if(sub)o.push(`${sub} subidos a Dropbox.`);if(ya)o.push(`${ya} ya estaban en Dropbox (solo faltaba marcarlos).`);
+  if(falta)o.push(`${falta} no están en este dispositivo ni en Dropbox: se guardaron en otro dispositivo. Abre Memphis allá y toca este mismo botón.`);if(err)o.push(`${err} fallaron por la conexión; vuelve a intentarlo.`);alert(o.join("\n"))}
 async function zipAdj(soloPend){const C=XLSX.CFB,z=C.utils.cfb_new();let n=0;const vistos=new Set();
   for(const [m,a] of todosAdj()){if(a.tipo==="enlace"||!a.sha||vistos.has(a.sha))continue;if(soloPend&&a.enCarpeta)continue;vistos.add(a.sha);
     const c=await DB.get("adj:"+a.sha);if(!c)continue;C.utils.cfb_add(z,"/"+(a.ruta||rutaAdj(m,a)).replace(/^adjuntos\//,""),c);n++}
