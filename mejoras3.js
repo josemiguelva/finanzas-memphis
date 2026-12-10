@@ -14,7 +14,7 @@ function extraApariencia(){const box=$("#dlgB .aparien");if(!box||$("#apLetra"))
   $("#apDesl").onchange=ev=>{try{localStorage.setItem("memphisDesliza",ev.target.checked?"1":"0")}catch(e){}}}
 
 // ---------- deslizar entre sub-pestañas ----------
-const DSZ={};
+const DSZ={},TGD={n:0,t:0};
 function navActiva(){return[...document.querySelectorAll("header nav")].find(n=>n.offsetParent&&!n.hidden&&n.querySelector("button.on"))}
 function puedeDeslizar(t){if(!t||!t.closest)return false;if(t.closest("input,textarea,select,canvas,video,audio,dialog,.noswipe,[contenteditable=true],#masSheet"))return false;
   for(let e=t;e&&e!==document.body;e=e.parentElement){const cs=getComputedStyle(e);if(/(auto|scroll)/.test(cs.overflowX)&&e.scrollWidth>e.clientWidth+4)return false}return true}
@@ -90,7 +90,18 @@ function editarTopes(){const h=hoyISO(),L=lineas("todo").filter(x=>!x.v&&x.g>0&&
     [["Cancelar","",cerrar],["Guardar","p",()=>{T.auto=$("#tpA").checked;const m={};document.querySelectorAll("[data-tp]").forEach(i=>{const v=Math.round(+i.value);if(v>0)m[i.dataset.tp]=v});T.man=m;
       T.calla=[...document.querySelectorAll("[data-tc]")].filter(i=>!i.checked).map(i=>i.dataset.tc);changed();cerrar();render()}]])}
 
+// ---------- Telegram → Diario: las notas sencillas van directo a la agenda del día ----------
+MIGRAR_EXTRA.push(st=>{st.tgDiario=st.tgDiario!==false});CONFIG_EXTRA.push("tgDiario");
+const RX_DIARIO=/^\s*(diario|d|hoy)\s*:\s*/i;
+function aDiarioDesdeBa(it){const vb=window.verBandeja,av=window.aviso;window.verBandeja=()=>{};window.aviso=()=>{};try{enviarBa(it.id,"nota")}finally{window.verBandeja=vb;window.aviso=av}return!(S.bandeja||[]).some(x=>x.id===it.id)}
+function tarjetaCfgTg(){return`<div class="card" id="tgdCfg"><h2>✈️ Telegram → Diario</h2>
+  <label><input type="checkbox" id="tgdOn" ${S.tgDiario!==false?"checked":""}> Las notas que mande por Telegram van directo al Diario (al día y la hora del mensaje)</label>
+  <p class="small muted">Solo las notas sencillas. Lo que parece gasto, cita o síntoma de salud, evento futuro, enlace o PDF sigue llegando a la Bandeja para que elijas a dónde va. Si un mensaje empieza con <b>diario:</b> (o <b>d:</b>), siempre va al Diario.</p></div>`}
+
 window.addEventListener("load",()=>{
+  // Telegram: notas directo al Diario
+  const ab=window.aBandeja;if(typeof ab==="function")window.aBandeja=async function(o){let forzar=false;if(o&&o.de==="telegram"&&RX_DIARIO.test(String(o.texto||""))){o=Object.assign({},o,{texto:String(o.texto).replace(RX_DIARIO,"")});forzar=true}
+    const it=await ab.call(this,o);try{if(it&&it.de==="telegram"&&S&&(forzar||(S.tgDiario!==false&&typeof sugerirDestino==="function"&&sugerirDestino(it)==="nota"))&&typeof enviarBa==="function"&&aDiarioDesdeBa(it)){TGD.n++;clearTimeout(TGD.t);TGD.t=setTimeout(()=>{if(TGD.n)aviso(`📓 ${TGD.n} nota${TGD.n>1?"s":""} de Telegram al Diario`);TGD.n=0},1500)}}catch(e){}return it};
   // Apariencia: se envuelve la función y el botón (que guardó la referencia original)
   const ap=window.apariencia;if(typeof ap==="function"){window.apariencia=function(){const r=ap.apply(this,arguments);extraApariencia();return r};const b=$("#btnTema");if(b)b.onclick=()=>apariencia()}
   // Inicio: tarjeta de la semana
@@ -100,7 +111,7 @@ window.addEventListener("load",()=>{
   // Finanzas › Inicio: topes
   const vI=window.vInicio;if(typeof vI==="function")window.vInicio=function(){const r=vI.apply(this,arguments);try{const k=$("#view .kpis");if(k&&S&&!$("#topCard")){const h=tarjetaTopes();if(h){k.insertAdjacentHTML("afterend",h);$("#topCfg").onclick=editarTopes}}}catch(e){}return r};
   // Ajustes › Otros: tarjeta de configuración del resumen
-  new MutationObserver(()=>{if(!S||$("#rsemCfg"))return;const ancla=[...document.querySelectorAll("#view .card h2")].find(h=>/Vista previa de enlaces/.test(h.textContent));if(!ancla)return;ancla.closest(".card").insertAdjacentHTML("afterend",tarjetaCfgResumen());bindCfgResumen()}).observe($("#view"),{childList:true,subtree:true});
+  new MutationObserver(()=>{if(!S||$("#rsemCfg"))return;const ancla=[...document.querySelectorAll("#view .card h2")].find(h=>/Vista previa de enlaces/.test(h.textContent));if(!ancla)return;ancla.closest(".card").insertAdjacentHTML("afterend",tarjetaCfgResumen()+tarjetaCfgTg());bindCfgResumen();$("#tgdOn").onchange=ev=>{S.tgDiario=ev.target.checked;changed()}}).observe($("#view"),{childList:true,subtree:true});
   // envío por Telegram al abrir (domingo desde las 17:00 o lunes)
   const db=window.desbloqueado;if(typeof db==="function")window.desbloqueado=function(...a){const r=db.apply(this,a);setTimeout(()=>{enviarResumenTg(false)},4000);return r};
 });

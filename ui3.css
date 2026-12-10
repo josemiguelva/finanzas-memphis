@@ -99,9 +99,9 @@ body.ui3 .ayudaP{cursor:pointer}
   body.ui3 .ayudaP:not(.abierta) *{display:none}
   body.ui3 .ayudaP:not(.abierta)::before{content:"❔ Ver ejemplos de cómo escribir";font-size:12.5px;line-height:1.6;color:var(--mut);text-decoration:underline dotted}
   /* fichas y filtros en una sola fila deslizable */
-  body.ui3 .iacc,body.ui3 #view .chips,body.ui3 .hotip,body.ui3 .qcbar,body.ui3 #view .card>.filters{display:flex;flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;gap:6px;padding-bottom:2px;-webkit-mask-image:linear-gradient(to right,#000 90%,transparent);mask-image:linear-gradient(to right,#000 90%,transparent)}
-  body.ui3 .iacc::-webkit-scrollbar,body.ui3 #view .chips::-webkit-scrollbar,body.ui3 .hotip::-webkit-scrollbar,body.ui3 #view .card>.filters::-webkit-scrollbar{display:none}
-  body.ui3 .iacc>*,body.ui3 #view .chips>*,body.ui3 .hotip>*,body.ui3 #view .card>.filters>*{flex:none;white-space:nowrap}
+  body.ui3 .iacc,body.ui3 #view .chips,body.ui3 .hotip,body.ui3 .qcbar,body.ui3[data-mod="dia"] #view .card>.filters{display:flex;flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;gap:6px;padding-bottom:2px;-webkit-mask-image:linear-gradient(to right,#000 90%,transparent);mask-image:linear-gradient(to right,#000 90%,transparent)}
+  body.ui3 .iacc::-webkit-scrollbar,body.ui3 #view .chips::-webkit-scrollbar,body.ui3 .hotip::-webkit-scrollbar,body.ui3[data-mod="dia"] #view .card>.filters::-webkit-scrollbar{display:none}
+  body.ui3 .iacc>*,body.ui3 #view .chips>*,body.ui3 .hotip>*,body.ui3[data-mod="dia"] #view .card>.filters>*{flex:none;white-space:nowrap}
   /* Finanzas › Inicio: «Este mes» arriba a todo el ancho; Hoy y Semana lado a lado */
   body.ui3[data-mod="fin"] .kpis{grid-template-columns:1fr 1fr}
   body.ui3[data-mod="fin"] .kpis>.kpi.ini:nth-child(3){order:-1;grid-column:1/-1}
@@ -159,3 +159,8 @@ body.ui3 h1,body.ui3 h2{letter-spacing:-.01em}
 dialog .opc.chsel{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
 dialog .opc.chsel>label.fchip{display:inline-flex;align-items:center;gap:4px;width:auto;margin:0;font-weight:400}
 .opc.chsel .fchip.lej{opacity:.75;font-size:.9em}
+/* nada se sale por la derecha en pantallas angostas */
+body.ui3 #view input,body.ui3 #view select,body.ui3 #view textarea{max-width:100%}
+body.ui3 #view .ih input[type=file]{min-width:0;flex:0 1 auto}
+@media (max-width:420px){body.ui3 #view .ih:has(input[type=file]){flex-wrap:wrap}}
+body.ui3 #view label.small:has(>select){display:block;max-width:100%}body.ui3 #view label.small>select{max-width:100%}
