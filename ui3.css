@@ -110,3 +110,21 @@ body.ui3 .ayudaP{cursor:pointer}
   body.ui3 .ini-btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px}
   body.ui3 .ini-btns .b.grande{font-size:14.5px;padding:12px 6px;line-height:1.25;min-width:0}
 }
+
+/* ============ Etapa 3 · pulido ============ */
+/* paleta clara (solo el tema Claro; Oscuro, Rosa y Suave conservan la suya) */
+:root[data-tema="claro"]{--bg:#F8FAFC;--card:#FFFFFF;--line:#E2E8F0;--ink:#0F172A;--mut:#64748B;--chip:#F1F5F9}
+@media (prefers-color-scheme:light){:root:not([data-tema]){--bg:#F8FAFC;--card:#FFFFFF;--line:#E2E8F0;--ink:#0F172A;--mut:#64748B;--chip:#F1F5F9}}
+/* tipografía Inter (incluida en la app, sin servicios externos) y cifras alineadas */
+body.ui3{font-family:"InterV",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+body.ui3 input,body.ui3 select,body.ui3 textarea,body.ui3 button{font-family:inherit;font-variant-numeric:tabular-nums}
+body.ui3 .bvcita{font-family:Georgia,serif}
+/* tarjetas y controles más suaves */
+body.ui3 .card{border-radius:16px;box-shadow:0 1px 2px rgb(15 23 42 / .04)}
+body.ui3 .kpi{border-radius:14px}
+body.ui3 .b{border-radius:10px}
+body.ui3 .b.grande{border-radius:14px}
+body.ui3 input,body.ui3 select,body.ui3 textarea{border-radius:10px}
+body.ui3 dialog{border-radius:18px}
+body.ui3 .kpi .v{letter-spacing:-.01em}
+body.ui3 h1,body.ui3 h2{letter-spacing:-.01em}
