@@ -89,3 +89,24 @@ body.ui3 header #tabs,body.ui3 header #tabsD,body.ui3 header #tabsS,body.ui3 hea
 body.ui3 header #tabs button,body.ui3 header #tabsD button,body.ui3 header #tabsS button,body.ui3 header #tabsB button{border-radius:0;background:transparent;box-shadow:none}
 body.ui3 header #tabs button.on,body.ui3 header #tabsD button.on,body.ui3 header #tabsS button.on,body.ui3 header #tabsB button.on{background:transparent;color:var(--ink);box-shadow:inset 0 -2px 0 var(--mod,var(--pri))}
 @media (max-width:767px){body.ui3.menuv2 header h1{display:block!important;order:1;font-size:17px;color:var(--mod,var(--pri))}}
+
+/* ============ Etapa 2 · contenido ============ */
+body.ui3 #view{overflow-wrap:break-word}
+/* ayuda de las cajas de captura: plegada en una línea («❔ Ejemplos»), se abre al tocarla */
+body.ui3 .ayudaP{cursor:pointer}
+@media (max-width:767px){
+  body.ui3 .ayudaP:not(.abierta){font-size:0!important;line-height:0;margin:4px 0 2px}
+  body.ui3 .ayudaP:not(.abierta) *{display:none}
+  body.ui3 .ayudaP:not(.abierta)::before{content:"❔ Ver ejemplos de cómo escribir";font-size:12.5px;line-height:1.6;color:var(--mut);text-decoration:underline dotted}
+  /* fichas y filtros en una sola fila deslizable */
+  body.ui3 .iacc,body.ui3 #view .chips,body.ui3 .hotip,body.ui3 .qcbar,body.ui3 #view .card>.filters{display:flex;flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;gap:6px;padding-bottom:2px;-webkit-mask-image:linear-gradient(to right,#000 90%,transparent);mask-image:linear-gradient(to right,#000 90%,transparent)}
+  body.ui3 .iacc::-webkit-scrollbar,body.ui3 #view .chips::-webkit-scrollbar,body.ui3 .hotip::-webkit-scrollbar,body.ui3 #view .card>.filters::-webkit-scrollbar{display:none}
+  body.ui3 .iacc>*,body.ui3 #view .chips>*,body.ui3 .hotip>*,body.ui3 #view .card>.filters>*{flex:none;white-space:nowrap}
+  /* Finanzas › Inicio: «Este mes» arriba a todo el ancho; Hoy y Semana lado a lado */
+  body.ui3[data-mod="fin"] .kpis{grid-template-columns:1fr 1fr}
+  body.ui3[data-mod="fin"] .kpis>.kpi.ini:nth-child(3){order:-1;grid-column:1/-1}
+  body.ui3[data-mod="fin"] .kpis>.kpi.ini{padding:10px 12px;min-width:0}
+  /* botones grandes: tres en una fila, sin cortar palabras */
+  body.ui3 .ini-btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px}
+  body.ui3 .ini-btns .b.grande{font-size:14.5px;padding:12px 6px;line-height:1.25;min-width:0}
+}
