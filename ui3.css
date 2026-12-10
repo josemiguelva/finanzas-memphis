@@ -155,3 +155,7 @@ body.ui3 h1,body.ui3 h2{letter-spacing:-.01em}
   body.ui3 dialog:has(>.bd)[open]>.ft{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
 }
 @keyframes subeHoja{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+/* selector de personas con casillas: fichas en línea (como «Personas relacionadas») */
+dialog .opc.chsel{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+dialog .opc.chsel>label.fchip{display:inline-flex;align-items:center;gap:4px;width:auto;margin:0;font-weight:400}
+.opc.chsel .fchip.lej{opacity:.75;font-size:.9em}

@@ -78,7 +78,10 @@ function borrarHo(id){const i=(S.hogar||[]).findIndex(x=>x.id===id);if(i<0)retur
   deshacer("🗑 Borrado de Hogar",()=>{S.hogar.push({...copia,id:uid(),editado:new Date().toISOString()});changed();render()})}
 // ---------------------------------------------------------------- editor
 const HOE={subs:[],resp:[],avisar:[],adj:[]};
-function chipsSel(id,todos,sel){return`<div class="opc" id="${id}">${todos.map(n=>`<label class="fchip ${sel.includes(n)?"on":"off"}"><input type="checkbox" value="${esc(n)}" ${sel.includes(n)?"checked":""} hidden>${esc(n)}</label>`).join("")}</div>`}
+function chipsSel(id,todos,sel,lej){const av=n=>typeof avatarN==="function"?avatarN(n,18)+" ":"";return`<div class="opc chsel" id="${id}">${todos.map(n=>`<label class="fchip ${sel.includes(n)?"on":"off"} ${lej&&lej.includes(n)?"lej":""}"><input type="checkbox" value="${esc(n)}" ${sel.includes(n)?"checked":""} hidden>${av(n)}${esc(n)}</label>`).join("")}</div>`}
+// quién lo hace: mismas personas y mismo orden que «Personas relacionadas» (familia cercana, luego lejana), sin repetir nombres
+function quienesHo(N,sel){if(typeof familiaHo!=="function")return{L:N.slice(0,12),lej:[]};const {c,l}=familiaHo(),k=n=>typeof claveF==="function"?claveF(n):String(n).toLowerCase(),vis=new Set(),L=[];
+  for(const n of [...c,...l,...sel])if(n&&!vis.has(k(n))){vis.add(k(n));L.push(n)}return{L,lej:l}}
 function leerChips(id){return[...document.querySelectorAll(`#${id} input:checked`)].map(i=>i.value)}
 function pintaSubsHo(){const N=nombresHo(),c=$("#hoSubs");if(!c)return;c.innerHTML=HOE.subs.map((s,i)=>`<div class="hosub"><input type="checkbox" data-hsok="${i}" ${s.ok?"checked":""}><input data-hst="${i}" value="${esc(s.t)}"><select data-hsr="${i}"><option value="">—</option>${N.map(n=>`<option ${s.resp===n?"selected":""}>${esc(n)}</option>`).join("")}</select><button class="b s" data-hsx="${i}" title="Quitar">✕</button></div>`).join("");
   c.querySelectorAll("[data-hsok]").forEach(e=>e.onchange=()=>HOE.subs[+e.dataset.hsok].ok=e.checked);c.querySelectorAll("[data-hst]").forEach(e=>e.oninput=()=>HOE.subs[+e.dataset.hst].t=e.value);
@@ -98,7 +101,7 @@ function editarHo(id,pre){const ah=new Date().toISOString(),x0=id?(S.hogar||[]).
    <label class="small"><input type="checkbox" id="hoOk" ${x.hecho?"checked":""}> ✔ Ya está hecho <span class="muted">(desmárcalo si es algo pendiente o que viene)</span></label>
    <label>Nota<textarea id="hoNota" rows="3" placeholder="Detalles, quién vino, qué se usó…">${esc(x.nota)}</textarea></label>
    <label>Subactividades</label><div id="hoSubs"></div><div class="filters"><input id="hoSubN" placeholder="Agregar subactividad y Enter" style="flex:1"><button class="b s" id="hoSubA">＋</button></div>
-   <label>¿Quién lo hace?</label>${chipsSel("hoResp",N.slice(0,12),x.resp)}
+   <label>¿Quién lo hace?</label>${(()=>{const Q=quienesHo(N,x.resp);return chipsSel("hoResp",Q.L,x.resp,Q.lej)})()}
    <label>Personas relacionadas <span class="small muted">(separadas por coma)</span><input id="hoPer" list="hoPerL" value="${esc(x.personas.join(", "))}"><datalist id="hoPerL">${N.map(n=>`<option>${esc(n)}</option>`).join("")}</datalist></label>
    <div class="grid2"><label>Recordatorio<select id="hoAv">${[[-1,"Sin aviso"],[0,"A la hora"],[15,"15 min antes"],[60,"1 hora antes"],[180,"3 horas antes"],[1440,"1 día antes"],[4320,"3 días antes"]].map(([v,t])=>`<option value="${v}" ${x.avisoMin===v?"selected":""}>${t}</option>`).join("")}</select></label>
     <label>Repetir<span class="filters" style="margin:0"><select id="hoRepN" style="width:auto">${["",1,2,3,4,6,12].map(n=>`<option value="${n}" ${x.rep&&x.rep.n===n?"selected":""}>${n===""?"No":"cada "+n}</option>`).join("")}</select><select id="hoRepU" style="width:auto">${Object.entries(HO_U).map(([k,v])=>`<option value="${k}" ${x.rep&&x.rep.u===k?"selected":""}>${v[1]}</option>`).join("")}</select></span></label></div>
