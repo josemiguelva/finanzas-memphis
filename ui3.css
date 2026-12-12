@@ -224,3 +224,11 @@ body.ui3 header #tabs #tabImp[hidden]{display:none!important}
 /* cifras alineadas en tablas, saldos y fechas */
 body.ui3 table td,body.ui3 .n,body.ui3 .kpi .v{font-variant-numeric:tabular-nums}
 dialog .lgAqui{margin-top:4px}#lugDlg .lgit{display:block;width:100%;text-align:left;margin:4px 0}
+/* Hogar: selector único de personas (con / 👤 hace) */
+#qhBox{margin:6px 0 10px}#qhBox .qhfila{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}
+#qhBox .fchip.qh{cursor:pointer;opacity:.75}
+#qhBox .fchip.qh.s1{opacity:1;background:color-mix(in srgb,var(--pri) 14%,var(--card));border-color:color-mix(in srgb,var(--pri) 35%,transparent)}
+#qhBox .fchip.qh.s2{opacity:1;background:var(--pri);color:var(--onpri);border-color:var(--pri);font-weight:600}
+#qhBox .fchip.qh.lej{font-size:.9em;opacity:.6}
+#qhBox .qhmas{border-style:dashed;background:transparent}
+#qhBox .qhres{color:var(--mut);margin-top:2px}#qhBox .qhayuda{margin:0 0 2px}
