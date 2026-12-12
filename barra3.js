@@ -20,14 +20,17 @@ function conPrefijo(el,p){ponerTxt(el,p+el.value.replace(RX_PREF,""))}
 function cerrarPop(){const p=$("#kbPop");if(p)p.remove()}
 function popCtx(el,html,bind){cerrarPop();const b=$("#kbCtx");const p=document.createElement("div");p.id="kbPop";p.innerHTML=html;document.body.appendChild(p);
   const r=b?b.getBoundingClientRect():{top:innerHeight};p.style.bottom=(innerHeight-r.top+6)+"px";bind(p);p.addEventListener("mousedown",ev=>{if(!ev.target.closest("input,select"))ev.preventDefault()})}
-function pedirNativo(tipo,fn){const i=document.createElement("input");i.type=tipo;i.style.cssText="position:fixed;left:50%;bottom:50%;opacity:0;width:1px;height:1px";document.body.appendChild(i);
-  i.onchange=()=>{if(i.value)fn(i.value);i.remove()};i.onblur=()=>setTimeout(()=>i.remove(),800);try{i.showPicker()}catch(e){i.focus();i.click()}}
 function accionCtx(el,k){
   if(k.startsWith("p:"))return conPrefijo(el,k.slice(2));
   if(k.startsWith("tag:"))return alFinal(el,"#["+k.slice(4)+"]");
   if(k.startsWith("sym:")){const s=k.slice(4);el.focus();insertar(el,(el.selectionStart&&!/\s$/.test(el.value.slice(0,el.selectionStart))?" ":"")+s);evaluarAt(el);return}
-  if(k==="fecha")return pedirNativo("date",v=>{const d=dDe(v);alFinal(el,`el ${d.getDate()} de ${MESES3[d.getMonth()]}${v.slice(0,4)!==hoyISO().slice(0,4)?" de "+v.slice(0,4):""}`)});
-  if(k==="hora")return pedirNativo("time",v=>alFinal(el,"a las "+v));
+  if(k==="fecha"){const h=hoyISO(),dw=(dDe(h).getDay()+6)%7,op=[["Hoy",h],["Mañana",masDias(h,1)],["Pasado mañana",masDias(h,2)],["El lunes",masDias(h,7-dw)],["El sábado",masDias(h,(5-dw+7)%7||7)]];
+    const pon=v=>{const d=dDe(v);alFinal(el,`el ${d.getDate()} de ${MESES3[d.getMonth()]}${v.slice(0,4)!==h.slice(0,4)?" de "+v.slice(0,4):""}`);cerrarPop()};
+    return popCtx(el,`<div class="small"><b>📅 ¿Qué día?</b></div><div class="filters">${op.map(([l,v])=>`<button class="b s" data-kf="${v}">${l}</button>`).join("")}</div><div class="filters"><input type="date" id="kpD" value="${h}"><button class="b s p" id="kpDok">Poner</button></div>`,
+      p=>{p.querySelectorAll("[data-kf]").forEach(b=>b.onclick=()=>pon(b.dataset.kf));p.querySelector("#kpDok").onclick=()=>{const v=p.querySelector("#kpD").value;if(v)pon(v)}})}
+  if(k==="hora"){const ah=hmDe(new Date()),pon=v=>{alFinal(el,"a las "+v);cerrarPop()};
+    return popCtx(el,`<div class="small"><b>🕑 ¿A qué hora?</b></div><div class="filters">${[["Ahora",ah],["07:00","07:00"],["10:00","10:00"],["12:00","12:00"],["15:00","15:00"],["18:00","18:00"],["20:00","20:00"]].map(([l,v])=>`<button class="b s" data-kh="${v}">${l}</button>`).join("")}</div><div class="filters"><input type="time" id="kpH" value="${ah}"><button class="b s p" id="kpHok">Poner</button></div>`,
+      p=>{p.querySelectorAll("[data-kh]").forEach(b=>b.onclick=()=>pon(b.dataset.kh));p.querySelector("#kpHok").onclick=()=>{const v=p.querySelector("#kpH").value;if(v)pon(v)}})}
   if(k==="durac")return popCtx(el,`<div class="small"><b>Inicio y fin</b></div><div class="filters"><input type="time" id="kpI" value="09:00"> a <input type="time" id="kpF" value="10:00"><button class="b s p" id="kpOk">Poner</button></div>`,p=>{p.querySelector("#kpOk").onclick=()=>{alFinal(el,`de ${p.querySelector("#kpI").value} a ${p.querySelector("#kpF").value}`);cerrarPop()}});
   if(k==="alarma")return popCtx(el,`<div class="small"><b>🔔 Avisarme</b></div><div class="filters">${[["0 min","a la hora"],["15 min","15 min antes"],["30 min","30 min antes"],["1 h","1 h antes"],["3 h","3 h antes"],["1 día","1 día antes"]].map(([v,l])=>`<button class="b s" data-ka="${v}">${l}</button>`).join("")}</div>`,
     p=>p.querySelectorAll("[data-ka]").forEach(b=>b.onclick=()=>{el.value=el.value.replace(RX_ALARMA,"");alFinal(el,`avisar ${b.dataset.ka.replace("día","dia")} antes`);cerrarPop()}));
