@@ -7,10 +7,10 @@ function clasificarMods(){const m=$("#mods");if(!m)return;const T=[...m.querySel
   T.forEach(b=>b.classList.remove("sec"));const V=T.filter(b=>!b.hidden&&getComputedStyle(b).display!=="none");
   const mas=$("#modsMas"),hay=V.length>UI3.prim+1;V.forEach((b,i)=>b.classList.toggle("sec",hay&&i>=UI3.prim));if(mas){mas.hidden=!hay;
     const act=V.find(b=>b.classList.contains("on"));const enMas=!!(act&&act.classList.contains("sec"));mas.classList.toggle("on",enMas);
-    mas.querySelector(".mi").textContent=enMas?(act.querySelector(".mi")||{}).textContent||"⋯":"⋯";mas.querySelector(".ml").textContent=enMas?(act.querySelector(".ml")||{}).textContent||"Más":"Más"}}
+    {const mi=mas.querySelector(".mi"),nv=enMas?((act.querySelector(".mi")||{}).innerHTML||"⋯"):(mas.dataset.ico||"⋯");if(mi.innerHTML!==nv)mi.innerHTML=nv}{const ml=mas.querySelector(".ml"),nv=enMas?(act.querySelector(".ml")||{}).textContent||"Más":"Más";if(ml.textContent!==nv)ml.textContent=nv}}}
 function abrirMas(){const m=$("#mods");if(!m)return;let sh=$("#masSheet");if(sh){sh.remove();return}
   const L=[...m.querySelectorAll("button[data-mod].sec")];sh=document.createElement("div");sh.id="masSheet";
-  sh.innerHTML=`<div class="msfondo"></div><div class="mspanel" role="menu"><div class="msgrid">${L.map(b=>`<button type="button" data-ir="${esc(b.dataset.mod)}" class="${b.classList.contains("on")?"on":""}"><span class="mi">${esc((b.querySelector(".mi")||{}).textContent||"")}</span><span class="ml">${esc((b.querySelector(".ml")||{}).textContent||b.textContent)}</span></button>`).join("")}
+  sh.innerHTML=`<div class="msfondo"></div><div class="mspanel" role="menu"><div class="msgrid">${L.map(b=>`<button type="button" data-ir="${esc(b.dataset.mod)}" class="${b.classList.contains("on")?"on":""}"><span class="mi">${(b.querySelector(".mi")||{}).innerHTML||""}</span><span class="ml">${esc((b.querySelector(".ml")||{}).textContent||b.textContent)}</span></button>`).join("")}
     <button type="button" data-acc="tema"><span class="mi">🎨</span><span class="ml">Apariencia</span></button><button type="button" data-acc="aj"><span class="mi">⚙️</span><span class="ml">Ajustes</span></button></div></div>`;
   document.body.appendChild(sh);requestAnimationFrame(()=>sh.classList.add("on"));
   const cerrarS=()=>{sh.classList.remove("on");setTimeout(()=>sh.remove(),180)};

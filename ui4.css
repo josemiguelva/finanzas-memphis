@@ -1,0 +1,132 @@
+/* =========================================================================================
+   Memphis · DISEÑO v4 — solo actúa con body.ui4 (Apariencia › «Diseño nuevo (v4)» lo apaga)
+   ========================================================================================= */
+/* ---------- tokens ---------- */
+body.ui4{--tap:44px;--r-sm:10px;--r-md:14px;--r-lg:18px;--r-full:999px;
+  --e1:0 1px 2px rgb(15 23 42 / .05),0 1px 3px rgb(15 23 42 / .06);--e2:0 6px 20px rgb(15 23 42 / .09);
+  --pri-ton:color-mix(in srgb,var(--pri) 11%,var(--card));--pri-ton2:color-mix(in srgb,var(--pri) 18%,var(--card))}
+:root.ui4h[data-tema="claro"]{--bg:#F5F7FA;--mut:#56627A;--line:#E3E8EF;--chip:#EEF2F7;--pri:#1E4E8C;--pri2:#2D66B0;--ok:#0F8A5F;--bad:#C2362B;--warn:#A86A12}
+@media (prefers-color-scheme:light){:root.ui4h:not([data-tema]){--bg:#F5F7FA;--mut:#56627A;--line:#E3E8EF;--chip:#EEF2F7;--pri:#1E4E8C;--pri2:#2D66B0;--ok:#0F8A5F;--bad:#C2362B;--warn:#A86A12}}
+:root.ui4h[data-tema="oscuro"]{--bg:#0F141B;--card:#1A2029;--line:#2C3440;--chip:#232B36;--mut:#A6B0C0}
+
+/* ---------- Fase 1: botones ---------- */
+body.ui4 button.b{min-height:40px;padding:0 14px;border-radius:var(--r-sm);border:1px solid transparent;background:var(--pri-ton);color:var(--pri);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1.2;transition:background .12s,box-shadow .12s,transform .06s}
+body.ui4 button.b:hover{background:var(--pri-ton2)}
+body.ui4 button.b:active{transform:scale(.98)}
+body.ui4 button.b.p{background:var(--pri);color:var(--onpri);box-shadow:0 1px 2px rgb(0 0 0 / .12)}
+body.ui4 button.b.p:hover{background:color-mix(in srgb,var(--pri) 88%,#000)}
+body.ui4 button.b.s{min-height:34px;padding:0 11px;font-size:13px}
+body.ui4 button.b:disabled{opacity:.5}
+body.ui4 header>button.b:not(.p),body.ui4 #hdPer{background:transparent;color:var(--ink)}
+body.ui4 header>button.b:not(.p):hover{background:var(--chip)}
+body.ui4 dialog .ft button.b:not(.p){background:transparent;border-color:var(--line);color:var(--ink)}
+@media (max-width:767px){body.ui4 button.b{min-height:44px}body.ui4 button.b.s{min-height:38px}body.ui4 dialog .ft{gap:8px}body.ui4 dialog .ft button.b.p{flex:1 1 auto}}
+/* ---------- Fase 1: tarjetas, KPIs, títulos ---------- */
+body.ui4 .card,body.ui4 .kpi{border:0;border-radius:var(--r-lg);box-shadow:var(--e1);padding:16px}
+body.ui4 .card{margin-bottom:16px}
+body.ui4 .card.alerta,body.ui4 .card.warn{box-shadow:var(--e1),inset 3px 0 0 var(--warn)}
+body.ui4 .kpi .v{font-size:26px;font-weight:700;letter-spacing:-.02em}
+body.ui4 h2{font-size:16px;font-weight:700;letter-spacing:-.01em}
+body.ui4 .hemo{font-size:.85em;opacity:.55;filter:saturate(.6);margin-right:2px}
+body.ui4 .small{font-size:13px}
+body.ui4 .muted{color:var(--mut)}
+/* fichas y filtros */
+body.ui4 .fchip{border:1px solid transparent;background:var(--chip);border-radius:var(--r-full);padding:7px 13px;font-size:13px;font-weight:500;min-height:34px;display:inline-flex;align-items:center;gap:5px}
+body.ui4 .fchip.on,body.ui4 .fchip:has(input:checked){background:var(--pri-ton2);color:var(--ink);border-color:color-mix(in srgb,var(--pri) 35%,transparent)}
+body.ui4 .chip{border-radius:var(--r-full);padding:2px 8px;font-size:11.5px;font-weight:600}
+/* campos */
+body.ui4 input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),body.ui4 select,body.ui4 textarea{border-radius:var(--r-sm);border:1px solid var(--line);background:var(--card);min-height:42px;padding:8px 12px;transition:border-color .12s,box-shadow .12s}
+body.ui4 input:focus,body.ui4 select:focus,body.ui4 textarea:focus{border-color:var(--pri);box-shadow:0 0 0 3px color-mix(in srgb,var(--pri) 18%,transparent);outline:0}
+@media (max-width:767px){body.ui4 input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),body.ui4 select{min-height:46px}}
+body.ui4 label{font-weight:600;font-size:13px;color:var(--mut)}
+/* foco con teclado */
+body.ui4 :focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+body.ui4 button:focus:not(:focus-visible){outline:0}
+/* estados vacíos */
+body.ui4 #view .card>p.small.muted:only-child,body.ui4 #view .card>.ih+p.small.muted:last-child,body.ui4 #view .card>h2+p.small.muted:last-child{text-align:center;padding:14px 8px;background:var(--bg);border-radius:var(--r-md);margin:6px 0 0}
+/* avisos */
+body.ui4 #aviso,body.ui4 #deshacer{border-radius:var(--r-md);box-shadow:var(--e2)}
+
+/* ---------- Fase 2: íconos SVG ---------- */
+body.ui4 .ic{width:22px;height:22px;display:block;flex:none}
+body.ui4 header .ic{width:21px;height:21px}
+body.ui4 #mods.navx .mi .ic{width:23px;height:23px;margin:0 auto}
+body.ui4 #btnNuevo .solo-movil{display:none}
+/* en el celular, crear va en el ＋ central (su primera opción es la del módulo abierto) */
+@media (max-width:767px){body.ui4 header>.b.p:not(#hdPer):not(#btnBandeja){display:none!important}
+  body.ui4 #view .card>.filters:has(>select),body.ui4 #view>.filters:has(>select){display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  body.ui4 #view .filters:has(>select)>input{grid-column:1/-1}}
+@media (min-width:1100px){body.ui4.menuv2 #mods.navx .mi .ic{width:20px;height:20px}}
+/* ＋ central */
+body.ui4 #fabMas{display:none}
+@media (max-width:767px){
+  body.ui4.menuv2 #mods.navx #fabMas{display:flex!important;flex:0 0 56px;align-self:center;align-items:center;justify-content:center;width:56px;height:56px;margin:-22px 4px 0;border-radius:var(--r-full);background:var(--pri);color:var(--onpri);border:4px solid var(--bg);box-shadow:0 6px 16px color-mix(in srgb,var(--pri) 40%,transparent);padding:0!important}
+  body.ui4.menuv2 #mods.navx #fabMas .ic{width:26px;height:26px}
+  body.ui4.menuv2 #mods.navx #fabMas[hidden]{display:none!important}
+}
+#fabSheet{position:fixed;inset:0;z-index:60;pointer-events:none}
+#fabSheet .msfondo{position:absolute;inset:0;background:#0006;opacity:0;transition:opacity .18s}
+#fabSheet .mspanel{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:20px 20px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .18s;box-shadow:0 -8px 30px #0003}
+#fabSheet.on{pointer-events:auto}#fabSheet.on .msfondo{opacity:1}#fabSheet.on .mspanel{transform:none}
+#fabSheet .fabq{display:flex;gap:8px;margin-bottom:14px}#fabSheet .fabq input{flex:1;min-width:0;font-size:16px}
+#fabSheet .msgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#fabSheet .msgrid button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 4px;border:0;border-radius:var(--r-md);background:var(--bg);color:var(--ink);min-height:72px}
+#fabSheet .mi{font-size:22px}#fabSheet .ml{font-size:12px;font-weight:600;text-align:center}
+/* movimientos: filas con ícono */
+@media (max-width:767px){
+  body.ui4 .mcard .mc{position:relative;padding:11px 4px 11px 54px;min-height:64px;border-bottom:1px solid var(--line)}
+  body.ui4 .mcard .mc .mico{position:absolute;left:4px;top:12px;width:40px;height:40px;border-radius:12px;background:var(--chip);display:grid;place-items:center;font-size:19px}
+  body.ui4 .mcard .mc .t{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+  body.ui4 .mcard .mc .t>span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}
+}
+/* monto grande */
+body.ui4 #dlg input.monto4{font-size:26px!important;font-weight:700;min-height:56px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+/* una sola barra de formato en el celular (la de sobre el teclado) */
+@media (max-width:759px){body.ui4 #dlg .tb [data-mk]{display:none}}
+/* Finanzas: encabezado más bajo */
+@media (max-width:767px){body.ui4 header #tabsG button{padding:4px 11px;min-height:32px}body.ui4.menuv2 header nav button{min-height:40px}}
+
+/* ---------- Fase 3: PC ---------- */
+@media (min-width:1100px){
+  /* editar en un panel a la derecha: la lista sigue a la vista */
+  body.ui4 dialog:has(>.bd)[open]{margin:0 0 0 auto;width:min(480px,40vw);max-width:none;height:100dvh;max-height:100dvh;border-radius:20px 0 0 20px;border:0;display:flex;flex-direction:column;box-shadow:-12px 0 40px rgb(15 23 42 / .18);animation:panel4 .18s ease-out}
+  body.ui4 dialog:has(>.bd)[open]>.bd{flex:1 1 auto;max-height:none;min-height:0;overflow:auto}
+  body.ui4 dialog:has(>.bd)[open]::backdrop{background:rgb(15 23 42 / .18)}
+  body.ui4 #view{max-width:1280px;margin-left:auto;margin-right:auto}
+}
+@keyframes panel4{from{transform:translateX(40px);opacity:.5}to{transform:none;opacity:1}}
+@media (min-width:900px){
+  /* tablas con encabezado fijo */
+  body.ui4 .card>.tw:has(table.mov){max-height:calc(100dvh - 240px);overflow:auto}
+  body.ui4 table th{position:sticky;top:0;z-index:1;background:var(--card);box-shadow:0 1px 0 var(--line)}
+  body.ui4 table td{padding-top:9px;padding-bottom:9px}
+  body.ui4 table tr.click:hover td{background:var(--chip)}
+  body.ui4 table .n{text-align:right;font-variant-numeric:tabular-nums}
+}
+/* modo oscuro: borde en vez de sombra */
+:root[data-tema="oscuro"] body.ui4 .card,:root[data-tema="oscuro"] body.ui4 .kpi{box-shadow:none;border:1px solid var(--line)}
+@media (prefers-color-scheme:dark){:root:not([data-tema]) body.ui4 .card,:root:not([data-tema]) body.ui4 .kpi{box-shadow:none;border:1px solid var(--line)}}
+:root[data-tema="oscuro"] body.ui4 button.b.p{color:var(--onpri)}
+@media (max-width:767px){body.ui4 #view .filters:has(>select)>.seg{grid-column:1/-1}body.ui4 #view .filters:has(>select)>select{width:100%;min-width:0}}
+@media (min-width:768px){
+  body.ui4.menuv2 #mods.navx #fabMas{display:none!important}
+  /* PC: fila 1 identidad y acciones; fila 2 grupos y sub-pestañas */
+  body.ui4 header{flex-wrap:wrap;row-gap:4px}
+  body.ui4 header>nav{order:20;flex:1 1 auto}
+  body.ui4 header>#tabsG{order:19;flex:0 0 auto}
+  body.ui4 header>nav:not([hidden]){margin-top:2px}
+}
+body.ui4 header #st{font-size:0;min-width:14px;max-width:24px;overflow:visible;padding:4px 2px;cursor:pointer}
+body.ui4 header #st::before{margin:0}
+@media (min-width:768px){
+  body.ui4 header>h1,body.ui4 header>#hdPer{order:0}
+  body.ui4 header>#st{order:1;margin-left:6px}
+  body.ui4 header>.sp{order:2;flex:1 1 auto}
+  body.ui4 header>.b,body.ui4 header>#hdSep{order:3}
+  body.ui4 header::after{content:"";order:18;flex-basis:100%;height:0}
+}
+body.ui4 table.mov td:first-child{white-space:nowrap}
+body.ui4 #view label.small:has(>select){display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;max-width:100%}
+body.ui4 #view label.small>select{flex:1 1 160px;min-width:0;max-width:100%;width:auto}
+@media (max-width:767px){body.ui4 .kpi{min-width:0;padding:12px}body.ui4 .kpi .v{font-size:22px}body.ui4 .kpis{grid-template-columns:repeat(auto-fit,minmax(0,1fr))}}
+body.ui4 dialog .ft{flex-wrap:wrap;row-gap:8px}
