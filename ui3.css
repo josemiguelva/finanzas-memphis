@@ -232,3 +232,19 @@ dialog .lgAqui{margin-top:4px}#lugDlg .lgit{display:block;width:100%;text-align:
 #qhBox .fchip.qh.lej{font-size:.9em;opacity:.6}
 #qhBox .qhmas{border-style:dashed;background:transparent}
 #qhBox .qhres{color:var(--mut);margin-top:2px}#qhBox .qhayuda{margin:0 0 2px}
+/* teclado abierto: la ventana sube y sus botones quedan sobre la barra de escritura */
+@media (max-width:767px){
+  body.ui3 dialog:has(>.bd)[open]{margin-bottom:var(--kb,0px);max-height:calc(92dvh - var(--kb,0px))}
+  body.ui3 dialog:has(#kbBar)>.ft{padding-bottom:calc(58px + env(safe-area-inset-bottom))}
+}
+/* Biblioteca: «⋯» en la tarjeta */
+.it .ih{position:relative}.it .ih .itmas{order:99;margin-left:auto;min-height:32px;min-width:36px;padding:0 8px;background:transparent;border:0;color:var(--mut);font-size:18px;line-height:1}
+/* etiquetas: las sugerencias salen solo al escribir o tocar el campo, en una fila */
+@media (max-width:767px){
+  .ce-wrap .ce-sug{display:none}
+  .ce-wrap:focus-within .ce-sug{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;scrollbar-width:none;padding:4px 0}
+  .ce-wrap:focus-within .ce-sug::-webkit-scrollbar{display:none}
+  .ce-wrap .ce-sug .ce-s{flex:none}
+}
+.bvrow .itmas{margin-left:auto;flex:none;min-height:36px;min-width:36px;background:transparent;border:0;color:var(--mut);font-size:18px;padding:0 6px}
+.bvcard,.bvfich{position:relative}.bvcard>.itmas,.bvfich>.itmas{position:absolute;top:4px;right:4px;min-height:32px;min-width:32px;background:color-mix(in srgb,var(--card) 85%,transparent);border:0;border-radius:999px;color:var(--mut);font-size:18px;padding:0}
