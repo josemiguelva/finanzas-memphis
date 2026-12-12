@@ -11,6 +11,7 @@ function normDatosP(d){d=d&&typeof d==="object"?d:{};const s=(v,n)=>v==null?"":S
   const o={rel:s(d.rel,80),grupo:GRUPOS.some(g=>g[0]===d.grupo)||/^[\p{L}\p{N} _.-]{1,40}$/u.test(String(d.grupo||""))?String(d.grupo||""):"",sub:[...new Set(lst(d.sub,40,10))],tel:lst(d.tel,40,8).map(t=>t.replace(/[^\d+()\- ]/g,"")).filter(Boolean),email:lst(d.email,200,6).filter(e=>/^[^\s@<>"]+@[^\s@<>"]+$/.test(e)),
     dir:s(d.dir,400),cumple:/^\d{4}-\d{2}-\d{2}$/.test(String(d.cumple||""))?String(d.cumple):"",org:s(d.org,200),cargo:s(d.cargo,200),web:/^https:\/\//i.test(String(d.web||""))?s(d.web,500):"",salud:d.salud===true};
   o.extra=(Array.isArray(d.extra)?d.extra:[]).filter(x=>x&&typeof x==="object").map(x=>({k:s(x.k,60),v:s(x.v,400)})).filter(x=>x.k&&x.v).slice(0,20);
+  {const g=d.geo;if(g&&typeof g==="object"&&isFinite(+g.lat)&&isFinite(+g.lon)&&Math.abs(+g.lat)<=90&&Math.abs(+g.lon)<=180&&(+g.lat||+g.lon))o.geo={lat:+(+g.lat).toFixed(6),lon:+(+g.lon).toFixed(6),r:Math.min(1000,Math.max(10,Math.round(+g.r||30)))}}
   for(const k of Object.keys(o))if(o[k]===""||o[k]===false||(Array.isArray(o[k])&&!o[k].length))delete o[k];
   if(d.tesis&&typeof d.tesis==="object"){const T=d.tesis,fe=v=>/^\d{4}-\d{2}-\d{2}$/.test(String(v||""))?String(v):"";o.tesis={titulo:s(T.titulo,300),programa:s(T.programa,200),inicio:fe(T.inicio),hitos:(Array.isArray(T.hitos)?T.hitos:[]).filter(x=>x&&typeof x==="object"&&s(x.n,200)).map(x=>({n:s(x.n,200),fecha:fe(x.fecha),hecho:x.hecho===true})).slice(0,40)}}
   return o}
@@ -150,12 +151,19 @@ function lugarExtra(f){const ks=[f.nombre,...f.alias].map(claveF);const R=(S.sal
 function editarLugar(f){const nf=f||{id:uid(),nombre:"",tipo:"lugar",alias:[],nota:"",creado:new Date().toISOString(),editado:"",datos:{}};const d=datosP(nf);
   dlg(f?"Editar lugar":"Nuevo lugar",`<label>Nombre</label><input id="fiN" value="${esc(nf.nombre)}" placeholder="Ej.: Universidad, oficina" style="width:100%">
    <label>Cómo lo llamas al escribir (atajos, separados por coma)</label><input id="fiA" value="${esc(nf.alias.join(", "))}" placeholder="mi trabajo, la Nacional, la U" style="width:100%">
-   <label>Dirección</label><input id="pDir" value="${esc(d.dir||"")}" style="width:100%"><label>Notas</label><textarea id="fiNo" rows="4" style="width:100%">${esc(nf.nota)}</textarea>
+   <label>Dirección</label><input id="pDir" value="${esc(d.dir||"")}" style="width:100%">
+   <label>📍 Ubicación</label><div class="filters" id="pGeoB"><span class="small" id="pGeoT"></span><button type="button" class="b s" id="pGeoAq">📍 Usar donde estoy</button><label class="small">Radio <input type="number" id="pGeoR" min="10" max="1000" step="5" style="width:80px"> m</label><a class="small" id="pGeoM" target="_blank" rel="noopener">ver en el mapa</a><button type="button" class="b s" id="pGeoX">Quitar</button></div>
+   <label>Notas</label><textarea id="fiNo" rows="4" style="width:100%">${esc(nf.nota)}</textarea>
    <p class="small muted">Al escribir «almuerzo en mi casa» o «fui a la Nacional», el campo Lugar se llena solo.</p>`,
    [...(f?[["Borrar","",()=>{if(!confirm("¿Borrar el lugar?"))return;S.fichas=S.fichas.filter(x=>x.id!==f.id);(S.eliminados=S.eliminados||[]).push({id:f.id,fecha:new Date().toISOString()});changed();cerrar();TD.ficha="";render()}]]:[]),["Cancelar","",cerrar],
     ["Guardar","p",()=>{const n=$("#fiN").value.trim();if(!n){alert("Pon un nombre");return}if(!f&&fichaDe(n,"lugar")){alert("Ya existe ese lugar");return}
-     Object.assign(nf,{nombre:n,alias:[...new Set($("#fiA").value.split(/[,;]/).map(x=>x.trim()).filter(Boolean))],nota:$("#fiNo").value,datos:normDatosP({...d,dir:$("#pDir").value}),editado:new Date().toISOString()});
-     if(!f)(S.fichas=S.fichas||[]).push(nf);changed();cerrar();TD.vista="fichas";TD.ficha=nf.id;render()}]])}
+     Object.assign(nf,{nombre:n,alias:[...new Set($("#fiA").value.split(/[,;]/).map(x=>x.trim()).filter(Boolean))],nota:$("#fiNo").value,datos:normDatosP({...d,dir:$("#pDir").value,geo:GEO_ED.g?{...GEO_ED.g,r:+$("#pGeoR").value||30}:null}),editado:new Date().toISOString()});
+     if(!f)(S.fichas=S.fichas||[]).push(nf);changed();cerrar();TD.vista="fichas";TD.ficha=nf.id;render()}]])
+  GEO_ED.g=d.geo?{...d.geo}:null;const pinta=()=>{const g=GEO_ED.g;$("#pGeoT").textContent=g?`${g.lat.toFixed(5)}, ${g.lon.toFixed(5)}`:"Sin coordenadas";$("#pGeoR").value=g?g.r||30:30;$("#pGeoR").disabled=!g;const m=$("#pGeoM");m.hidden=!g;if(g)m.href=`https://www.google.com/maps/search/?api=1&query=${g.lat},${g.lon}`;$("#pGeoX").hidden=!g};pinta();
+  $("#pGeoX").onclick=()=>{GEO_ED.g=null;pinta()};
+  $("#pGeoAq").onclick=async()=>{if(typeof miPosicion!=="function")return;aviso("📍 Buscando tu ubicación…");try{const p=await miPosicion();GEO_ED.g={lat:+p.lat.toFixed(6),lon:+p.lon.toFixed(6),r:+$("#pGeoR").value||30};pinta();aviso(`📍 Ubicación tomada (±${p.acc} m)`);
+    if(!$("#pDir").value.trim()&&typeof nombreOSM==="function"){const o=await nombreOSM(p);if(o&&o.dir&&!$("#pDir").value.trim())$("#pDir").value=o.dir}}catch(e){alert(e.message)}}}
+const GEO_ED={g:null};
 
 // ---------------------------------------------------------------- apariencia (por dispositivo)
 function apariencia(){const t=localStorage.getItem("memphisTema")||"auto",a=localStorage.getItem("memphisAcento")||"azul";

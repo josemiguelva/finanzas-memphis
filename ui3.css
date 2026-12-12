@@ -223,3 +223,4 @@ body.ui3 header #tabs #tabImp[hidden]{display:none!important}
 @media (max-width:767px){body.ui3.menuv2 header #tabsG{order:10;flex:1 1 100%;margin:4px -10px 0;padding:2px 8px}}
 /* cifras alineadas en tablas, saldos y fechas */
 body.ui3 table td,body.ui3 .n,body.ui3 .kpi .v{font-variant-numeric:tabular-nums}
+dialog .lgAqui{margin-top:4px}#lugDlg .lgit{display:block;width:100%;text-align:left;margin:4px 0}
