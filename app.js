@@ -100,7 +100,7 @@ const isTC=c=>/VISA|MASTER|TC|TARJETA/i.test(c||"");
 //   clave = PBKDF2-SHA256(frase, salt, 600.000 iteraciones) → AES-256-GCM
 //   dentro va todo el estado, incluida la "llave de datos" (dek) con la que se cifran los adjuntos.
 // Adjunto (.fma): "FMA1" + iv(12) + AES-256-GCM(dek, contenido)  (AAD = "fma|"+sha)
-const APP_VERSION="2026.12.10-barra";
+const APP_VERSION="2026.12.12-v4";
 const APP_ID="finanzas-memphis",FORMATO=3,ITER=600000,AAD_DATOS=new TextEncoder().encode("finanzas-memphis|datos");
 const CR={kek:null,salt:null,dek:null,deks:new Map()};
 const enc=new TextEncoder(),dec=new TextDecoder();
@@ -239,7 +239,7 @@ function migrar(st){
      const ok={};for(const k of ["mov","venc","rec","diario","salud","biblio"])for(const o of t[k]||[])ok[k+"|"+o.id]=o;
      st.papelera=P.map(p=>({tipo:p.tipo,fecha:String(p.fecha),obj:ok[p.tipo+"|"+String(p.obj.id)]})).filter(p=>p.obj).slice(-500)}else st.papelera=[]}
   st.restauracion=st.restauracion&&ID.test(String(st.restauracion.id))&&/^[\dT:.Z-]{10,30}$/.test(String(st.restauracion.fecha))?{id:String(st.restauracion.id),fecha:String(st.restauracion.fecha),de:str(st.restauracion.de).slice(0,30)}:null;
-  st.eliminados=(Array.isArray(st.eliminados)?st.eliminados:[]).filter(x=>x&&ID.test(String(x.id))).map(x=>({id:String(x.id),fecha:str(x.fecha).slice(0,30)}));
+  st.eliminados=(Array.isArray(st.eliminados)?st.eliminados:[]).filter(x=>x&&ID.test(String(x.id))).map(x=>({id:String(x.id),fecha:str(x.fecha).slice(0,30),...(x.h?{h:str(x.h).slice(0,300)}:{})}));
   if(st.saldos&&typeof st.saldos==="object"){const s=st.saldos;st.saldos={fecha:ISO.test(String(s.fecha))?s.fecha:"2026-01-01",nota:str(s.nota),
     cuentas:(Array.isArray(s.cuentas)?s.cuentas:[]).map(c=>({nombre:str(c.nombre),saldo:+c.saldo||0})),
     deudas:(Array.isArray(s.deudas)?s.deudas:[]).map(d=>({nombre:str(d.nombre),saldo:+d.saldo||0,tipo:["tarjeta","credito","leasing"].includes(d.tipo)?d.tipo:"credito",cuota:+d.cuota||0}))}}
@@ -474,9 +474,9 @@ async function verRespaldo(x){let R;try{R=await abrirBk(await bkLeer(x))}catch(e
 // ---- Papelera (30 días) y Deshacer
 function aPapelera(tipo,obj){S.papelera=S.papelera||[];S.papelera.push({tipo,obj:structuredClone(obj),fecha:new Date().toISOString()});
   const lim=new Date(Date.now()-30*864e5).toISOString();S.papelera=S.papelera.filter(p=>p.fecha>=lim).slice(-500)}
-function borrarConPapelera(tipo,id){const L=S[tipo]||[];const o=L.find(x=>x.id===id);if(!o)return;S[tipo]=L.filter(x=>x.id!==id);(S.eliminados=S.eliminados||[]).push({id,fecha:new Date().toISOString()});aPapelera(tipo,o);changed();
+function borrarConPapelera(tipo,id){const L=S[tipo]||[];const o=L.find(x=>x.id===id);if(!o)return;S[tipo]=L.filter(x=>x.id!==id);(S.eliminados=S.eliminados||[]).push({id,fecha:new Date().toISOString(),...(tipo==="mov"?{h:huellaMovImp(o)}:{})});aPapelera(tipo,o);changed();
   deshacer(`${tipo==="mov"?"Movimiento":tipo==="venc"?"Vencimiento":tipo==="diario"?"Entrada del diario":tipo==="salud"?"Registro de salud":tipo==="biblio"?"Elemento de la biblioteca":"Recurrente"} eliminad${tipo==="diario"?"a":"o"}`,()=>restaurarDePapelera(S.papelera.length-1,true))}
-function restaurarDePapelera(i,silencio){const p=S.papelera[i];if(!p)return;const y=structuredClone(p.obj);const viejo=y.id;y.id=uid();{const pk={mov:"m",diario:"d",salud:"s",venc:"v",rec:"r",biblio:"b"}[p.tipo];if(pk)for(const v of S.vinculos||[]){if(v.a===pk+":"+viejo)v.a=pk+":"+y.id;if(v.b===pk+":"+viejo)v.b=pk+":"+y.id}}y.editado=new Date().toISOString();(S[p.tipo]=S[p.tipo]||[]).push(y);S.papelera.splice(i,1);changed();if(!silencio)aviso("Recuperado");render()}
+function restaurarDePapelera(i,silencio){const p=S.papelera[i];if(!p)return;const y=structuredClone(p.obj);const viejo=y.id;y.id=uid();{const pk={mov:"m",diario:"d",salud:"s",venc:"v",rec:"r",biblio:"b"}[p.tipo];if(pk)for(const v of S.vinculos||[]){if(v.a===pk+":"+viejo)v.a=pk+":"+y.id;if(v.b===pk+":"+viejo)v.b=pk+":"+y.id}}y.editado=new Date().toISOString();(S[p.tipo]=S[p.tipo]||[]).push(y);if(p.tipo==="mov")for(const e of S.eliminados||[])if(e.id===viejo)delete e.h;S.papelera.splice(i,1);changed();if(!silencio)aviso("Recuperado");render()}
 function deshacer(texto,fn){let d=$("#deshacer");if(!d){d=document.createElement("div");d.id="deshacer";document.body.appendChild(d)}
   {const dl=$("#dlg"),host=dl&&dl.open?dl:document.body;if(d.parentNode!==host)host.appendChild(d)} // con un diálogo abierto, el aviso va dentro para poder tocarlo
   d.innerHTML=`<span>${esc(texto)}</span><button class="b s">Deshacer</button>`;d.classList.add("on");clearTimeout(d._t);
@@ -1002,8 +1002,8 @@ function alertasRec(){const o=[];for(const r of S.rec||[]){if(!r.activo)continue
 function autoRegistrar(){ // recurrentes que no pasan por el banco (efectivo, otra cuenta): se anotan solos al llegar la fecha
   let n=0;const hoy=hoyISO();
   for(const r of S.rec||[]){if(!r.activo||!r.autoRegistro)continue;const desde=r.ultimoAuto?restarDias(r.ultimoAuto,-1):hoy;
-    for(const f of ocurrencias(r,desde,hoy)){const {monto,cuenta}=vigenteEn(r,f);if(S.mov.some(m=>m.recId===r.id&&m.fecha===f))continue;if(typeof recPagadoEn==="function"){const p=recPagadoEn(r,f)||(monto>0?candidatoSuelto(r,f,monto):null);if(p&&(p.recId===r.id||!monto||Math.abs(p.valor-monto)<=Math.max(50,monto*0.005)||recPagadoEn(r,f))){const m=S.mov.find(y=>y.id===p.id);if(m&&!m.recId){m.recId=r.id;m.editado=new Date().toISOString();VINC_AR++}continue}}
-      S.mov.push({id:uid(),fecha:f,cuenta,desc:"",estab:r.comercio||r.nombre,concepto:r.nombre,categoria:r.categoria||"",tipo:tipoParaCuenta(cuenta,"Gasto débito"),valor:monto||0,origen:"recurrente",conciliacion:"",revisar:monto?"":"Recurrente sin valor: escríbelo",nota:"Anotado automáticamente (recurrente)",adjuntos:[],recId:r.id,editado:new Date().toISOString()});n++}
+    for(const f of ocurrencias(r,desde,hoy)){const {monto,cuenta}=vigenteEn(r,f),idAR=("ar-"+r.id+"-"+f).slice(0,64);if(S.mov.some(m=>m.id===idAR||(m.recId===r.id&&m.fecha===f))||(S.eliminados||[]).some(x=>x.id===idAR))continue;if(typeof recPagadoEn==="function"){const p=recPagadoEn(r,f)||(monto>0?candidatoSuelto(r,f,monto):null);if(p&&(p.recId===r.id||!monto||Math.abs(p.valor-monto)<=Math.max(50,monto*0.005)||recPagadoEn(r,f))){const m=S.mov.find(y=>y.id===p.id);if(m&&!m.recId){m.recId=r.id;m.editado=new Date().toISOString();VINC_AR++}continue}}
+      S.mov.push({id:idAR,fecha:f,cuenta,desc:"",estab:r.comercio||r.nombre,concepto:r.nombre,categoria:r.categoria||"",tipo:tipoParaCuenta(cuenta,"Gasto débito"),valor:monto||0,origen:"recurrente",conciliacion:"",revisar:monto?"":"Recurrente sin valor: escríbelo",nota:"Anotado automáticamente (recurrente)",adjuntos:[],recId:r.id,editado:new Date().toISOString()});n++}
     if(ocurrencias(r,desde,hoy).length){r.ultimoAuto=hoy;r.editado=new Date().toISOString()}}
   if(n){changed();aviso(`${n} pago${n>1?"s":""} recurrente${n>1?"s":""} anotado${n>1?"s":""} automáticamente (efectivo u otra cuenta).`)}else if(VINC_AR){VINC_AR=0;changed()}VINC_AR=0;return n}
 let VINC_AR=0;
@@ -1507,14 +1507,18 @@ function exportCsv(){const ws=XLSX.utils.json_to_sheet(filasExport());descargar(
 let MODO="mov",PREV=[];
 function importar(){
   dlg("Importar movimientos",`
-   <p class="small">Puedes traer:</p>
+   <label for="iTx" style="margin-top:0">Pega mensajes del banco o una tabla</label><textarea id="iTx" placeholder="Pega aquí: «Compraste $50.900 en … con tu T.Cred *1234», correos de Nequi, o una tabla copiada…" style="min-height:120px"></textarea>
+   <div class="filters" style="margin:6px 0"><button class="b p" id="iAnal">🔎 Revisar lo pegado</button><button class="b" id="iArch">📄 Elegir archivo (CSV o Excel)…</button></div>
+   <label>Cuenta por defecto (si el archivo no lo dice)</label><input id="iCu" list="lCu2" value="${esc(S.cuentas[0]||"")}"><datalist id="lCu2">${S.cuentas.map(c=>`<option>${esc(c)}</option>`).join("")}</datalist>
+   <details class="small" style="margin-top:10px"><summary><b>❔ ¿Qué puedo importar?</b></summary>
    <ul class="small"><li><b>CSV de tu convertidor de extractos</b> (movimientos_cuentas.csv o movimientos_tarjetas.csv de las carpetas <i>sin_password/consolidado</i>).</li>
    <li><b>Excel o CSV</b> descargado de la sucursal virtual de tu banco o billetera digital (te pido qué columna es cada cosa).</li>
    <li><b>Texto pegado</b>: notificaciones o correos de Bancolombia/Nequi (“Compraste $50.900 en … con tu T.Cred *1234”, “Pagaste …”, “Transferiste …”, “Recibiste …”). También sirve una tabla copiada.</li>
-   <li><b>Tarjeta de crédito:</b> además de <i>movimientos_tarjetas.csv</i> (trae las cuotas, la tasa y el saldo de cada compra), importa <i>resumen_tarjetas.csv</i> (fecha límite, pago mínimo y total, deuda, cupo) y <i>tasas_tarjetas.csv</i>.</li></ul>
-   <label>Cuenta por defecto (si el archivo no lo dice)</label><input id="iCu" list="lCu2" value="${esc(S.cuentas[0]||"")}"><datalist id="lCu2">${S.cuentas.map(c=>`<option>${esc(c)}</option>`).join("")}</datalist>
-   <label>Texto para pegar</label><textarea id="iTx" placeholder="Pega aquí mensajes o una tabla…"></textarea>`,
-   [["Cancelar","",cerrar],["Elegir archivo…","",()=>{MODO="mov";$("#fileIn").value="";$("#fileIn").click()}],["Analizar texto","p",()=>{const t=$("#iTx").value;if(!t.trim())return;const rows=parseTexto(t,$("#iCu").value);previsualizar(rows,"texto pegado")}]]);
+   <li><b>Tarjeta de crédito:</b> además de <i>movimientos_tarjetas.csv</i> (trae las cuotas, la tasa y el saldo de cada compra), importa <i>resumen_tarjetas.csv</i> (fecha límite, pago mínimo y total, deuda, cupo) y <i>tasas_tarjetas.csv</i>.</li>
+   <li>Antes de guardar ves la lista: lo que <b>ya existe</b> o <b>borraste antes</b> llega desmarcado.</li></ul></details>`,
+   [["Cancelar","",cerrar]]);
+  const anal=()=>{const t=$("#iTx").value;if(!t.trim()){$("#iTx").focus();return}const rows=parseTexto(t,$("#iCu").value);previsualizar(rows,"texto pegado")};
+  $("#iAnal").onclick=anal;$("#iArch").onclick=()=>{MODO="mov";$("#fileIn").value="";$("#fileIn").click()};
 }
 $("#fileIn").onchange=async e=>{const f=e.target.files[0];if(!f)return;
   try{
@@ -1614,17 +1618,19 @@ function parseTexto(t,cu){if(t.length>300000){alert("El texto pegado es muy larg
 function conciliar(m,usados){if(m.tipo==="Rendimientos")return null;const w=isTC(m.cuenta)?S.ventana.tc:S.ventana.banco,tol=S.ventana.tolerancia/100;const d0=new Date(m.fecha);
   let best=null,bs=1e9;for(const x of S.mov){if(usados.has(x.id)||x.origen==="importado"&&x.conciliacion!=="solo_registro"||!(x.conciliacion==="solo_registro"||x.conciliacion==="pendiente"||x.origen==="manual"&&x.conciliacion!=="conciliado"))continue;
     const dd=Math.abs((new Date(x.fecha)-d0)/864e5);if(dd>w)continue;const dv=Math.abs(x.valor-m.valor);if(dv>Math.max(1,m.valor*tol))continue;const sc=dv*10+dd+(isTC(x.cuenta)!==isTC(m.cuenta)?50:0);if(sc<bs){bs=sc;best=x}}return best}
+// huella de un movimiento para importar: fecha | valor | descripción normalizada | cuenta (igual a m.hash de los importados)
+function huellaMovImp(m){return m.hash||[m.fecha,Math.round(m.valor),String(m.desc||"").toUpperCase().replace(/\s+/g," "),m.cuenta].join("|")}
 function previsualizar(rows,origen){if(!rows)return;rows.forEach((m,i)=>{if(m&&m.orden==null)m.orden=i});const hashes=new Set(S.mov.map(m=>m.hash||[m.fecha,Math.round(m.valor),String(m.desc||"").toUpperCase().replace(/\s+/g," "),m.cuenta].join("|")));
   if(!rows.length){cerrar();return}
   { // compras ya registradas: se actualizan sus cuotas con el extracto más reciente (sin duplicarlas)
     const porHash={};for(const m of S.mov)porHash[m.hash||[m.fecha,Math.round(m.valor),String(m.desc||"").toUpperCase().replace(/\s+/g," "),m.cuenta].join("|")]=m;let up=0;
     for(const r of rows){if(!r.tc)continue;const x=porHash[r.hash];if(x&&(!x.tc||(x.tc.corte||"")<=r.tc.corte)){x.tc=r.tc;x.editado=new Date().toISOString();up++}}
     if(up){changed();aviso(`${up} compras a cuotas actualizadas con el extracto`)}}
-  const usados=new Set();const ini=(S.saldos&&S.saldos.fecha)||"2026-01-01";PREV=rows.map(m=>{if(m.fecha<ini)return{m,acc:"old"};if(hashes.has(m.hash))return{m,acc:"dup"};const c=conciliar(m,usados);if(c){usados.add(c.id);return{m,acc:"conc",con:c}}return{m,acc:"nuevo"}});
-  const ord={nuevo:0,conc:1,dup:2,old:3};PREV.sort((a,b)=>ord[a.acc]-ord[b.acc]||a.m.fecha.localeCompare(b.m.fecha));const n=k=>PREV.filter(p=>p.acc===k).length;
-  dlg(`Revisar antes de importar · ${origen}`,`<p class="small"><b>${n("nuevo")}</b> nuevos · <b>${n("conc")}</b> coinciden con algo que ya anotaste (se unen) · <b>${n("dup")}</b> ya estaban (se ignoran)${n("old")?` · <b>${n("old")}</b> son anteriores a ${esc((S.saldos||{}).fecha||"")} (desmarcados)`:""}</p>
+  const BORRH=new Set((S.eliminados||[]).filter(x=>x.h).map(x=>x.h));const usados=new Set();const ini=(S.saldos&&S.saldos.fecha)||"2026-01-01";PREV=rows.map(m=>{if(m.fecha<ini)return{m,acc:"old"};if(hashes.has(m.hash))return{m,acc:"dup"};if(BORRH.has(m.hash))return{m,acc:"borr"};const c=conciliar(m,usados);if(c){usados.add(c.id);return{m,acc:"conc",con:c}}return{m,acc:"nuevo"}});
+  const ord={nuevo:0,conc:1,dup:2,borr:3,old:4};PREV.sort((a,b)=>ord[a.acc]-ord[b.acc]||a.m.fecha.localeCompare(b.m.fecha));const n=k=>PREV.filter(p=>p.acc===k).length;
+  dlg(`Revisar antes de importar · ${origen}`,`<p class="small"><b>${n("nuevo")}</b> nuevos · <b>${n("conc")}</b> coinciden con algo que ya anotaste (se unen) · <b>${n("dup")}</b> ya estaban (se ignoran)${n("borr")?` · <b>${n("borr")}</b> los borraste antes (desmarcados)`:""}${n("old")?` · <b>${n("old")}</b> son anteriores a ${esc((S.saldos||{}).fecha||"")} (desmarcados)`:""}</p>${n("dup")+n("old")+n("borr")?`<label class="small"><input type="checkbox" id="pvOc" checked> Ocultar los que ya estaban o borraste</label>`:""}
   <div class="tw" style="max-height:52vh"><table><tr><th></th><th>Fecha</th><th>Descripción</th><th>Tipo</th><th class="n">Valor</th><th>Qué pasará</th></tr>
-  ${PREV.map((p,i)=>`<tr><td><input type="checkbox" data-p="${i}" ${p.acc==="dup"||p.acc==="old"?"":"checked"}></td><td>${p.m.fecha}</td><td class="small">${esc(p.m.desc)}<div class="muted">${esc(p.m.cuenta)}</div></td><td><select data-pt="${i}" style="max-width:160px">${S.tipos.map(t=>`<option ${t.tipo===p.m.tipo?"selected":""}>${esc(t.tipo)}</option>`).join("")}</select></td><td class="n">${fmt(p.m.valor)}</td><td class="small">${p.acc==="old"?'<span class="chip">anterior al inicio</span>':p.acc==="dup"?'<span class="chip">ya existe</span>':p.acc==="conc"?`<span class="chip ok">se une con</span> ${esc(p.con.concepto||p.con.estab)} (${p.con.fecha}, ${fmt(p.con.valor)})`:'<span class="chip bad">nuevo</span>'}</td></tr>`).join("")}</table></div>`,
+  ${PREV.map((p,i)=>`<tr data-acc="${p.acc}"><td><input type="checkbox" data-p="${i}" ${p.acc==="dup"||p.acc==="old"||p.acc==="borr"?"":"checked"}></td><td>${p.m.fecha}</td><td class="small">${esc(p.m.desc)}<div class="muted">${esc(p.m.cuenta)}</div></td><td><select data-pt="${i}" style="max-width:160px">${S.tipos.map(t=>`<option ${t.tipo===p.m.tipo?"selected":""}>${esc(t.tipo)}</option>`).join("")}</select></td><td class="n">${fmt(p.m.valor)}</td><td class="small">${p.acc==="old"?'<span class="chip">anterior al inicio</span>':p.acc==="dup"?'<span class="chip">ya existe</span>':p.acc==="borr"?'<span class="chip warn">lo borraste antes</span>':p.acc==="conc"?`<span class="chip ok">se une con</span> ${esc(p.con.concepto||p.con.estab)} (${p.con.fecha}, ${fmt(p.con.valor)})`:'<span class="chip bad">nuevo</span>'}</td></tr>`).join("")}</table></div>`,
   [["Cancelar","",cerrar],["Importar seleccionados","p",()=>{
     respaldoAuto("antes de importar");
     document.querySelectorAll("[data-pt]").forEach(s=>PREV[+s.dataset.pt].m.tipo=s.value);
@@ -1632,5 +1638,6 @@ function previsualizar(rows,origen){if(!rows)return;rows.forEach((m,i)=>{if(m&&m
       if(p.acc==="conc"){const x=p.con;Object.assign(p.m,{estab:x.estab||p.m.estab,concepto:x.concepto,categoria:x.categoria||p.m.categoria,nota:[x.nota,p.m.nota].filter(Boolean).join(" · "),adjuntos:x.adjuntos||[],conciliacion:"conciliado",filaSheets:x.filaSheets,revisar:""});if(x.recId&&!p.m.recId)p.m.recId=x.recId;if(x.tipo==="Gasto de otra cuenta")p.m.tipo=x.tipo;S.mov=S.mov.filter(y=>y.id!==x.id);c++}
       S.mov.push(p.m);a++});
     changed();cerrar();alert(`${a} movimientos importados (${c} unidos con lo que ya tenías anotado).`);render()}]]);
+  const oc=$("#pvOc");if(oc){const f=()=>document.querySelectorAll("#dlgB tr[data-acc]").forEach(t=>t.hidden=oc.checked&&["dup","old","borr"].includes(t.dataset.acc));oc.onchange=f;f()}
 }
 boot();
