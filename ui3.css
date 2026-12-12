@@ -189,7 +189,10 @@ body.ui3.locked{padding-left:0!important;padding-bottom:0!important}
 body.ui3.locked header h1{display:block!important}
 
 /* ============ Cabecera en tres zonas ============ */
-body.hd3 #btnImp,body.hd3 #btnBandeja,body.hd3 #btnSync,body.hd3 #btnAtajos,body.hd3 #btnAj{display:none!important}
+body.hd3 #btnImp,body.hd3 #btnSync,body.hd3 #btnAtajos,body.hd3 #btnAj,body.hd3 #btnLock,body.hd3 #hdSep{display:none!important}
+body.hd3 #btnBandeja{position:relative}
+body.hd3 #btnBandeja[data-n]:not([data-n=""])::after{content:attr(data-n);position:absolute;top:-3px;right:-3px;min-width:16px;height:16px;padding:0 4px;border-radius:9px;background:var(--bad);color:#fff;font-size:10px;line-height:16px;font-weight:700}
+#hdMenu .hdhr{border:0;border-top:1px solid var(--line);margin:4px 6px}
 body.hd3 #hdPer{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:3px 10px 3px 4px;font-size:13px;font-weight:600;background:var(--chip);border:1px solid var(--line)}
 body.hd3 #hdPer[hidden]{display:none!important}
 body.hd3 #hdPer .av{width:20px;height:20px;font-size:10px}
@@ -248,3 +251,9 @@ dialog .lgAqui{margin-top:4px}#lugDlg .lgit{display:block;width:100%;text-align:
 }
 .bvrow .itmas{margin-left:auto;flex:none;min-height:36px;min-width:36px;background:transparent;border:0;color:var(--mut);font-size:18px;padding:0 6px}
 .bvcard,.bvfich{position:relative}.bvcard>.itmas,.bvfich>.itmas{position:absolute;top:4px;right:4px;min-height:32px;min-width:32px;background:color-mix(in srgb,var(--card) 85%,transparent);border:0;border-radius:999px;color:var(--mut);font-size:18px;padding:0}
+/* 👥 fila de personas en los formularios */
+.ps4{margin:6px 0 10px}.ps4 .ps4t{font-size:13px;font-weight:600;color:var(--mut);margin-bottom:3px}
+.ps4 .ps4f{display:flex;flex-wrap:wrap;gap:6px}.ps4 .ps4o{margin-top:6px;max-height:140px;overflow:auto;padding:4px;border-radius:12px;background:var(--bg)}
+.ps4 .ps4c{opacity:.8}.ps4 .ps4c.on{opacity:1;background:color-mix(in srgb,var(--pri) 16%,var(--card));border-color:color-mix(in srgb,var(--pri) 40%,transparent);font-weight:600}
+.ps4 .ps4m{border-style:dashed;background:transparent;color:var(--mut)}
+@media (max-width:767px){.ps4 .ps4f{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.ps4 .ps4f::-webkit-scrollbar{display:none}.ps4 .ps4f>*{flex:none}}

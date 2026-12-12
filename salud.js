@@ -334,7 +334,7 @@ function guardarS(r,r0){if(GRAB){alert("Detén la grabación antes de guardar.")
   const medidas={};if(vis("medi")){if(nm("#seTe"))medidas.temp=nm("#seTe");if(nm("#sePe"))medidas.peso=nm("#sePe");if(nm("#seTa"))medidas.talla=nm("#seTa");if(/^\d{2,3}\/\d{2,3}$/.test($("#sePa").value.trim()))medidas.pa=$("#sePa").value.trim()}
   const ff=vis("fin")?$("#seFF").value:"";
   Object.assign(r,{fecha:f,hora:$("#seH").value||"",horaFin:vis("hf")?$("#seHF").value||"":"",fechaFin:ff&&ff>=f?ff:"",personas:SEL.per.map(nomPer),sintomas:vis("sint")?SEL.sin.slice():r.sintomas,
-    esp:vis("cita")?$("#seEsp").value.trim():r.esp,medico:vis("cita")?$("#seMed").value.trim():r.medico,lugar:vis("cita")?resolverLugar($("#seL").value.trim()):r.lugar,estado:vis("cita")?$("#seE").value:r.estado,
+    esp:vis("cita")?$("#seEsp").value.trim():r.esp,medico:vis("cita")?$("#seMed").value.trim():r.medico,lugar:$("#seL")&&($("#seL").closest("#seLw")||vis("cita"))?resolverLugar($("#seL").value.trim()):r.lugar,estado:vis("cita")?$("#seE").value:r.estado,
     meds:vis("med")?SEL.meds.filter(m=>m.n):r.meds,vacunas:vis("vac")?SEL.vac.filter(v=>v.v):r.vacunas,medidas:vis("medi")?medidas:r.medidas,
     inc:vis("inc")&&RE_ISO.test($("#seId").value)?{desde:$("#seId").value,dias:Math.round(nm("#seIn"))}:vis("inc")?null:r.inc,adjuntos:(typeof adjFinales==="function"?adjFinales():ADJ.slice()),enlaces:ENL.filter(l=>l.url)});
   if(!titulo&&!texto.trim()&&!r.sintomas.length&&!ADJ.length&&!r.meds.length&&!r.vacunas.length){alert("El registro está vacío.");return}
