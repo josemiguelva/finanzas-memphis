@@ -2,7 +2,7 @@
 // Memphis · 🔒 NOTAS PRIVADAS (segunda capa de cifrado con PIN o frase)
 // · Una llave aleatoria (AES-256-GCM) cifra texto, adjuntos, enlaces, lugar e historial de cada entrada privada.
 //   Esa llave se guarda envuelta dos veces: con tu PIN y con tu clave principal (para recuperarla si olvidas el PIN).
-// · Se ven el día, la hora y el título (si tiene); lo demás queda «••••••» hasta escribir el PIN.
+// · Solo se ven el día y la hora («🔒 Privada»); el título y lo demás quedan cifrados hasta escribir el PIN.
 // · Abiertas solo en memoria: al escribir en disco o en Dropbox siempre se guardan cifradas (envoltura de «sellar»).
 // · Se cierran solas a los N minutos, al bloquear Memphis o con «Cerrar privadas».
 // · La búsqueda normal no las incluye; «🔒 Buscar en privadas» busca solo en ellas.
@@ -27,7 +27,7 @@ function pinDlg(titulo,html){return new Promise(ok=>{let d=$("#pinDlg");if(!d){d
 const inpP=(id,ph)=>`<input type="password" id="${id}" placeholder="${ph}" autocomplete="off" style="width:100%;margin:4px 0">`;
 async function pedirPin(motivo){if(PRIV.key){abrirPor();return true}if(!privLista()){await configurarPin();return!!PRIV.key}
   for(let i=0;i<5;i++){const v=await pinDlg("🔒 Notas privadas",`<p class="small">${esc(motivo||"Escribe tu PIN de notas privadas.")}</p>${inpP("pP","PIN o frase")}${i?'<p class="small neg">PIN incorrecto, intenta otra vez.</p>':""}<p class="small muted"><a href="#" id="pnOlv">¿Lo olvidaste?</a></p>`);
-    if(!v)return false;try{const raw=await desenvolver(S.privada.wPin,await kdfP(v.pP,S.privada.saltP));PRIV.key=await llaveDe(raw);raw.fill(0);abrirPor();return true}catch(e){}}
+    if(!v)return false;try{const raw=await desenvolver(S.privada.wPin,await kdfP(v.pP,S.privada.saltP));PRIV.key=await llaveDe(raw);raw.fill(0);abrirPor();migrarTitulosPriv();return true}catch(e){}}
   return false}
 document.addEventListener("click",e=>{if(e.target&&e.target.id==="pnOlv"){e.preventDefault();const d=$("#pinDlg");if(d&&d._fin)d._fin(null);setTimeout(olvidePin,30)}});
 async function configurarPin(){const v=await pinDlg("🔒 Crear PIN de notas privadas",`<p class="small">Con este PIN (o una frase) se abren tus notas privadas. Usa 6 dígitos o más. Si lo olvidas, lo restableces con tu clave principal de Memphis.</p>${inpP("pA","PIN nuevo")}${inpP("pB","Repite el PIN")}${inpP("pM","Tu clave principal de Memphis")}`);
@@ -44,13 +44,13 @@ async function olvidePin(){const v=await pinDlg("🔒 Restablecer el PIN",`<p cl
   let raw;try{raw=await desenvolver(S.privada.wMain,await kdfP(v.pM,S.privada.saltM))}catch(e){alert("La clave principal no es correcta (¿la cambiaste? usa la que tenías cuando creaste el PIN).");return}
   const saltP=u8b64(crypto.getRandomValues(new Uint8Array(16)));S.privada.saltP=saltP;S.privada.wPin=await envolver(raw,await kdfP(v.pA,saltP));PRIV.key=await llaveDe(raw);raw.fill(0);abrirPor();changed();aviso("🔒 PIN restablecido")}
 // ---------------------------------------------------------------- cifrar / abrir entradas (Diario y Biblioteca)
-const PCOL={diario:{campos:{texto:"",adjuntos:[],enlaces:[],lugar:"",versiones:[]},aad:e=>e.id},biblio:{campos:{texto:"",adjuntos:[],url:"",doi:"",autores:[],revista:"",vol:"",num:"",pags:"",editorial:"",versiones:[]},aad:e=>"b:"+e.id}};
+const PCOL={diario:{campos:{titulo:"",texto:"",adjuntos:[],enlaces:[],lugar:"",versiones:[]},aad:e=>e.id},biblio:{campos:{titulo:"",texto:"",adjuntos:[],url:"",doi:"",autores:[],revista:"",vol:"",num:"",pags:"",editorial:"",versiones:[]},aad:e=>"b:"+e.id}};
 const colDe=e=>(S.biblio||[]).includes(e)?"biblio":"diario";
 async function cifrarEntrada(e,col){col=col||colDe(e);const C=PCOL[col],o={};for(const k in C.campos)o[k]=e[k]??structuredClone(C.campos[k]);const iv=crypto.getRandomValues(new Uint8Array(12));
   return{iv:u8b64(iv),ct:u8b64(new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv,additionalData:enc.encode(C.aad(e))},PRIV.key,enc.encode(JSON.stringify(o)))))}}
 const vaciarP=(e,col)=>{const C=PCOL[col||colDe(e)].campos;for(const k in C)e[k]=structuredClone(C[k]);return e};
 async function abrirEntrada(e,col){if(PRIV.mat.has(e)||!e.priv||!e.priv.ct)return true;col=col||colDe(e);const C=PCOL[col];
-  try{const o=JSON.parse(dec.decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:b64u8(e.priv.iv),additionalData:enc.encode(C.aad(e))},PRIV.key,b64u8(e.priv.ct))));for(const k in C.campos)e[k]=o[k]??structuredClone(C.campos[k]);PRIV.mat.add(e);return true}
+  try{const o=JSON.parse(dec.decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:b64u8(e.priv.iv),additionalData:enc.encode(C.aad(e))},PRIV.key,b64u8(e.priv.ct))));for(const k in C.campos)e[k]=k in o?o[k]:k==="titulo"?(e[k]||""):structuredClone(C.campos[k]);PRIV.mat.add(e);return true}
   catch(x){aviso("🔒 No pude abrir una entrada privada");return false}}
 async function abrirTodas(){for(const e of S.diario||[])if(e.priv)await abrirEntrada(e,"diario")}
 // vuelve a cifrar en memoria todo lo que esté abierto; con «olvidar» suelta también la llave
@@ -59,6 +59,8 @@ async function sellarAbiertas(olvidar){if(SELLANDO)return;SELLANDO=true;try{if(S
   if(olvidar||!S){PRIV.key=null;PRIV.hasta=0}}finally{SELLANDO=false}}
 async function cerrarPrivadas(silencio){const habia=TD.enPriv;TD.enPriv=false;await sellarAbiertas(true);if(!silencio){aviso("🔒 Privadas cerradas");if(MOD==="dia"||MOD==="bib"||habia)render()}}
 const verPriv=e=>e&&e.priv&&!PRIV.mat.has(e);
+// privadas guardadas antes con el título a la vista: se abren con el PIN y al cerrarse quedan con el título cifrado
+async function migrarTitulosPriv(){if(!PRIV.key||!S)return;let n=0;for(const col of ["diario","biblio"])for(const e of S[col]||[])if(e.priv&&e.priv.ct&&e.titulo&&!PRIV.mat.has(e)){if(await abrirEntrada(e,col))n++}if(n)changed()}
 const hayAbiertas=()=>S&&["diario","biblio"].some(c=>(S[c]||[]).some(e=>PRIV.mat.has(e)));
 async function hacerPrivada(e,si){if(si){if(!await pedirPin("Para hacerla privada, escribe tu PIN."))return false;if(!e.priv)e.priv={iv:"",ct:""};PRIV.mat.add(e)}else{if(!confirm("¿Quitar la privacidad? Se verá completa en la agenda y en las búsquedas."))return false;delete e.priv;PRIV.mat.delete(e)}
   e.editado=new Date().toISOString();changed();return true}
@@ -72,9 +74,9 @@ window.addEventListener("load",()=>{
     if(!TD.enPriv&&hayAbiertas()){sellarAbiertas(Date.now()>PRIV.hasta).then(()=>{if(MOD==="dia"||MOD==="bib")render()});return}
     if(!TD.enPriv&&Date.now()>PRIV.hasta)sellarAbiertas(true)},700);
   // tarjetas: siempre cerradas, salvo en «Buscar en privadas»
-  const candado=e=>`<span class="hr2">${e.todoDia?"todo el día":e.hora?e.hora+(e.horaFin?"–"+e.horaFin:""):""}</span><b>🔒 ${e.titulo?esc(e.titulo):"••••••"}</b>`;
+  const candado=e=>`<span class="hr2">${e.todoDia?"todo el día":e.hora?e.hora+(e.horaFin?"–"+e.horaFin:""):""}</span><b>🔒 Privada</b>`;
   const ti=window.tarjetaItem;if(typeof ti==="function")window.tarjetaItem=function(x){if(x&&x.k==="d"&&x.e.priv&&!(TD.enPriv&&PRIV.mat.has(x.e))){const e=x.e;return`<div class="it ${e.tipo} priv" data-d="${esc(e.id)}"><div class="ih">${candado(e)}</div><div class="small muted">Privada · toca para ver</div></div>`}return ti.apply(this,arguments)};
-  const tb=window.tarjetaB;if(typeof tb==="function")window.tarjetaB=function(x){if(x&&x.priv)return`<div class="it bib priv" data-b="${esc(x.id)}"><div class="ih"><b>🔒 ${x.titulo?esc(x.titulo):"••••••"}</b></div><div class="small muted">Privada · toca para ver</div></div>`;return tb.apply(this,arguments)};
+  const tb=window.tarjetaB;if(typeof tb==="function")window.tarjetaB=function(x){if(x&&x.priv)return`<div class="it bib priv" data-b="${esc(x.id)}"><div class="ih"><b>🔒 Privada</b></div><div class="small muted">Privada · toca para ver</div></div>`;return tb.apply(this,arguments)};
   // botón 🔒/🔓 en el detalle
   const botonP=(e,reabrir)=>{const F=$("#dlgF");if(!F||$("#vdPriv"))return;F.insertAdjacentHTML("afterbegin",`<button class="b" id="vdPriv" title="${e.priv?"Quitar la privacidad":"Que solo se vea con tu PIN"}">${e.priv?"🔓 Quitar privada":"🔒 Hacer privada"}</button>`);
     $("#vdPriv").onclick=async()=>{if(await hacerPrivada(e,!e.priv)){cerrar();aviso(e.priv?"🔒 Ahora es privada":"🔓 Ya no es privada");render()}}};
@@ -100,13 +102,13 @@ window.addEventListener("load",()=>{
   // tarjeta en Datos
   const vda=window.vDatos;if(typeof vda==="function")window.vDatos=function(){const r=vda.apply(this,arguments);const v=$("#view");if(v&&S&&!$("#pvCard")){const ref=$("#recCard");const html=`<div class="card" id="pvCard"><h2>🔒 Notas privadas</h2><div id="pvIn"></div></div>`;if(ref)ref.insertAdjacentHTML("afterend",html);else v.insertAdjacentHTML("afterbegin",html);pintarPv()}return r};
 });
-function ponerCasilla(ancla,e,despues){const a=$(ancla);if(!a||$("#dePriv"))return;const h=`<label class="small" style="margin:0" title="Solo se ve la fecha, la hora y el título; lo demás pide tu PIN"><input type="checkbox" id="dePriv" ${e&&e.priv?"checked":""}> 🔒 privada</label>`;
+function ponerCasilla(ancla,e,despues){const a=$(ancla);if(!a||$("#dePriv"))return;const h=`<label class="small" style="margin:0" title="Solo se ve la fecha y la hora; el título y lo demás piden tu PIN"><input type="checkbox" id="dePriv" ${e&&e.priv?"checked":""}> 🔒 privada</label>`;
   if(despues)a.insertAdjacentHTML("afterend",`<div style="margin:4px 0">${h}</div>`);else a.closest("label").insertAdjacentHTML("afterend",h);
   $("#dePriv").onchange=async()=>{const c=$("#dePriv");if(c.checked){const ok=await pedirPin("Para que sea privada, escribe tu PIN.");if(!ok)c.checked=false}}}
 function guardarConPriv(orig,ctx,args,e,col){const c=$("#dePriv"),quiere=c?c.checked:!!e.priv;if(quiere&&!PRIV.key){alert("Se cerraron las privadas. Vuelve a marcar «🔒 privada» para escribir tu PIN.");if(c)c.checked=false;return}
   const r=orig.apply(ctx,args);const real=(S[col]||[]).find(x=>x.id===e.id);if(real){if(quiere){if(!real.priv)real.priv={iv:"",ct:""};PRIV.mat.add(real);changed()}else if(real.priv){delete real.priv;PRIV.mat.delete(real);changed()}}return r}
 function pintarPv(){const b=$("#pvIn");if(!b)return;const n=[...(S.diario||[]),...(S.biblio||[])].filter(e=>e.priv).length,P=S.privada;
-  b.innerHTML=!P?`<p class="small">Marca «🔒 privada» al escribir una nota, un evento o algo de la Biblioteca (o empieza la captura rápida con 🔒): en la agenda solo se verá el día, la hora y el título (o ••••••). Lo demás pide un PIN, distinto de tu clave principal.</p><button class="b s p" id="pvCrear">Crear PIN</button>`
+  b.innerHTML=!P?`<p class="small">Marca «🔒 privada» al escribir una nota, un evento o algo de la Biblioteca (o empieza la captura rápida con 🔒): en la agenda solo se verá el día, la hora y «🔒 Privada». Lo demás pide un PIN, distinto de tu clave principal.</p><button class="b s p" id="pvCrear">Crear PIN</button>`
    :`<p class="small">${n} privada${n===1?"":"s"} · siempre se ven cerradas en la agenda y la Biblioteca; al abrir una te pido el PIN</p>
     <div class="filters"><label class="small" style="margin:0">Pedir el PIN <select id="pvMin">${[[0,"cada vez"],[1,"si pasó 1 min"],[5,"si pasaron 5 min"],[15,"si pasaron 15 min"]].map(([m,l])=>`<option value="${m}" ${P.min===m?"selected":""}>${l}</option>`).join("")}</select></label>${PRIV.key?'<button class="b s" id="pvCerrar">Cerrar ahora</button>':""}<button class="b s" id="pvCambiar">Cambiar PIN</button><button class="b s" id="pvOlv">Olvidé el PIN</button></div>
     <p class="small muted">Las privadas no salen en la búsqueda normal ni en exportaciones; en 🔎 Buscar está «🔒 Buscar en privadas». Protegen frente a quien mire tu pantalla o use Memphis abierta; la protección fuerte sigue siendo tu clave principal.</p>`;
