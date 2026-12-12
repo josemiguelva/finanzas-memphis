@@ -12,13 +12,13 @@ function nombreActivo(){if(!S)return"";let n=(S.pareja&&S.pareja.miNombre)||(typ
   return String(n||"").trim()}
 const primerNombre=n=>String(n||"").trim().split(/\s+/)[0]||"";
 function saludoHora(d){const h=(d||new Date()).getHours();return h>=5&&h<12?"Buenos días":h>=12&&h<19?"Buenas tardes":"Buenas noches"}
-const HD_SEC=[["btnImp","⇪","Importar extracto"],["btnBandeja","📥","Bandeja"],["btnSync","⟳","Sincronizar ahora"],["btnAtajos","⌨","Atajos y códigos"],["btnAj","⚙️","Ajustes"],["btnTema","🎨","Apariencia","movil"]];
+const HD_SEC=[["btnImp","⇪","Importar extracto"],["btnSync","⟳","Sincronizar ahora"],["btnAtajos","⌨","Atajos y códigos"],["btnAj","⚙️","Ajustes"],["btnTema","🎨","Apariencia","movil"],["btnLock","🔒","Bloquear Memphis"]];
 const visibleBtn=b=>b&&!b.hidden&&!b.classList.contains("hdOff")&&!(b.classList.contains("soloFin")&&document.body.dataset.mod!=="fin");
 function itemsMenuHd(){const movil=innerWidth<768;return HD_SEC.filter(([id,,,solo])=>{const b=$("#"+id);return b&&(!solo||movil)&&visibleBtn(b)}).map(([id,i,t])=>{const b=$("#"+id);
   const n=id==="btnBandeja"?((S&&S.bandeja)||[]).length:0;return{id,i,t,n}})}
-function pintarBadgeHd(){const m=$("#hdMas");if(!m)return;const n=((S&&S.bandeja)||[]).length;m.dataset.n=n?String(n):"";m.title=n?`Más · ${n} en la Bandeja`:"Más acciones"}
+function pintarBadgeHd(){const m=$("#hdMas");if(m){m.dataset.n="";m.title="Más acciones"}const b=$("#btnBandeja");if(!b)return;const n=((S&&S.bandeja)||[]).length;b.dataset.n=n?String(n):"";b.title=n?`Bandeja · ${n} por clasificar`:"Bandeja";b.setAttribute("aria-label",b.title);b.classList.remove("p");const ic=document.body.classList.contains("ui4")&&typeof svgI==="function"?svgI("bandeja"):"📥";if(b.innerHTML!==ic)b.innerHTML=ic}
 function abrirMenuHd(){let d=$("#hdMenu");if(d){d.remove();return}const L=itemsMenuHd();d=document.createElement("div");d.id="hdMenu";d.setAttribute("role","menu");
-  d.innerHTML=`<div class="hdfondo"></div><div class="hdpanel">${L.map(x=>`<button type="button" role="menuitem" data-hd="${x.id}"><span class="mi">${x.i}</span><span>${esc(x.t)}</span>${x.n?`<span class="hdn">${x.n}</span>`:""}</button>`).join("")}</div>`;
+  d.innerHTML=`<div class="hdfondo"></div><div class="hdpanel">${L.map(x=>`${x.id==="btnLock"?'<hr class="hdhr">':""}<button type="button" role="menuitem" data-hd="${x.id}"><span class="mi">${x.i}</span><span>${esc(x.t)}</span>${x.n?`<span class="hdn">${x.n}</span>`:""}</button>`).join("")}</div>`;
   document.body.appendChild(d);const r=$("#hdMas").getBoundingClientRect();const p=d.querySelector(".hdpanel");if(innerWidth>=768){p.style.top=(r.bottom+6)+"px";p.style.right=Math.max(8,innerWidth-r.right)+"px"}
   requestAnimationFrame(()=>d.classList.add("on"));
   d.onclick=ev=>{const b=ev.target.closest("[data-hd]");d.remove();if(b){const t=$("#"+b.dataset.hd);if(t)t.click()}}}
@@ -33,7 +33,7 @@ function prepararCabecera(){const h=$("header");if(!h||$("#hdMas"))return;docume
   const ref=$("#btnTema")||$("#btnLock");const m=document.createElement("button");m.type="button";m.className="b";m.id="hdMas";m.textContent="⋯";m.setAttribute("aria-label","Más acciones");m.onclick=ev=>{ev.stopPropagation();abrirMenuHd()};h.insertBefore(m,ref);
   if(!$("#hdSep")&&$("#btnTema")){const s=document.createElement("span");s.id="hdSep";h.insertBefore(s,$("#btnTema"))}
   // orden: … principal · 🔎 · ⋯ | 🎨 🔒
-  const bus=$("#btnBuscar");if(bus)h.insertBefore(bus,m);
+  const bus=$("#btnBuscar");if(bus)h.insertBefore(bus,m);const ba=$("#btnBandeja");if(ba){ba.classList.remove("p");h.insertBefore(ba,m)}
   chipPerfil();pintarBadgeHd()}
 // ---------- Finanzas: 10 subvistas en 4 grupos ----------
 const FIN_GR=[["res","📊 Resumen",["inicio","resumen","graf"]],["reg","🧾 Registro",["mov","rev"]],["com","⏰ Compromisos",["venc","rec","deu"]],["ges","⚙️ Gestión",["reg","cfg","par"]]];
