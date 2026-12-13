@@ -27,7 +27,7 @@ const HO_BASE=[ // [id, tipo, nombre, icono, subactividades, repetición]
 const HO_MES=["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
 const HO_U={d:["día","días"],s:["semana","semanas"],m:["mes","meses"],a:["año","años"]};
 // ---------------------------------------------------------------- datos
-const huellaHo=x=>JSON.stringify([x.inv,x.act,x.tipo,x.titulo,x.nota,x.fecha,x.hora,x.franja,x.hecho,x.resp,x.personas,x.subs,x.avisar,x.avisoMin,x.rep,x.costo,x.movId,(x.adjuntos||[]).map(a=>a.sha||a.url),x.priv,x.editado]);
+const huellaHo=x=>JSON.stringify([x.inv,x.act,x.tipo,x.titulo,x.nota,x.fecha,x.hora,x.franja,x.hecho,x.resp,x.personas,x.lugar,x.subs,x.avisar,x.avisoMin,x.rep,x.costo,x.movId,(x.adjuntos||[]).map(a=>a.sha||a.url),x.priv,x.editado]);
 const huellaHc=x=>JSON.stringify([x.t,x.cant,x.ok,x.priv,x.editado]);
 const huellaHk=x=>JSON.stringify([x.nombre,x.ico,x.tipo,x.subs,x.rep,x.borr,x.editado]);
 LISTAS_EXTRA.push({k:"hogar",base:"_baseHo",hf:huellaHo,ord:(a,b)=>String(a.creado).localeCompare(String(b.creado))},
@@ -39,7 +39,7 @@ const listaHo=(v,n,m)=>Array.isArray(v)?[...new Set(v.map(x=>txtHo(x,m||60).trim
 const repHo=r=>r&&+r.n>0&&HO_U[r.u]?{n:Math.min(999,Math.round(+r.n)),u:r.u}:null;
 const fISOok=f=>/^\d{4}-\d\d-\d\d$/.test(String(f||""))?f:"";
 function normHo(x){return{id:txtHo(x.id||uid(),40),inv:txtHo(x.inv,40),act:txtHo(x.act,40),tipo:txtHo(x.tipo||"t_otro",40),titulo:txtHo(x.titulo,300),nota:txtHo(x.nota,20000),fecha:fISOok(x.fecha),hora:/^\d\d:\d\d$/.test(x.hora||"")?x.hora:"",franja:/^(madrugada|manana|mediodia|tarde|noche)$/.test(x.franja||"")?x.franja:"",
-  hecho:!!x.hecho,hechoEn:txtHo(x.hechoEn,30),resp:listaHo(x.resp,10),personas:listaHo(x.personas,30),
+  hecho:!!x.hecho,hechoEn:txtHo(x.hechoEn,30),resp:listaHo(x.resp,10),personas:listaHo(x.personas,30),lugar:txtHo(x.lugar,200),
   subs:(Array.isArray(x.subs)?x.subs:[]).slice(0,60).map(s=>({id:txtHo(s.id||uid(),40),t:txtHo(s.t,200),ok:!!s.ok,resp:txtHo(s.resp,60)})).filter(s=>s.t),
   avisar:listaHo(x.avisar,6),avisoMin:Number.isFinite(+x.avisoMin)&&x.avisoMin!==""&&x.avisoMin!=null?Math.max(0,Math.min(43200,Math.round(+x.avisoMin))):-1,rep:repHo(x.rep),
   costo:Math.max(0,Math.round(+x.costo||0)),movId:txtHo(x.movId,40),adjuntos:Array.isArray(x.adjuntos)?x.adjuntos.slice(0,60):[],priv:!!x.priv,por:txtHo(x.por,4),quien:txtHo(x.quien,40),
@@ -99,6 +99,7 @@ function editarHo(id,pre){const ah=new Date().toISOString(),x0=id?(S.hogar||[]).
    <label>Qué pasó o qué hay que hacer<input id="hoTit" value="${esc(x.titulo)}" placeholder="Se destapó el baño · Mercado del mes · Armamos el arbolito"></label>
    <div class="grid2"><label>Fecha<input type="date" id="hoF" value="${esc(x.fecha)}"></label><label>Hora<input type="time" id="hoH" value="${esc(x.hora)}"></label></div>
    <label class="small"><input type="checkbox" id="hoOk" ${x.hecho?"checked":""}> ✔ Ya está hecho <span class="muted">(desmárcalo si es algo pendiente o que viene)</span></label>
+   <div class="filters" id="hoLugW" style="margin:6px 0"><input id="hoLug" placeholder="📍 Lugar (parque, casa de la abuela…)" value="${esc(x.lugar||"")}" list="hoLugL" style="flex:1"><datalist id="hoLugL">${(S.fichas||[]).filter(f=>f.tipo==="lugar").map(f=>`<option value="${esc(f.nombre)}">`).join("")}</datalist></div>
    <label>Nota<textarea id="hoNota" rows="3" placeholder="Detalles, quién vino, qué se usó…">${esc(x.nota)}</textarea></label>
    <label>Subactividades</label><div id="hoSubs"></div><div class="filters"><input id="hoSubN" placeholder="Agregar subactividad y Enter" style="flex:1"><button class="b s" id="hoSubA">＋</button></div>
    <label>¿Quién lo hace?</label>${(()=>{const Q=quienesHo(N,x.resp);return chipsSel("hoResp",Q.L,x.resp,Q.lej)})()}
@@ -114,7 +115,7 @@ function editarHo(id,pre){const ah=new Date().toISOString(),x0=id?(S.hogar||[]).
    [...(x0?[["🗑 Borrar","",()=>borrarHo(x0.id)]]:[]),["Cancelar","",cerrar],["Guardar","p",()=>{
       const t=$("#hoTit").value.trim(),act=$("#hoAct").value;if(!t&&!act){aviso("Escribe qué pasó o elige una actividad");return}
       const rn=$("#hoRepN").value,nuevo=normHo({...x,act,tipo:$("#hoTipo").value,titulo:t||(catHo(act)||{}).nombre||"",nota:$("#hoNota").value,fecha:$("#hoF").value,hora:$("#hoH").value,
-        resp:leerChips("hoResp"),personas:$("#hoPer").value.split(",").map(s=>s.trim()).filter(Boolean),subs:HOE.subs.filter(s=>String(s.t).trim()),
+        resp:leerChips("hoResp"),personas:$("#hoPer").value.split(",").map(s=>s.trim()).filter(Boolean),lugar:$("#hoLug")?(typeof resolverLugar==="function"?resolverLugar($("#hoLug").value.trim()):$("#hoLug").value.trim()):x.lugar,subs:HOE.subs.filter(s=>String(s.t).trim()),
         avisoMin:+$("#hoAv").value,avisar:$("#hoAvisar")?leerChips("hoAvisar"):[yoHo()],rep:rn?{n:+rn,u:$("#hoRepU").value}:null,costo:numHo($("#hoCosto").value),
         adjuntos:HOE.adj,priv:$("#hoPriv")?$("#hoPriv").checked:false});
       const ok=$("#hoOk").checked;tocaHo(nuevo);if($("#hoGasto")&&$("#hoGasto").checked)crearGastoHo(nuevo);
@@ -131,7 +132,7 @@ function editarHo(id,pre){const ah=new Date().toISOString(),x0=id?(S.hogar||[]).
 // ---------------------------------------------------------------- vistas
 function filaHo(x){const t=catHo(x.tipo)||{},sub=x.subs.length?` · ☑️ ${x.subs.filter(s=>s.ok).length}/${x.subs.length}`:"",hoy=hoyISO(),venc=!x.hecho&&x.fecha&&x.fecha<hoy;
   return`<div class="it hoit ${x.hecho?"hecha":""} ${venc?"venc":""}" data-ho="${esc(x.id)}"><div class="ih"><input type="checkbox" data-hok="${esc(x.id)}" ${x.hecho?"checked":""} title="Hecho">
-    ${x.hora?`<span class="hr2">${esc(x.hora)}</span>`:x.franja&&typeof FRANJA_TXT!=="undefined"?`<span class="hr2">${esc(FRANJA_TXT[x.franja])}</span>`:""}<b class="click">${icoHo(x)} ${esc(x.titulo||"(sin título)")}</b>${x.priv?" 🔒":""}<span class="sp"></span>
+    ${x.hora?`<span class="hr2">${esc(x.hora)}</span>`:x.franja&&typeof FRANJA_TXT!=="undefined"?`<span class="hr2">${esc(FRANJA_TXT[x.franja])}</span>`:""}<b class="click">${icoHo(x)} ${esc(x.titulo||"(sin título)")}</b>${x.priv?" 🔒":""}${x.lugar?` <span class="small muted">· 📍 ${esc(x.lugar)}</span>`:""}<span class="sp"></span>
     ${x.costo?`<span class="small">${pesosHo(x.costo)}</span>`:""}${x.rep?`<span class="chip" title="Se repite">🔁 ${esc(repTxt(x.rep))}</span>`:""}</div>
    <div class="small muted">${esc([t.nombre,x.resp.length?"👤 "+x.resp.join(", "):"",x.personas.length?"con "+x.personas.join(", "):"",x.quien&&parHo()?"anotó "+x.quien:""].filter(Boolean).join(" · "))}${sub}${venc?' · <b class="neg">vencido</b>':""}</div>
    ${x.nota?`<div class="small">${esc(x.nota.slice(0,240))}${x.nota.length>240?"…":""}</div>`:""}${galeria(x,{chico:true})}</div>`}

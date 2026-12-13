@@ -45,7 +45,7 @@ async function elegirLugarPara(p,cb,origen){const C=cercanosA(p,400);
 async function estoyAqui(cb){aviso("📍 Buscando tu ubicación…");let p;try{p=await miPosicion()}catch(e){alert(e.message);return}
   const x=lugarEnPunto(p);if(x){aviso(`📍 ${x.f.nombre} · ${x.d} m`);cb(x.f,p);return}elegirLugarPara(p,f=>cb(f,p))}
 // aplicar el lugar al formulario abierto
-function ponerLugarEnForm(f){const d=$("#deL")||$("#seL");if(d){d.value=f.nombre;d.dispatchEvent(new Event("input",{bubbles:true}));d.dispatchEvent(new Event("change",{bubbles:true}));if(typeof ED!=="undefined"&&ED&&d.id==="deL")ED.lugar=f.nombre;return true}
+function ponerLugarEnForm(f){const d=$("#deL")||$("#seL")||$("#hoLug");if(d){d.value=f.nombre;d.dispatchEvent(new Event("input",{bubbles:true}));d.dispatchEvent(new Event("change",{bubbles:true}));if(typeof ED!=="undefined"&&ED&&d.id==="deL")ED.lugar=f.nombre;return true}
   if($("#eE")&&LUGM.dlg){ligarLugarMov(f);return true}return false}
 const btnAqui=id=>`<button type="button" class="b s lgAqui" id="${id}" title="Estoy aquí: usar mi ubicación">📍 Aquí</button>`;
 function ponerBotonAqui(sel,id){const i=$(sel);if(!i||$("#"+id))return;i.insertAdjacentHTML("afterend",btnAqui(id));$("#"+id).onclick=()=>estoyAqui(f=>{ponerLugarEnForm(f)})}
@@ -69,9 +69,9 @@ function gpsDeTiff(b,t){const dv=new DataView(b.buffer,b.byteOffset,b.length),le
 function gpsDeBytes(b){for(let i=0;i<b.length-14;i++)if(b[i]===0x45&&b[i+1]===0x78&&b[i+2]===0x69&&b[i+3]===0x66&&b[i+4]===0&&b[i+5]===0){try{const r=gpsDeTiff(b,i+6);if(r)return r}catch(e){}}return null}
 async function gpsDeArchivo(f){try{if(!/^image\//.test(f.type||"")&&!/\.(jpe?g|heic|heif|tiff?)$/i.test(f.name||""))return null;const T=512*1024,sz=f.size||0;
   let r=gpsDeBytes(new Uint8Array(await f.slice(0,Math.min(sz,T)).arrayBuffer()));if(!r&&sz>T)r=gpsDeBytes(new Uint8Array(await f.slice(Math.max(T,sz-T),sz).arrayBuffer()));return r}catch(e){return null}}
-function lugarDeFoto(p){const lleno=($("#deL")&&$("#deL").value.trim())||($("#seL")&&$("#seL").value.trim())||(LUGM.dlg&&LUGM.id&&lugarDeMov(LUGM.id));if(lleno)return;
+function lugarDeFoto(p){const lleno=($("#deL")&&$("#deL").value.trim())||($("#seL")&&$("#seL").value.trim())||($("#hoLug")&&$("#hoLug").value.trim())||(LUGM.dlg&&LUGM.id&&lugarDeMov(LUGM.id));if(lleno)return;
   const x=lugarEnPunto(p);if(x){if(ponerLugarEnForm(x.f))aviso(`📍 Lugar tomado de la foto: ${x.f.nombre}`);return}
-  if($("#deL")||$("#seL")||($("#eE")&&LUGM.dlg))elegirLugarPara(p,f=>ponerLugarEnForm(f),"foto")}
+  if($("#deL")||$("#seL")||$("#hoLug")||($("#eE")&&LUGM.dlg))elegirLugarPara(p,f=>ponerLugarEnForm(f),"foto")}
 
 // ---------- personas: primero la familia ----------
 const esFamP=f=>typeof esFamiliaF==="function"?esFamiliaF(f):/^yo$|pareja|espos|hij|padre|madre|herman/.test(String((f.datos||{}).rel||"").toLowerCase());
