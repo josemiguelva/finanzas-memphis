@@ -45,7 +45,8 @@ function importar(pest){if(pest)IMP5T=pest;
   pinta();$("#imp5T").onclick=e=>{const b=e.target.closest("[data-ip]");if(!b)return;IMP5T=b.dataset.ip;pinta()};
   $("#ihFoto").onclick=()=>{cerrar();if(typeof elegirFotoRecibo==="function")elegirFotoRecibo();else aviso("La lectura de recibos no está disponible")};
   document.querySelectorAll("#dlgB [data-iarch]").forEach(b=>b.onclick=()=>{MODO="mov";$("#fileIn").value="";$("#fileIn").click()});
-  $("#iAnal").onclick=()=>{const t=$("#iTx").value;if(!t.trim()){$("#iTx").focus();return}previsualizar(parseTexto(t,$("#iCu").value),"texto pegado")}}
+  $("#iAnal").onclick=()=>{const t=$("#iTx").value;if(!t.trim()){$("#iTx").focus();return}const R=parseTexto(t,$("#iCu").value);if(!R||!R.length)return;previsualizar(R,"texto pegado");
+    if(typeof NOENT!=="undefined"&&NOENT.length&&$("#dlgB"))$("#dlgB").insertAdjacentHTML("afterbegin",`<div class="card alerta small"><b>⚠️ ${NOENT.length} mensaje${NOENT.length>1?"s":""} sin entender</b> (no se importa${NOENT.length>1?"n":""}):${NOENT.slice(0,5).map(x=>`<div class="muted" style="margin-top:4px">«${esc(x)}»</div>`).join("")}<div style="margin-top:4px">Anótalo${NOENT.length>1?"s":""} a mano o envíaselo${NOENT.length>1?"s":""} a Claude para que Memphis aprenda ese formato.</div></div>`)}}
 
 // ---------------------------------------------------------------- 3 · editor de movimiento en 3 pestañas
 const ED5T=[["esen","Esencial"],["ban","Banco<span class=\"x5\"> y contabilidad</span>"],["sop","Soportes<span class=\"x5\"> y garantías</span>"]];

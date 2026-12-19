@@ -26,7 +26,7 @@ function leerNotifBanco(texto,fechaRef){const t=String(texto||"").replace(/\s+/g
     const fin=String.raw`(?=\s+(?:con|desde|el|a las|en tu|por|\d{1,2}[\/:-])\b|[.,;]|$)`;
     if(m=s.match(new RegExp(String.raw`Compraste\s+`+MONTO+String.raw`\s+en\s+(.+?)`+fin,"i")))o={desc:"COMPRA "+m[2],valor:numCO(m[1])};
     else if(m=s.match(new RegExp(String.raw`Compra(?:\s+aprobada)?\s+(?:por|de)\s+`+MONTO+String.raw`\s+en\s+(.+?)`+fin,"i")))o={desc:"COMPRA "+m[2],valor:numCO(m[1])};
-    else if(m=s.match(new RegExp(String.raw`Pagaste\s+`+MONTO+String.raw`\s+(?:a|en)\s+(.+?)`+fin,"i")))o={desc:"PAGO "+m[2],valor:numCO(m[1])};
+    else if(m=s.match(new RegExp(String.raw`Pagaste\s+`+MONTO+String.raw`\s+(?:(?:por|con|v[ií]a)\s+(?:PSE|QR|Bre-?B|llave|Nequi|transferencia)\s+)?(?:a|en)\s+(.+?)`+fin,"i")))o={desc:"PAGO "+m[2],valor:numCO(m[1])};
     else if(m=s.match(new RegExp(String.raw`Pago(?:\s+aprobado)?\s+(?:por|de)\s+`+MONTO+String.raw`\s+(?:a|en)\s+(.+?)`+fin,"i")))o={desc:"PAGO "+m[2],valor:numCO(m[1])};
     else if(m=s.match(new RegExp(String.raw`(?:Transferiste|Enviaste)\s+`+MONTO+String.raw`(?:.*?\s+a\s+(?:la cuenta\s+)?(.+?)`+fin+")?","i")))o={desc:"TRANSF A "+(m[2]||"").trim(),valor:numCO(m[1])};
     else if(m=s.match(new RegExp(String.raw`Recibiste\s+(?:una transferencia\s+)?(?:por|de)?\s*`+MONTO+String.raw`(?:\s+(?:de|del)\s+(.+?)`+fin+")?","i")))o={desc:"TRANSF DE "+(m[2]||"").trim(),valor:numCO(m[1]),entra:true};
@@ -46,7 +46,7 @@ function recurrentePara(m){let best=null,bs=1e9;for(const r of S.rec||[]){if(r.a
       const sc=dv/Math.max(1,v)*100+Math.abs(diasEntre(m.fecha,f))+(txt?0:30);if(sc<bs){bs=sc;best=r}}}return best}
 const NB={ult:[]};
 function anotarNotifs(L,via){const hechos=[],dup=[],ah=new Date().toISOString();
-  for(const n of L){const m=nuevo({fecha:n.fecha,cuenta:cuentaPara(n),desc:n.desc,valor:n.valor,entra:n.entra,hora:n.hora});if(!m)continue;
+  for(const n of L){const m=nuevo({fecha:n.fecha,cuenta:cuentaPara(n),desc:n.desc,valor:n.valor,entra:n.entra,hora:n.hora,tc:n.tc});if(!m)continue;
     if(n.div){m.div=normDiv({...n.div,fecha:n.fecha});if(!m.div.tasa){m.revisar="💵 Falta la TRM: revisa el valor en pesos"}}
     const ya=yaExisteMov(m);if(ya){dup.push(ya);if(!/📲/.test(ya.nota||"")){ya.nota=((ya.nota||"")+" 📲 confirmado por "+via).trim();ya.editado=ah}continue}
     Object.assign(m,{origen:"notificacion",conciliacion:"pendiente",revisar:"📲 Notificación del banco",nota:("📲 "+via+(n.banco?" · "+n.banco:"")).trim(),editado:ah});

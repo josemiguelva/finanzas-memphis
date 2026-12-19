@@ -100,7 +100,7 @@ const isTC=c=>/VISA|MASTER|TC|TARJETA/i.test(c||"");
 //   clave = PBKDF2-SHA256(frase, salt, 600.000 iteraciones) → AES-256-GCM
 //   dentro va todo el estado, incluida la "llave de datos" (dek) con la que se cifran los adjuntos.
 // Adjunto (.fma): "FMA1" + iv(12) + AES-256-GCM(dek, contenido)  (AAD = "fma|"+sha)
-const APP_VERSION="2026.12.19-garantias";
+const APP_VERSION="2026.12.19-mensajes";
 const APP_ID="finanzas-memphis",FORMATO=3,ITER=600000,AAD_DATOS=new TextEncoder().encode("finanzas-memphis|datos");
 const CR={kek:null,salt:null,dek:null,deks:new Map()};
 const enc=new TextEncoder(),dec=new TextDecoder();
@@ -1600,9 +1600,15 @@ function leerExcelAislado(buf){return new Promise((ok,ko)=>{const w=new Worker("
   w.onmessage=e=>{clearTimeout(to);w.terminate();if(e.data.error)return ko(new Error(e.data.error));
     ok((e.data.filas||[]).slice(0,50000).map(r=>{const o={};for(const [k,v] of Object.entries(r||{})){if(k==="__proto__"||k==="constructor"||k==="prototype")continue;o[String(k).slice(0,200)]=String(v??"").slice(0,2000)}return o}))};
   w.onerror=e=>{clearTimeout(to);w.terminate();ko(new Error("No pude leer el Excel"))};w.postMessage(buf,[buf])})}
+let NOENT=[];
 function parseTexto(t,cu){if(t.length>300000){alert("El texto pegado es muy largo (máx. 300.000 caracteres).");return[]}const out=[];const lines=t.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
   // 1) tabla pegada (tabs o ;)
   if(lines.length>1&&/[\t;]/.test(lines[0])){const rows=csvParse(lines.join("\n").replace(/\t/g,";"));const d=detectar(rows,cu);if(d)return d;mapear(rows,cu,"tabla pegada");return null}
+  // 2) mensajes del banco (SMS, correo, notificación): el mismo lector de Telegram y la Bandeja; lo que no entienda se lista
+  NOENT=[];if(typeof leerNotifBanco==="function"){const trozos=t.split(/\n\s*\n|\r?\n(?=\s*(?:Bancolombia|Nequi|Davivienda|Daviplata|BBVA|Banco|Nu\b|Lulo|Falabella|Scotiabank|Colpatria|AV Villas|Ita[uú]|Compraste|Pagaste|Transferiste|Recibiste|Retiraste|Enviaste|Realizaste)\b)/i).map(x=>x.trim()).filter(Boolean);
+    for(const tr of trozos){const L=leerNotifBanco(tr,hoyISO());if(!L.length){if(/(\$|COP|USD)\s*\d/i.test(tr))NOENT.push(tr.replace(/\s+/g," ").slice(0,160));continue}
+      for(const n of L){const m=nuevo({fecha:n.fecha,hora:n.hora,cuenta:typeof cuentaPara==="function"?cuentaPara(n):cu,desc:n.desc,valor:n.valor,entra:n.entra,tc:n.tc});if(!m)continue;if(n.div&&typeof normDiv==="function"){m.div=normDiv({...n.div,fecha:n.fecha});if(!m.div.tasa)m.revisar="💵 Falta la TRM: revisa el valor en pesos"}out.push(m)}}
+    if(out.length||NOENT.length){if(!out.length)alert("No reconocí estos mensajes:\n\n"+NOENT.slice(0,3).join("\n\n")+"\n\nEnvíaselos a Claude para que los añada.");return out}}
   const num=s=>parseNum(s);
   const reF=/(\d{1,2}\/\d{1,2}\/\d{2,4})/;
   for(const raw of t.split(/\n(?=\S)|(?<=\.)\s+(?=(?:Bancolombia|Nequi|Compraste|Pagaste|Transferiste|Recibiste|Retiraste))/i)){const s=raw.replace(/\s+/g," ");let m,o=null;
