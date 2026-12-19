@@ -277,3 +277,32 @@ dialog .panAsa{display:none}
 .vfila{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);text-align:left;cursor:pointer}
 .vfila .vn{font-weight:600}.vfila .vv{font-size:18px;font-weight:700}
 .vfila .vbar{display:block;width:100%;height:5px;border-radius:4px;background:var(--chip);overflow:hidden;margin-top:4px}.vfila .vbar span{display:block;height:100%;background:var(--warn)}.vfila .vbar span.pas{background:var(--bad)}
+/* ---- Finanzas v5: una fila de pestañas, contadores, importar y editor en pestañas ---- */
+header #tabs button[data-n]::after{content:attr(data-n);display:inline-block;min-width:17px;height:17px;line-height:17px;margin-left:5px;padding:0 4px;border-radius:9px;background:var(--warn);color:#fff;font-size:11px;font-weight:700;text-align:center;vertical-align:1px}
+header #tabs button[data-t="rec"][data-n]::after{background:var(--bad)}
+body.ui3 header #tabs #tabImp{margin-left:auto;color:var(--pri);font-weight:600}
+header #tabs{scroll-behavior:smooth}
+.tabs5{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:2px 0 6px;margin:0 0 6px;border-bottom:1px solid var(--line)}
+.tabs5::-webkit-scrollbar{display:none}
+.tabs5 button{flex:none;white-space:nowrap;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--mut);font-weight:600;padding:6px 12px;font-size:13px;cursor:pointer;position:relative}
+.tabs5 button.on{background:color-mix(in srgb,var(--pri) 14%,var(--card));border-color:color-mix(in srgb,var(--pri) 45%,var(--line));color:var(--ink)}
+.tabs5 button i.dot,.tabs5 button i.dotw{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--pri);margin-left:6px;vertical-align:2px}
+.tabs5 button i.dotw{background:var(--warn)}
+#dlgB.ed5 .ed5t{position:sticky;top:-1px;z-index:4;background:var(--card);margin-top:-4px;padding-top:6px}
+#dlgB [data-ipp][hidden],#dlgB [data-e5p][hidden]{display:none!important}
+.rec5{margin:8px 0}.rec5 select{margin-top:4px}
+.k5 .kpi.click{cursor:pointer}.k5 .kpi .v{font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi .v,td.n,.vval,.monto4{font-variant-numeric:tabular-nums}
+.topes .sem{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0}.topes .sem.rojo{background:var(--bad)}.topes .sem.amar{background:var(--warn)}
+.pago5 .yaC{margin-left:6px;padding:2px 8px;min-height:0}
+table.mov td:first-child,table.mov td.n,table.mov td:nth-child(2),table.mov td:nth-child(4),table.mov td:last-child,table.mov .chip{white-space:nowrap}
+table.mov td:first-child{font-variant-numeric:tabular-nums}
+table.mov .hora5{display:inline-block;margin-top:2px;padding:0 6px;border-radius:6px;background:var(--chip);font-size:12px;color:var(--ink);font-variant-numeric:tabular-nums}
+table.mov tr.sinh5 td:first-child{color:var(--mut)}
+.rev5 .filters{align-items:center}.r5c{width:18px;height:18px;vertical-align:-3px;margin-right:4px}
+.dup5 .b{padding:2px 8px}
+nav.tabs5{flex-wrap:nowrap}
+@media (max-width:480px){.tabs5 .x5{display:none}}
+#view .vrow .chip,#view .vrow b,#view .vrow [style*="float:right"],#view .vrow .yaC,#view .vrow .vval{white-space:nowrap}
+#recIni .vrow,.pago5{display:flex;align-items:center;gap:6px;flex-wrap:wrap}#recIni .vrow>b{flex:1;min-width:110px;white-space:normal}#recIni .vrow .yaC{margin-left:auto}
+nav#imp5T{flex-wrap:wrap;overflow:visible}
