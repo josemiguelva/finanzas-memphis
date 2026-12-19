@@ -100,7 +100,7 @@ const isTC=c=>/VISA|MASTER|TC|TARJETA/i.test(c||"");
 //   clave = PBKDF2-SHA256(frase, salt, 600.000 iteraciones) → AES-256-GCM
 //   dentro va todo el estado, incluida la "llave de datos" (dek) con la que se cifran los adjuntos.
 // Adjunto (.fma): "FMA1" + iv(12) + AES-256-GCM(dek, contenido)  (AAD = "fma|"+sha)
-const APP_VERSION="2026.12.18-finanzas5";
+const APP_VERSION="2026.12.19-garantias";
 const APP_ID="finanzas-memphis",FORMATO=3,ITER=600000,AAD_DATOS=new TextEncoder().encode("finanzas-memphis|datos");
 const CR={kek:null,salt:null,dek:null,deks:new Map()};
 const enc=new TextEncoder(),dec=new TextDecoder();
@@ -717,7 +717,7 @@ const EST={conciliado:["ok","En banco y registro"],solo_banco:["bad","Solo en ba
 function filtrar(list){const q=F.q.toLowerCase();return list.filter(m=>(!F.mes||m.fecha.startsWith(F.mes))&&(!F.dia||m.fecha===F.dia)&&(!F.sem||(m.fecha>=F.sem&&m.fecha<=masDias(F.sem,6)))&&(!F.cuenta||m.cuenta===F.cuenta)&&(!F.tipo||m.tipo===F.tipo)&&(!F.est||m.conciliacion===F.est)&&(!q||(m.desc+" "+m.estab+" "+m.concepto+" "+m.categoria+" "+m.nota).toLowerCase().includes(q)))}
 function vMov(){
   const ms=meses(),cuentas=[...new Set(S.mov.map(m=>m.cuenta))].sort();
-  const L=filtrar(S.mov).sort(ordenMov);
+  const L=filtrar(S.mov).sort(typeof ordenMovVista==="function"?ordenMovVista():ordenMov);
   const tot=L.reduce((a,m)=>{const c=calc(m);a.g+=c.gasto;a.i+=c.ingreso;return a},{g:0,i:0});
   const show=L.slice(0,600);
   $("#view").innerHTML=`<div class="filters">
@@ -895,7 +895,7 @@ async function adjuntarArchivos(files){const md=ADJCTX?ADJCTX():movDlg(),td=$("#
     if(prev){a.ruta=prev.ruta;a.enCarpeta=prev.enCarpeta}else{a.ruta=rutaAdj(md,a);status("Cifrando adjunto…");await guardarAdj(a,bytes)}
     ADJ.push(a);if(typeof unicosAdj==="function")unicosAdj(ADJ)}
   status("");pintaAdj()}
-function parseNum(s){s=String(s).trim().replace(/[$\s]/g,"");if(/,\d{1,2}$/.test(s))s=s.replace(/\./g,"").replace(",",".");else s=s.replace(/,/g,"");return Math.abs(parseFloat(s))}
+function parseNum(s){s=String(s).trim().replace(/[$\s]/g,"");if(/^-?\d{1,3}(\.\d{3}){2,}$/.test(s))s=s.replace(/\./g,"");else if(/,\d{1,2}$/.test(s))s=s.replace(/\./g,"").replace(",",".");else s=s.replace(/,/g,"");return Math.abs(parseFloat(s))}
 
 // ======================= Vencimientos: garantías, seguros, alimentos, documentos… =======================
 const VTIPOS=["Garantía","Seguro","Alimento / medicamento","Documento","Suscripción","Mantenimiento","Otro"];
@@ -1539,14 +1539,17 @@ function fechaISO(s){if(s instanceof Date)return s.toISOString().slice(0,10);s=S
   const MES={ene:1,feb:2,mar:3,abr:4,may:5,jun:6,jul:7,ago:8,sep:9,oct:10,nov:11,dic:12};
   if(m=s.toLowerCase().match(/(\d{1,2})\s*(?:de\s*)?([a-z]{3})[a-z]*\.?\s*(?:de\s*)?(\d{4})/))return`${m[3]}-${String(MES[m[2]]||1).padStart(2,"0")}-${m[1].padStart(2,"0")}`;
   return ""}
+// hora en columnas típicas de extractos y exportaciones (hora, hora_transaccion, time…); si no hay, nuevo() la busca dentro de la fecha
+function horaDeFila(r){for(const k of Object.keys(r||{}))if(/^(hora|hora_?(de_?)?(transacci[oó]n|movimiento|operaci[oó]n)|time|hour)$/i.test(k.trim())&&String(r[k]).trim())return String(r[k]).trim();return""}
+function horaEnTexto(s){const m=String(s||"").match(/(?:a las|hora:?|,)?\s*\b([01]?\d|2[0-3])[:h]([0-5]\d)(?::[0-5]\d)?\s*(a\.?\s?m\.?|p\.?\s?m\.?)?(?![\d/])/i);if(!m)return"";let h=+m[1];const ap=(m[3]||"").replace(/[.\s]/g,"").toLowerCase();if(ap==="pm"&&h<12)h+=12;if(ap==="am"&&h===12)h=0;return String(h).padStart(2,"0")+":"+m[2]}
 function detectar(rows,cu,nombre){if(!rows.length)return null;const k=Object.keys(rows[0]);
-  if(k.includes("tipo_cuenta")&&k.includes("valor")){return rows.map(r=>{const v=parseFloat(r.valor);const cta=r.tipo_cuenta==="nequi"?"Nequi "+(r.cuenta||""):"Bancolombia "+(r.cuenta||"");return nuevo({fecha:r.fecha,cuenta:cta.trim(),desc:r.descripcion,valor:Math.abs(v),entra:v>0,catBanco:r.categoria})}).filter(Boolean)}
+  if(k.includes("tipo_cuenta")&&k.includes("valor")){return rows.map(r=>{const v=parseFloat(r.valor);const cta=r.tipo_cuenta==="nequi"?"Nequi "+(r.cuenta||""):"Bancolombia "+(r.cuenta||"");return nuevo({fecha:r.fecha,hora:horaDeFila(r),cuenta:cta.trim(),desc:r.descripcion,valor:Math.abs(v),entra:v>0,catBanco:r.categoria})}).filter(Boolean)}
   if(k.includes("pago_minimo")&&k.includes("deuda_fecha_corte")){importarResumenTC(rows);return[]}
   if(k.includes("tasa_mes_vencido_pct")){importarTasasTC(rows);return[]}
   if(k.includes("franquicia")&&k.includes("valor_movimiento")){ // cada compra aparece en cada extracto mientras tenga cuotas: nos quedamos con la info del corte más reciente
     const ult={};for(const r of rows){const key=[r.fecha,r.autorizacion,r.descripcion,Math.round(+r.valor_movimiento)].join("|");if(!ult[key]||String(r.fecha_corte)>String(ult[key].fecha_corte))ult[key]=r}
     const out=[];for(const r of Object.values(ult)){const v=+r.valor_movimiento;if(r.tipo==="abono/pago")continue;
-      const m=nuevo({fecha:r.fecha,cuenta:`${r.franquicia} ${r.tarjeta}`,desc:r.descripcion,valor:Math.abs(v),entra:v<0,tc:true,catBanco:r.tipo,nota:""});if(!m)continue;
+      const m=nuevo({fecha:r.fecha,hora:horaDeFila(r),cuenta:`${r.franquicia} ${r.tarjeta}`,desc:r.descripcion,valor:Math.abs(v),entra:v<0,tc:true,catBanco:r.tipo,nota:""});if(!m)continue;
       const n=+r.cuotas_total||0;if(n>1){m.tc=normTC({cuotas:n,cuotaActual:+r.cuota_actual||null,valorCuota:+r.valor_cuota||null,tasaMV:r.tasa_mensual_pct!==""?+r.tasa_mensual_pct:null,tasaEA:r.tasa_anual_pct!==""?+r.tasa_anual_pct:null,saldo:r.saldo_pendiente!==""?+r.saldo_pendiente:null,corte:r.fecha_corte,aut:r.autorizacion,modalidad:+r.tasa_mensual_pct>0?"con_intereses":"sin_intereses"})}
       out.push(m)}
     return out}
@@ -1612,7 +1615,7 @@ function parseTexto(t,cu){if(t.length>300000){alert("El texto pegado es muy larg
     else if(m=s.match(/Recibiste\s+(?:una transferencia (?:por|de)\s+)?\$?\s*([\d.,]+)\s+(?:de|del)\s+(.+?)(?:\s+en tu|\.|$)/i))o={desc:"TRANSF DE "+m[2],valor:num(m[1]),entra:true};
     else if(m=s.match(/Retiraste\s+\$?\s*([\d.,]+)\s+en\s+(\S+)/i))o={desc:"RETIRO CAJERO "+m[2],valor:num(m[1]),entra:false};
     else if(m=s.match(/(?:Env[ií]aste|Para)\s+.*?\$?\s*([\d.,]{4,})/i))o={desc:s.slice(0,60),valor:num(m[1]),entra:false};
-    if(o){const n=nuevo({fecha,cuenta:cta,...o});if(n)out.push(n)}}
+    if(o){const n=nuevo({fecha,hora:horaEnTexto(s.replace(reF," ")),cuenta:cta,...o});if(n)out.push(n)}}
   if(!out.length)alert("No reconocí movimientos en el texto. Prueba pegando una tabla (con columnas) o un mensaje del banco completo.");
   return out}
 function conciliar(m,usados){if(m.tipo==="Rendimientos")return null;const w=isTC(m.cuenta)?S.ventana.tc:S.ventana.banco,tol=S.ventana.tolerancia/100;const d0=new Date(m.fecha);
@@ -1630,12 +1633,12 @@ function previsualizar(rows,origen){if(!rows)return;rows.forEach((m,i)=>{if(m&&m
   const ord={nuevo:0,conc:1,dup:2,borr:3,old:4};PREV.sort((a,b)=>ord[a.acc]-ord[b.acc]||a.m.fecha.localeCompare(b.m.fecha));const n=k=>PREV.filter(p=>p.acc===k).length;
   dlg(`Revisar antes de importar · ${origen}`,`<p class="small"><b>${n("nuevo")}</b> nuevos · <b>${n("conc")}</b> coinciden con algo que ya anotaste (se unen) · <b>${n("dup")}</b> ya estaban (se ignoran)${n("borr")?` · <b>${n("borr")}</b> los borraste antes (desmarcados)`:""}${n("old")?` · <b>${n("old")}</b> son anteriores a ${esc((S.saldos||{}).fecha||"")} (desmarcados)`:""}</p>${n("dup")+n("old")+n("borr")?`<label class="small"><input type="checkbox" id="pvOc" checked> Ocultar los que ya estaban o borraste</label>`:""}
   <div class="tw" style="max-height:52vh"><table><tr><th></th><th>Fecha</th><th>Descripción</th><th>Tipo</th><th class="n">Valor</th><th>Qué pasará</th></tr>
-  ${PREV.map((p,i)=>`<tr data-acc="${p.acc}"><td><input type="checkbox" data-p="${i}" ${p.acc==="dup"||p.acc==="old"||p.acc==="borr"?"":"checked"}></td><td>${p.m.fecha}</td><td class="small">${esc(p.m.desc)}<div class="muted">${esc(p.m.cuenta)}</div></td><td><select data-pt="${i}" style="max-width:160px">${S.tipos.map(t=>`<option ${t.tipo===p.m.tipo?"selected":""}>${esc(t.tipo)}</option>`).join("")}</select></td><td class="n">${fmt(p.m.valor)}</td><td class="small">${p.acc==="old"?'<span class="chip">anterior al inicio</span>':p.acc==="dup"?'<span class="chip">ya existe</span>':p.acc==="borr"?'<span class="chip warn">lo borraste antes</span>':p.acc==="conc"?`<span class="chip ok">se une con</span> ${esc(p.con.concepto||p.con.estab)} (${p.con.fecha}, ${fmt(p.con.valor)})`:'<span class="chip bad">nuevo</span>'}</td></tr>`).join("")}</table></div>`,
+  ${PREV.map((p,i)=>`<tr data-acc="${p.acc}"><td><input type="checkbox" data-p="${i}" ${p.acc==="dup"||p.acc==="old"||p.acc==="borr"?"":"checked"}></td><td style="white-space:nowrap">${p.m.fecha}${p.m.hora?`<div class="small muted">🕒 ${p.m.hora}</div>`:""}</td><td class="small">${esc(p.m.desc)}<div class="muted">${esc(p.m.cuenta)}</div></td><td><select data-pt="${i}" style="max-width:160px">${S.tipos.map(t=>`<option ${t.tipo===p.m.tipo?"selected":""}>${esc(t.tipo)}</option>`).join("")}</select></td><td class="n">${fmt(p.m.valor)}</td><td class="small">${p.acc==="old"?'<span class="chip">anterior al inicio</span>':p.acc==="dup"?'<span class="chip">ya existe</span>':p.acc==="borr"?'<span class="chip warn">lo borraste antes</span>':p.acc==="conc"?`<span class="chip ok">se une con</span> ${esc(p.con.concepto||p.con.estab)} (${p.con.fecha}, ${fmt(p.con.valor)})`:'<span class="chip bad">nuevo</span>'}</td></tr>`).join("")}</table></div>`,
   [["Cancelar","",cerrar],["Importar seleccionados","p",()=>{
     respaldoAuto("antes de importar");
     document.querySelectorAll("[data-pt]").forEach(s=>PREV[+s.dataset.pt].m.tipo=s.value);
     let a=0,c=0;document.querySelectorAll("[data-p]").forEach(ch=>{if(!ch.checked)return;const p=PREV[+ch.dataset.p];
-      if(p.acc==="conc"){const x=p.con;Object.assign(p.m,{estab:x.estab||p.m.estab,concepto:x.concepto,categoria:x.categoria||p.m.categoria,nota:[x.nota,p.m.nota].filter(Boolean).join(" · "),adjuntos:x.adjuntos||[],conciliacion:"conciliado",filaSheets:x.filaSheets,revisar:""});if(x.recId&&!p.m.recId)p.m.recId=x.recId;if(x.tipo==="Gasto de otra cuenta")p.m.tipo=x.tipo;S.mov=S.mov.filter(y=>y.id!==x.id);c++}
+      if(p.acc==="conc"){const x=p.con;Object.assign(p.m,{estab:x.estab||p.m.estab,concepto:x.concepto,categoria:x.categoria||p.m.categoria,nota:[x.nota,p.m.nota].filter(Boolean).join(" · "),adjuntos:x.adjuntos||[],conciliacion:"conciliado",filaSheets:x.filaSheets,revisar:""});if(x.recId&&!p.m.recId)p.m.recId=x.recId;if(x.hora&&!p.m.hora)p.m.hora=x.hora;if(x.tipo==="Gasto de otra cuenta")p.m.tipo=x.tipo;if(typeof pasarLigasMov==="function")pasarLigasMov(x.id,p.m.id);S.mov=S.mov.filter(y=>y.id!==x.id);c++}
       S.mov.push(p.m);a++});
     changed();cerrar();alert(`${a} movimientos importados (${c} unidos con lo que ya tenías anotado).`);render()}]]);
   const oc=$("#pvOc");if(oc){const f=()=>document.querySelectorAll("#dlgB tr[data-acc]").forEach(t=>t.hidden=oc.checked&&["dup","old","borr"].includes(t.dataset.acc));oc.onchange=f;f()}
