@@ -100,7 +100,7 @@ const isTC=c=>/VISA|MASTER|TC|TARJETA/i.test(c||"");
 //   clave = PBKDF2-SHA256(frase, salt, 600.000 iteraciones) → AES-256-GCM
 //   dentro va todo el estado, incluida la "llave de datos" (dek) con la que se cifran los adjuntos.
 // Adjunto (.fma): "FMA1" + iv(12) + AES-256-GCM(dek, contenido)  (AAD = "fma|"+sha)
-const APP_VERSION="2026.12.19-tarjetas";
+const APP_VERSION="2026.12.20-agenda";
 const APP_ID="finanzas-memphis",FORMATO=3,ITER=600000,AAD_DATOS=new TextEncoder().encode("finanzas-memphis|datos");
 const CR={kek:null,salt:null,dek:null,deks:new Map()};
 const enc=new TextEncoder(),dec=new TextDecoder();
@@ -870,9 +870,10 @@ async function bytesAdj(a,{silencio}={}){
   let ult=null;for(const f of fuentes){try{const b=await f();if(!b)continue;const p=await prueba(b);await DB.set("adj:"+a.sha,b);return p}catch(e){ult=ult&&/Sin conexión|alterado/.test(ult.message)?ult:e}}
   throw ult||new Error("No encuentro este adjunto")}
 function pintaAdj(){if(ADJPINTA)return ADJPINTA();$("#adjL").innerHTML=ADJ.length?ADJ.map((a,i)=>`<div class="small" style="display:flex;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)"><span>${a.tipo==="enlace"?"🔗":"📎"}</span><div style="flex:1;min-width:0"><a href="#" data-o="${i}" style="word-break:break-all">${esc(a.nombre)}</a><div class="muted">${esc(a.tipoDoc||"")}${a.original&&a.original!==a.nombre?" · original: "+esc(a.original):""}${a.tam?" · "+Math.round(a.tam/1024)+" KB":""}${a.savedAt?" · añadido "+a.savedAt.slice(0,10):""}</div></div>${a.tipo!=="enlace"?`<button class="b s" data-d="${i}" title="Descargar con el nombre codificado">⬇</button>`:""}<button class="b s" data-x="${i}">Quitar</button></div>`).join(""):'<div class="small muted">Sin adjuntos</div>';
-  document.querySelectorAll("[data-o]").forEach(e=>e.onclick=ev=>{ev.preventDefault();abrirAdj(ADJ[+e.dataset.o])});
-  document.querySelectorAll("[data-d]").forEach(e=>e.onclick=async()=>{const a=ADJ[+e.dataset.d];try{descargar(new Blob([await bytesAdj(a)],{type:a.mime||"application/octet-stream"}),a.nombre)}catch(x){alert(x.message)}});
-  document.querySelectorAll("[data-x]").forEach(e=>e.onclick=()=>{ADJ.splice(+e.dataset.x,1);pintaAdj()})}
+  const AL=$("#adjL");if(!AL)return; // solo los botones de esta lista (las tarjetas de la agenda también usan data-d)
+  AL.querySelectorAll("[data-o]").forEach(e=>e.onclick=ev=>{ev.preventDefault();const a=ADJ[+e.dataset.o];if(a)abrirAdj(a)});
+  AL.querySelectorAll("[data-d]").forEach(e=>e.onclick=async()=>{const a=ADJ[+e.dataset.d];if(!a)return;try{descargar(new Blob([await bytesAdj(a)],{type:a.mime||"application/octet-stream"}),a.nombre)}catch(x){alert(x.message)}});
+  AL.querySelectorAll("[data-x]").forEach(e=>e.onclick=()=>{ADJ.splice(+e.dataset.x,1);pintaAdj()})}
 const VISIBLE=["application/pdf","image/jpeg","image/png","image/webp","image/gif"];
 async function abrirAdj(a){if(a.tipo==="enlace"){if(/^https?:\/\//i.test(a.url))window.open(a.url,"_blank","noopener,noreferrer");return}
   try{const bytes=await bytesAdj(a);
@@ -1091,15 +1092,15 @@ function editarR(id){
     $("#rPago").onclick=()=>{if(!leer())return;guardar();const p=estadoRec(r,hoyISO()).filter(x=>!x.pago).pop();const f=p?p.fecha:hoyISO(),vv=vigenteEn(r,f);cerrar();
       const nm={id:uid(),fecha:f,cuenta:vv.cuenta,desc:"",estab:r.comercio||r.nombre,concepto:r.nombre,categoria:r.categoria||"",tipo:tipoParaCuenta(vv.cuenta,"Gasto débito"),valor:vv.monto||0,origen:"manual",conciliacion:"",revisar:"",nota:"Pago de recurrente",adjuntos:[],recId:r.id};
       S.mov.push(nm);changed();editar(nm.id)};
-    document.querySelectorAll("[data-pm]").forEach(e=>e.onclick=ev=>{ev.preventDefault();if(!leer())return;guardar();editar(e.dataset.pm)});
-    document.querySelectorAll("[data-ps]").forEach(e=>e.onclick=async()=>{if(!leer())return;guardar();const x0=Hst[+e.dataset.ps];
+    $("#dlgB").querySelectorAll("[data-pm]").forEach(e=>e.onclick=ev=>{ev.preventDefault();if(!leer())return;guardar();editar(e.dataset.pm)});
+    $("#dlgB").querySelectorAll("[data-ps]").forEach(e=>e.onclick=async()=>{if(!leer())return;guardar();const x0=Hst[+e.dataset.ps];
       const x=await pedir("Precio distinto solo el cobro del "+x0.fecha,`<p class="small">Solo cambia ese cobro; los siguientes siguen con el valor normal.</p><label>Valor de ese cobro</label><input data-c="monto" inputmode="decimal" value="${x0.monto||""}" style="width:100%"><label>Motivo (opcional)</label><input data-c="nota" placeholder="Pagué el plan premium ese mes" style="width:100%">`);
       if(x&&parseNum(x.monto)>0){r.historial=r.historial.filter(h=>!(h.hasta&&h.desde===x0.fecha));r.historial.push({desde:x0.fecha,hasta:x0.fecha,monto:parseNum(x.monto),nota:x.nota||"Precio de ese mes"});r.editado=new Date().toISOString();guardar()}editarR(r.id)});
-    document.querySelectorAll("[data-pa]").forEach(e=>e.onclick=async()=>{if(!leer())return;guardar();const x0=Hst[+e.dataset.pa];
+    $("#dlgB").querySelectorAll("[data-pa]").forEach(e=>e.onclick=async()=>{if(!leer())return;guardar();const x0=Hst[+e.dataset.pa];
       const C=S.mov.filter(m=>Math.abs(diasEntre(m.fecha,x0.fecha))<=20&&calc(m).gasto>0).sort((a,b)=>Math.abs(diasEntre(a.fecha,x0.fecha))-Math.abs(diasEntre(b.fecha,x0.fecha))).slice(0,40);
       const x=await pedir("¿Cuál movimiento es el pago del "+x0.fecha+"?",`<select data-c="id" style="width:100%">${C.map(m=>`<option value="${esc(m.id)}">${esc(m.fecha)} · ${esc((m.estab||m.desc).slice(0,40))} · ${fmt(m.valor)}</option>`).join("")}</select>`);
       if(x&&x.id){const m=S.mov.find(y=>y.id===x.id);if(m){m.recId=r.id;m.editado=new Date().toISOString();changed()}}editarR(r.id)});
-    document.querySelectorAll("[data-hx]").forEach(e=>e.onclick=ev=>{ev.preventDefault();if(!confirm("¿Quitar este cambio del historial?"))return;leer();const H=r.historial.slice().sort((a,b)=>a.desde.localeCompare(b.desde));r.historial=H.filter((_,i)=>i!==+e.dataset.hx);guardar();editarR(r.id)});
+    $("#dlgB").querySelectorAll("[data-hx]").forEach(e=>e.onclick=ev=>{ev.preventDefault();if(!confirm("¿Quitar este cambio del historial?"))return;leer();const H=r.historial.slice().sort((a,b)=>a.desde.localeCompare(b.desde));r.historial=H.filter((_,i)=>i!==+e.dataset.hx);guardar();editarR(r.id)});
   }
 }
 
@@ -1158,8 +1159,8 @@ function aplicarCompartidos(nombres){ // personas que te pagan su parte de gasto
 function vFamilia(){const F=S.familia,cu=cuentasConocidas();let ING=(F.ingresos||[]).map(x=>({...x}));
   const filaI=(x,i)=>`<tr><td><input type="date" data-ii="${i}" data-f="desde" value="${esc(x.desde)}"></td><td><input inputmode="decimal" data-ii="${i}" data-f="mensual" value="${esc(x.mensual)}" style="width:120px"></td><td><input inputmode="decimal" data-ii="${i}" data-f="primaPct" value="${esc(x.primaPct)}" style="width:60px">%</td><td><input data-ii="${i}" data-f="primaMeses" value="${esc((x.primaMeses||[]).join(", "))}" style="width:80px" placeholder="6, 12"></td><td><button class="b s" data-iq="${i}">✕</button></td></tr>`;
   const pinta=()=>{$("#fIng").innerHTML=`<table><tr><th>Desde</th><th>Sueldo mensual</th><th>Prima</th><th>Meses de prima</th><th></th></tr>${ING.map(filaI).join("")}</table>`;
-    document.querySelectorAll("[data-ii]").forEach(e=>e.oninput=()=>{const x=ING[+e.dataset.ii],f=e.dataset.f;x[f]=f==="desde"?e.value:f==="primaMeses"?e.value.split(/[^\d]+/).map(Number).filter(n=>n>=1&&n<=12):parseNum(e.value)||0});
-    document.querySelectorAll("[data-iq]").forEach(b=>b.onclick=()=>{ING.splice(+b.dataset.iq,1);pinta()})};
+    $("#dlgB").querySelectorAll("[data-ii]").forEach(e=>e.oninput=()=>{const x=ING[+e.dataset.ii],f=e.dataset.f;x[f]=f==="desde"?e.value:f==="primaMeses"?e.value.split(/[^\d]+/).map(Number).filter(n=>n>=1&&n<=12):parseNum(e.value)||0});
+    $("#dlgB").querySelectorAll("[data-iq]").forEach(b=>b.onclick=()=>{ING.splice(+b.dataset.iq,1);pinta()})};
   dlg("👨‍👩‍👧 Familia",`<p class="small">La vista <b>Familia</b> suma tu dinero y el de tu familiar. Lo que se pasan entre ustedes no cuenta (no se cuenta doble). Inicio siempre muestra la familia.</p>
    <label>Nombre de tu familiar</label><input id="fNom" value="${esc(F.nombre)}" placeholder="Nombre" style="width:100%">
    <label>¿De quién es el dinero de cada cuenta?</label><div class="tw" style="max-height:220px"><table>${cu.map((c,i)=>`<tr><td>${icoCuenta(c)} ${esc(c)}</td><td><select data-cu="${i}"><option value="yo">Mío</option><option value="fam">De mi familiar</option><option value="ext">De otra persona (no cuenta)</option></select></td></tr>`).join("")}</table></div>
@@ -1167,11 +1168,11 @@ function vFamilia(){const F=S.familia,cu=cuentasConocidas();let ING=(F.ingresos|
    <label>Ingresos de tu familiar (estimados)</label><div id="fIng"></div><button class="b s" id="fAddI">+ Agregar (por ejemplo, cuando cambie el sueldo)</button>
    <label>Personas que te pagan su parte de gastos compartidos <span class="small muted">(sus transferencias son reembolsos, no aportes de la familia)</span></label>
    <input id="fComp" value="${esc((F.compartidos||[]).join(", "))}" placeholder="Nombres separados por coma" style="width:100%">`,
-   [["Cancelar","",cerrar],["Guardar","p",()=>{respaldoAuto("antes de cambiar familia");F.nombre=$("#fNom").value.trim().slice(0,40);F.cuentas={};document.querySelectorAll("[data-cu]").forEach(s=>{F.cuentas[cu[+s.dataset.cu]]=s.value});
+   [["Cancelar","",cerrar],["Guardar","p",()=>{respaldoAuto("antes de cambiar familia");F.nombre=$("#fNom").value.trim().slice(0,40);F.cuentas={};$("#dlgB").querySelectorAll("[data-cu]").forEach(s=>{F.cuentas[cu[+s.dataset.cu]]=s.value});
      F.ingresos=ING.filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.desde)&&x.mensual>0);const comp=$("#fComp").value.split(",").map(x=>x.trim()).filter(Boolean);F.compartidos=comp;const n=comp.length?aplicarCompartidos(comp):0;
      const ah=new Date().toISOString();for(const m of S.mov){const t=tipoParaCuenta(m.cuenta,m.tipo,m.pagador);if(t!==m.tipo){m.tipo=t;m.editado=ah}}
      changed();cerrar();if(n)aviso(`${n} transferencias quedaron como reembolsos de gastos compartidos.`);render()}]]);
-  document.querySelectorAll("[data-cu]").forEach(s=>s.value=rolSugerido(cu[+s.dataset.cu]));pinta();$("#fAddI").onclick=()=>{ING.push({desde:hoyISO().slice(0,7)+"-01",mensual:(ING[ING.length-1]||{}).mensual||0,primaPct:50,primaMeses:[6,12]});pinta()}}
+  $("#dlgB").querySelectorAll("[data-cu]").forEach(s=>s.value=rolSugerido(cu[+s.dataset.cu]));pinta();$("#fAddI").onclick=()=>{ING.push({desde:hoyISO().slice(0,7)+"-01",mensual:(ING[ING.length-1]||{}).mensual||0,primaPct:50,primaMeses:[6,12]});pinta()}}
 // ======================= Gráficos =======================
 let G={agr:"mes",per:"",cuenta:"",cat:"",est:"",clase:"",grupo:"",anio:""};
 const PAL=["#3b78b5","#e08a2e","#2a9d8f","#9c5bb5","#c9a227","#d1495b","#5f8f3a","#8a6d5a","#4aa3c7","#7a7f8c"];
