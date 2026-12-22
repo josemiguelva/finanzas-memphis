@@ -99,3 +99,34 @@ ul ul,ol ol,ul ol,ol ul{margin:2px 0;padding-left:20px}
 .icoOp{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-it);background:var(--card);cursor:pointer}
 .icoOp.on{border:2px solid var(--pri)}
 .icoPrev{display:flex;gap:8px;margin-top:4px;color:var(--ink);min-height:22px}.icoPrev .ic{width:20px;height:20px}
+
+/* ---------- color de los íconos por sección (Ajustes › Apariencia; B por defecto) ---------- */
+:root{--mc-ini:#5f6b7d;--mc-fin:#3b78b5;--mc-dia:#b07a1e;--mc-sal:#1f8f7d;--mc-bib:#7b5cc4;--mc-hog:#c0577f;--mc-proy:#c2643f;--mc-cur:#4f5fb8}
+:root[data-tema="oscuro"]{--mc-ini:#a9b3c4;--mc-fin:#8bb8e6;--mc-dia:#e9b860;--mc-sal:#6fd0bf;--mc-bib:#bba6f0;--mc-hog:#ef9bbb;--mc-proy:#f0a580;--mc-cur:#a3adf0}
+body[data-mod="ini"]{--sec:var(--mc-ini)}body[data-mod="fin"]{--sec:var(--mc-fin)}body[data-mod="dia"]{--sec:var(--mc-dia)}body[data-mod="sal"]{--sec:var(--mc-sal)}body[data-mod="bib"]{--sec:var(--mc-bib)}body[data-mod="hog"]{--sec:var(--mc-hog)}body[data-mod="proy"]{--sec:var(--mc-proy)}body[data-mod="cur"]{--sec:var(--mc-cur)}
+body{--sec:var(--mc-ini);--sec-ico:color-mix(in srgb,var(--sec) 78%,var(--mut))}
+#mods button[data-mod="ini"]{--mc:var(--mc-ini)}#mods button[data-mod="fin"]{--mc:var(--mc-fin)}#mods button[data-mod="dia"]{--mc:var(--mc-dia)}#mods button[data-mod="sal"]{--mc:var(--mc-sal)}#mods button[data-mod="bib"]{--mc:var(--mc-bib)}#mods button[data-mod="hog"]{--mc:var(--mc-hog)}#mods button[data-mod="proy"]{--mc:var(--mc-proy)}#mods button[data-mod="cur"]{--mc:var(--mc-cur)}
+.icow .icoDel,.cico .icoDel{color:color-mix(in srgb,var(--bad) 80%,var(--mut))}
+/* A · solo lo activo */
+html[data-icocolor="a"] .icow .ic,html[data-icocolor="a"] .cico .ic{color:var(--mut)}
+html[data-icocolor="a"] .on>.icow .ic,html[data-icocolor="a"] [aria-selected="true"]>.icow .ic{color:var(--sec)}
+html[data-icocolor="a"] #mods button.on .mi svg{color:var(--mc)}
+/* B · ícono teñido (por defecto) */
+html[data-icocolor="b"] .icow .ic:not(.icoDel),html[data-icocolor="b"] .cico .ic:not(.icoDel){color:var(--sec-ico)}
+html[data-icocolor="b"] .b.p .icow .ic,html[data-icocolor="b"] .b.p .ic{color:inherit}
+html[data-icocolor="b"] #mods button .mi svg{color:var(--mc)}
+/* C · fondo tonal */
+html[data-icocolor="c"] .b .icow:not(.solo),html[data-icocolor="c"] .cico{background:color-mix(in srgb,var(--sec) 14%,transparent);border-radius:8px;padding:4px}
+html[data-icocolor="c"] .icow .ic,html[data-icocolor="c"] .cico .ic{color:color-mix(in srgb,var(--sec) 85%,var(--ink))}
+html[data-icocolor="c"] .b.p .icow{background:none;padding:0}html[data-icocolor="c"] .b.p .icow .ic{color:inherit}
+html[data-icocolor="c"] #mods button .mi svg{color:var(--mc)}
+html[data-icocolor="c"] #mods button:not(.on) .mi{background:color-mix(in srgb,var(--mc) 12%,transparent);border-radius:999px}
+.icoCol{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.icoCol button.on{border-color:var(--pri);color:var(--pri)}
+
+/* ---------- filas que no deben partir palabras letra por letra ---------- */
+.vrow{word-break:normal;overflow-wrap:break-word}
+.vrow>span[style*="flex:1"]{min-width:7em}
+.pago5>span:first-child{flex:1 1 9em!important;min-width:7em}
+.pago5>b{flex:0 0 auto;min-width:0}
+.pago5 .yaC{margin-left:auto}
+@media (max-width:600px){.pago5>span:first-child{flex-basis:100%!important;font-weight:600}}

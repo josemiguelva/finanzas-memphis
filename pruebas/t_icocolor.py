@@ -1,0 +1,21 @@
+from base import *
+async def c(pg,W):
+  # fila de pago con nombre largo en el celular: sin partir letra por letra
+  await pg.evaluate('()=>{const h=hoyISO();S.rec.push({id:"rl1",nombre:"Max (Mercado Pago)",monto:14950,cada:1,unidad:"mes",inicio:masDias(h,-23),cuenta:"",auto:false,activo:true,avisar:3,fin:"",tipo:"Servicio",categoria:"",comercio:"",patron:"",historial:[]},{id:"rl2",nombre:"Mercado Libre (Meli+)",monto:44900,cada:1,unidad:"mes",inicio:masDias(h,-23),cuenta:"",auto:false,activo:true,avisar:3,fin:"",tipo:"Servicio",categoria:"",comercio:"",patron:"",historial:[]});changed();irModulo("ini");render()}')
+  await pg.wait_for_timeout(700)
+  r=await pg.evaluate('[...document.querySelectorAll(".pago5")].map(p=>{const s=p.querySelector("span");return [s.textContent,Math.round(s.getBoundingClientRect().width),Math.round(s.getBoundingClientRect().height)]})')
+  check(r and all(h<30 and w>150 for _,w,h in r),f'[{W}] los pagos por hacer no parten el nombre letra por letra {r}')
+  # íconos teñidos por sección (B por defecto)
+  check(await pg.evaluate('document.documentElement.dataset.icocolor==="b"'),f'[{W}] estilo B por defecto')
+  await pg.evaluate('()=>{irModulo("sal");render()}'); await pg.wait_for_timeout(500)
+  col=await pg.evaluate('(()=>{const s=document.querySelector("#view .icow svg");return s?getComputedStyle(s).color:""})()')
+  await pg.evaluate('()=>{irModulo("fin");render()}'); await pg.wait_for_timeout(500)
+  col2=await pg.evaluate('(()=>{const s=document.querySelector("#view .icow svg");return s?getComputedStyle(s).color:""})()')
+  check(col and col2 and col!=col2,f'[{W}] el color del ícono cambia con la sección {col} / {col2}')
+  nav=await pg.evaluate('[...document.querySelectorAll("#mods button[data-mod] .mi svg")].map(s=>getComputedStyle(s).color)')
+  check(len(set(nav))>=3,f'[{W}] la barra de abajo en colores {len(set(nav))}')
+  await pg.evaluate('()=>{dlg("Apariencia","<div class=\\"aparien\\"></div>",[["Cerrar","",cerrar]])}'); await pg.wait_for_timeout(1200)
+  await pg.click('[data-icoc="n"]'); await pg.wait_for_timeout(200)
+  check(await pg.evaluate('document.documentElement.dataset.icocolor==="n"&&localStorage.getItem("memphisIcoColor")==="n"'),f'[{W}] se puede volver a neutro')
+  await pg.evaluate('localStorage.removeItem("memphisIcoColor")')
+correr(8854,c,(412,))
