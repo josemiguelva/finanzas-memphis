@@ -23,7 +23,7 @@ const NO_ICO='.ex,.mdv,textarea,input,select,option,.nuRp,.nuRt,.gt,.gs,#nuLeerV
 function icoEn(el){if(el.dataset.icop){if(el.querySelector(':scope>.icow'))return;delete el.dataset.icop}if(el.closest(NO_ICO))return;let t=el.firstChild;while(t&&t.nodeType===3&&!t.nodeValue.trim())t=t.nextSibling;
   if(!t)return;if(t.nodeType===1&&t.tagName==="SPAN"&&!t.children.length&&t.className!=="nuLb"){const m=t.textContent.match(RX_EMO);if(m&&ICO_EMO[m[1]]&&m[0].length===t.textContent.length){el.dataset.icop="1";t.dataset.emo=m[1];t.innerHTML=icoSvg(ICO_EMO[m[1]]);t.classList.add("icow")}return}
   if(t.nodeType!==3)return;const m=t.nodeValue.match(RX_EMO);if(!m)return;const c=ICO_EMO[m[1]];if(!c)return;
-  el.dataset.icop="1";t.nodeValue=t.nodeValue.slice(m[0].length);const s=document.createElement("span");s.className="icow";s.dataset.emo=m[1];s.innerHTML=icoSvg(c);el.insertBefore(s,t);if(!t.nodeValue.trim()&&!el.getAttribute("aria-label")&&el.title)el.setAttribute("aria-label",el.title)}
+  el.dataset.icop="1";t.nodeValue=t.nodeValue.slice(m[0].length);const s=document.createElement("span");s.className="icow";s.dataset.emo=m[1];s.innerHTML=icoSvg(c);if(!t.nodeValue.trim()&&!t.nextSibling)s.classList.add("solo");el.insertBefore(s,t);if(!t.nodeValue.trim()&&!el.getAttribute("aria-label")&&el.title)el.setAttribute("aria-label",el.title)}
 function icoPasada(raiz){if(ICOS==="emoji"||!ICOP.lucide)return;const R=raiz&&raiz.querySelectorAll?raiz:document;if(R.matches&&R.matches(SEL_ICO))icoEn(R);R.querySelectorAll(SEL_ICO).forEach(icoEn)}
 let ICO_PEND=new Set(),ICO_RAF=0;
 function icoProgramar(n){ICO_PEND.add(n);if(ICO_RAF)return;ICO_RAF=requestAnimationFrame(()=>{ICO_RAF=0;const L=[...ICO_PEND];ICO_PEND.clear();for(const x of L)if(x.isConnected)icoPasada(x)})}

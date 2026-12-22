@@ -91,7 +91,7 @@ ul ul,ol ol,ul ol,ol ul{margin:2px 0;padding-left:20px}
 
 /* ---------- íconos de trazo en lugar de emojis ---------- */
 .icow{display:inline-flex;align-items:center;justify-content:center;vertical-align:-0.2em;margin-right:6px;flex:0 0 auto}
-.icow:last-child{margin-right:0}
+.icow.solo{margin-right:0}
 .icow .ic,.cico .ic{width:1.2em;height:1.2em;display:block}
 .cico.icow{margin-right:0}
 .hemo.icow{opacity:.75}
