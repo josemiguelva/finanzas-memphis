@@ -1,6 +1,7 @@
 "use strict";
 // =====================================================================================================
 // Memphis · recoge las ⚡ notas rápidas (nota.html) y atiende los accesos directos del ícono (?ir=…).
+if(/[?&]ir=/.test(location.search))window.IR_INICIAL=location.search;
 // La llave privada vive dentro de tus datos cifrados; la pública queda en el teléfono para que nota.html cifre.
 // Una nota solo se borra del teléfono cuando ya quedó guardada (persist) en tus datos.
 // =====================================================================================================
@@ -39,13 +40,13 @@ async function recogerNotas(){if(!S||NRM.ocupado||(typeof SUF_P!=="undefined"&&S
     try{new BroadcastChannel("memphisNota").postMessage({recibidas:hechas})}catch(e){}if(n){aviso(`⚡ ${n} nota${n>1?"s":""} rápida${n>1?"s":""} recibida${n>1?"s":""}`);if(typeof render==="function")render()}return n}
   catch(e){console.warn("notas rápidas",e);return 0}finally{NRM.ocupado=false}}
 // ---------------------------------------------------------------- accesos directos (?ir=gasto|compras|hoy|hogar|nota)
-function irAcceso(){const q=new URLSearchParams(location.search),ir=q.get("ir");if(!ir)return;history.replaceState(history.state,"",location.pathname);
+function irAcceso(){const q=new URLSearchParams(window.IR_INICIAL||location.search),ir=q.get("ir");window.IR_INICIAL="";if(!ir)return;history.replaceState(history.state,"",location.pathname);
   setTimeout(()=>{try{if(ir==="gasto"){irModulo("fin");const b=$("#btnNuevo");if(b)b.click()}
     else if(ir==="compras"&&typeof HO!=="undefined"){HO.vista="compras";irModulo("hog")}
     else if(ir==="hogar"&&typeof editarHo==="function"){irModulo("hog");editarHo(null)}
     else if(ir==="salud"&&typeof editarS==="function"){irModulo("sal");editarS(null)}
     else if(ir==="tareas"&&typeof irTareas==="function")irTareas();
-    else if(ir==="notas"){irModulo("bib");if(typeof TB!=="undefined")TB.vista="notas";render();if(typeof nuevaNU==="function"&&new URLSearchParams(location.search).get("nueva"))nuevaNU()}
+    else if(ir==="notas"){irModulo("bib");if(typeof TB!=="undefined")TB.vista="notas";render();if(typeof nuevaNU==="function"&&q.get("nueva"))nuevaNU()}
     else if(ir==="hoy"&&typeof TD!=="undefined"){TD.fecha=hoyISO();TD.vista="dia";irModulo("dia")}}catch(e){}},300)}
 window.addEventListener("load",()=>{const dz=window.desbloqueado;if(typeof dz==="function")window.desbloqueado=function(){const r=dz.apply(this,arguments);setTimeout(()=>{recogerNotas();irAcceso()},400);return r};
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&S)recogerNotas()});addEventListener("focus",()=>{if(S)recogerNotas()})});

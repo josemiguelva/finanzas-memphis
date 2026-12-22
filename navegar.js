@@ -43,8 +43,8 @@ window.addEventListener("load",()=>{
   const h=document.querySelector("header h1");if(h&&!$("#navAtras"))h.insertAdjacentHTML("beforebegin",'<span class="navb"><button class="b s" id="navAtras" title="Atrás (Alt+←)" aria-label="Atrás" disabled>◀</button><button class="b s" id="navAdel" title="Adelante (Alt+→)" aria-label="Adelante" disabled>▶</button></span>');
   $("#navAtras").onclick=()=>history.back();$("#navAdel").onclick=()=>history.forward();
   vigilarDialogo();
-  const rn=render;render=function(){const r=rn.apply(this,arguments);try{if(S&&!NAV.listo){NAV.listo=true;history.replaceState({memphis:lugarNav(),i:0,base:true},"",location.pathname);
+  const rn=render;render=function(){if(!NAV.listo&&/[?&]ir=/.test(location.search))window.IR_INICIAL=location.search;const r=rn.apply(this,arguments);try{if(S&&!NAV.listo){NAV.listo=true;history.replaceState({memphis:lugarNav(),i:0,base:true},"",location.pathname);
         let L=null;try{L=JSON.parse(localStorage.getItem("memphisLugar")||"null")}catch(e){}const port=(()=>{try{return localStorage.getItem("memphisPortada")}catch(e){return""}})();
         NAV.idx=1;NAV.max=1;history.pushState({memphis:lugarNav(),i:1},"",location.pathname);NAV.ult=JSON.stringify(lugarNav());
-        if(L&&port!=="ini"&&L.m===MOD&&JSON.stringify(L)!==NAV.ult)setTimeout(()=>{ponerLugar(L);NAV.ult=JSON.stringify(lugarNav());history.replaceState({memphis:lugarNav(),i:1},"",location.pathname)},0)}
+        if(L&&!window.IR_INICIAL&&port!=="ini"&&L.m===MOD&&JSON.stringify(L)!==NAV.ult)setTimeout(()=>{ponerLugar(L);NAV.ult=JSON.stringify(lugarNav());history.replaceState({memphis:lugarNav(),i:1},"",location.pathname)},0)}
       else registrarLugar()}catch(e){}return r}});

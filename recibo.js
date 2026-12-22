@@ -38,4 +38,4 @@ window.addEventListener("load",()=>{
     document.querySelectorAll("[data-baocr]").forEach(b=>b.onclick=async()=>{const x=S.bandeja.find(y=>y.id===b.dataset.baocr);if(!x)return;const a=x.adjuntos.find(esImg);try{const bytes=await bytesAdj(a),f=new File([bytes],a.original||"recibo.jpg",{type:a.mime});cerrar();
         const r=await reciboAGasto(f,{fecha:diaLocal(x.fecha||new Date().toISOString())});if(r){quitarBa(x.id);pintaBadge()}}catch(e){aviso("No se pudo abrir la foto: "+(e.message||e))}});return r}}
   // atajo del ícono: ?ir=recibo
-  const ia=window.irAcceso;if(typeof ia==="function")window.irAcceso=function(){if(new URLSearchParams(location.search).get("ir")==="recibo"){history.replaceState(history.state,"",location.pathname);setTimeout(elegirFotoRecibo,400);return}return ia.apply(this,arguments)}});
+  const ia=window.irAcceso;if(typeof ia==="function")window.irAcceso=function(){if(new URLSearchParams(window.IR_INICIAL||location.search).get("ir")==="recibo"){window.IR_INICIAL="";history.replaceState(history.state,"",location.pathname);setTimeout(elegirFotoRecibo,400);return}return ia.apply(this,arguments)}});
