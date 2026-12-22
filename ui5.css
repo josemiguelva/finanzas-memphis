@@ -74,3 +74,12 @@ ul ul,ol ol,ul ol,ol ul{margin:2px 0;padding-left:20px}
 .iaP input[type=checkbox]{width:18px;height:18px;flex:0 0 auto}
 .iaP input:not([type=checkbox]){flex:1;min-width:0}
 .iaI{font-size:18px}.iaF{white-space:nowrap}
+
+/* ---------- revisión semanal ---------- */
+.rsCard{display:flex;align-items:center;gap:12px;justify-content:space-between;border-left:4px solid var(--mod)}
+.rsLink{text-align:right;margin:-4px 2px 8px}
+.rsS{margin:8px 0;border:1px solid var(--line);border-radius:var(--r-it);padding:8px 10px}
+.rsS>summary{cursor:pointer;display:flex;gap:8px;align-items:center}
+.rsF .ih{align-items:center}.rsT{flex:1;min-width:0}
+.rsA{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.rsN{display:flex;gap:16px;flex-wrap:wrap;margin:6px 0}.rsN>div{display:flex;flex-direction:column}
