@@ -1,6 +1,6 @@
 // =====================================================================================================
 // Intermediario de Memphis para Cloudflare Workers (gratis). Pegar tal cual en el editor del Worker.
-// Versión 6 (notificaciones de Memphis en el teléfono con botones «Hecha» y «Posponer 1 h»; selector de archivos de Dropbox y Google Drive; vista previa de X, Instagram, Facebook, Threads y TikTok; una lista de avisos por persona: varios perfiles, cada uno con su chat de Telegram). Solo trabaja para tu Memphis y exige la cabecera X-Memphis-Clave = variable secreta MEMPHIS_CLAVE.
+// Versión 7 (transcribir notas de voz con Whisper de Cloudflare; notificaciones de Memphis en el teléfono con botones «Hecha» y «Posponer 1 h»; selector de archivos de Dropbox y Google Drive; vista previa de X, Instagram, Facebook, Threads y TikTok; una lista de avisos por persona: varios perfiles, cada uno con su chat de Telegram). Solo trabaja para tu Memphis y exige la cabecera X-Memphis-Clave = variable secreta MEMPHIS_CLAVE.
 //   GET  /ics?u=<dirección secreta iCal>   → trae tu calendario (Google, Outlook o iCloud)
 //   GET  /tg/<ruta del archivo>            → trae un adjunto de tu bot de Telegram
 //   GET  /meta?u=<enlace>                  → título, descripción e imagen de una página (vista previa)
@@ -11,6 +11,7 @@
 //   POST /avisos/push                      → registra (o quita) un dispositivo para recibir notificaciones de Memphis
 //   POST /avisos/accion                    → botón «Hecha» / «Posponer 1 h» de una notificación (firmado; sin la clave)
 //   GET  /avisos/acciones · POST /avisos/acciones/ok → Memphis recoge las tareas marcadas desde la notificación
+//   POST /transcribir?lang=es              → convierte una nota de voz en texto (Whisper de Workers AI; necesita la vinculación «AI»). El audio no se guarda.
 //   (programado cada 5 minutos)            → envía por Telegram y/o como notificación los recordatorios que ya tocan
 // No registra el contenido. Los recordatorios quedan en TU espacio KV de Cloudflare hasta que pasan.
 // =====================================================================================================
@@ -168,6 +169,15 @@ export default {
       await env.AVISOS.put(k, JSON.stringify(c)); return json({ ok: true }) }
     if (!igual(req.headers.get("X-Memphis-Clave") || "", env.MEMPHIS_CLAVE)) return no(403, "Clave incorrecta");
     const u = new URL(req.url);
+    if (req.method === "POST" && u.pathname === "/transcribir") {
+      if (!env.AI) return no(501, "Falta la vinculación «AI» (Workers AI) en el Worker: Configuración → Vinculaciones → Workers AI, con el nombre AI");
+      const buf = await req.arrayBuffer(); if (!buf.byteLength) return no(400, "Audio vacío"); if (buf.byteLength > 15e6) return no(413, "El audio es muy largo (máx. 15 MB, unos 60 minutos de nota de voz)");
+      const b = new Uint8Array(buf); let bin = ""; for (let i = 0; i < b.length; i += 0x8000) bin += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+      const lang = /^[a-z]{2}$/.test(u.searchParams.get("lang") || "") ? u.searchParams.get("lang") : "es";
+      try { const r = await env.AI.run("@cf/openai/whisper-large-v3-turbo", { audio: btoa(bin), language: lang, vad_filter: true });
+        const text = String((r && (r.text || (Array.isArray(r.segments) ? r.segments.map(x => x.text).join(" ") : ""))) || "").replace(/\s+/g, " ").trim();
+        return json({ text, dur: (r && r.transcription_info && r.transcription_info.duration) || 0 }) }
+      catch (e) { return no(502, "No se pudo transcribir: " + String(e && e.message || e).slice(0, 200)) } }
     if (req.method === "POST") {
       if (!u.pathname.startsWith("/avisos")) return no(404, "No existe");
       if (u.pathname === "/avisos/push" || u.pathname === "/avisos/acciones/ok") { if (!env.AVISOS) return no(500, "Falta el espacio KV «AVISOS»");
@@ -216,7 +226,7 @@ export default {
       const ruta = u.pathname.slice(4);
       if (!/^[\w./-]{1,300}$/.test(ruta) || ruta.includes("..")) return no(400, "Ruta no válida");
       destino = new URL(`https://api.telegram.org/file/bot${bot}/${ruta}`);
-    } else if (u.pathname === "/version") return json({ v: 6, avisos: !!env.AVISOS, push: true });
+    } else if (u.pathname === "/version") return json({ v: 7, avisos: !!env.AVISOS, push: true, ai: !!env.AI });
     else return no(404, "No existe");
     const r = await fetch(destino.href, { headers: { "User-Agent": "Memphis" }, redirect: "follow", cf: { cacheTtl: 0 } });
     const h = new Headers(cors);
