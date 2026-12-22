@@ -7,7 +7,7 @@ async def c(pg,W):
   n=await pg.locator('#nuLs .nuR').count(); check(n==3,f'[{W}] lista solo notas, sin plantillas ni enlaces ({n})')
   first=await pg.evaluate('document.querySelector("#nuLs .nuR b").textContent'); check('Viaje' in first,f'[{W}] fijada primero ({first})')
   if not movil:
-    libs=await pg.evaluate('[...document.querySelectorAll("#nuS [data-ns=lib] span")].map(s=>s.textContent)'); check(libs==['📔 Nota diaria','Plantillas','Trabajo','UNAL'],f'[{W}] árbol de libretas {libs}')
+    libs=await pg.evaluate('[...document.querySelectorAll("#nuS [data-ns=lib] span")].map(s=>s.textContent).filter(Boolean)'); check(libs==['📔 Nota diaria','Plantillas','Trabajo','UNAL'],f'[{W}] árbol de libretas {libs}')
     await pg.click('#nuS [data-ns=lib][data-nv="Trabajo"]'); await pg.wait_for_timeout(200)
   else:
     await pg.select_option('#nuSel','lib|Trabajo'); await pg.wait_for_timeout(200)
