@@ -3,16 +3,18 @@
 // menú sobre el texto seleccionado, 🔎 búsqueda global desde cualquier parte (Ctrl+F) y atajos de teclado.
 // =====================================================================================================
 "use strict";
-const CTX_SEL='[data-d],[data-frv],[data-fre],[data-rver],[data-m],[data-id],[data-b],[data-bvver],[data-bvab],[data-bved],[data-ptv],[data-ptok],[data-ptid],[data-fi],[data-s],[data-est],[data-pr],[data-tk],[data-ir],[data-gk],[data-vk],[data-rl]';
+const CTX_SEL='[data-d],[data-frv],[data-fre],[data-rver],[data-m],[data-id],[data-b],[data-bvver],[data-bvab],[data-bved],[data-ptv],[data-ptok],[data-ptid],[data-fi],[data-s],[data-est],[data-pr],[data-tk],[data-ir],[data-gk],[data-vk],[data-rl],[data-nu],[data-ntk],[data-r],[data-r5],[data-v],[data-v6],[data-ho]';
 const enEscritura=el=>!!(el&&(el.closest("input,textarea,select,[contenteditable=true]")));
 function itemCtx(target){const el=target&&target.closest&&target.closest(CTX_SEL);if(!el||el.closest("#ctxMenu,#selBar,#ctxDlg"))return null;const d=el.dataset;let k="",id="",x={};
   const deKey=v=>{const i=String(v||"").indexOf(":");return i>0?[v.slice(0,i),v.slice(i+1)]:["",""]};
-  if(d.tk!=null){k="tk";id=d.tk;x.linea=+d.tl}
+  if(d.ntk!=null){k="tk";id=d.ntk;x.linea=+d.ntl}
+  else if(d.nu&&typeof nuObj==="function"){k="nu";id=d.nu}else if(d.r||d.r5){k="r";id=d.r||d.r5}else if(d.v||d.v6){k="v";id=d.v||d.v6}else if(d.ho){k="ho";id=d.ho}
+  else if(d.tk!=null){k="tk";id=d.tk;x.linea=+d.tl}
   else if(d.d||d.frv||d.fre||d.rver){k="d";id=d.d||d.frv||d.fre||d.rver}else if(d.m){k="m";id=d.m}else if(d.id&&(S.mov||[]).some(m=>m.id===d.id)){k="m";id=d.id}
   else if(d.b||d.bvver||d.bvab||d.bved){k="b";id=d.b||d.bvver||d.bvab||d.bved}else if(d.ptv||d.ptok||d.ptid){k="t";id=d.ptv||d.ptok||d.ptid}else if(d.fi){k="f";id=d.fi}
   else if(d.s){k="s";id=d.s}else if(d.est){k="est";id=d.est}else if(d.pr){k="p";id=d.pr}else if(d.ir&&/^\d{4}-\d\d-\d\d$/.test(d.ir)){k="dia";id=d.ir}
   else if(d.gk||d.vk||d.rl){[k,id]=deKey(d.gk||d.vk||d.rl)}
-  if(!k||!id)return null;const obj=k==="d"?(S.diario||[]).find(e=>e.id===id):k==="m"?(S.mov||[]).find(m=>m.id===id):k==="b"?(S.biblio||[]).find(b=>b.id===id):k==="t"?(S.ptar||[]).find(t=>t.id===id):k==="f"?(S.fichas||[]).find(f=>f.id===id):k==="s"?(S.salud||[]).find(r=>r.id===id):k==="p"?(S.proy||[]).find(p=>p.id===id):k==="est"?(typeof C!=="undefined"&&C?C.est.find(e=>e.id===id):null):k==="tk"?todasTareas().find(t=>t.key===id&&t.linea===x.linea):k==="dia"?{fecha:id}:null;
+  if(!k||!id)return null;const obj=k==="d"?(S.diario||[]).find(e=>e.id===id):k==="m"?(S.mov||[]).find(m=>m.id===id):k==="b"?(S.biblio||[]).find(b=>b.id===id):k==="t"?(S.ptar||[]).find(t=>t.id===id):k==="f"?(S.fichas||[]).find(f=>f.id===id):k==="s"?(S.salud||[]).find(r=>r.id===id):k==="p"?(S.proy||[]).find(p=>p.id===id):k==="est"?(typeof C!=="undefined"&&C?C.est.find(e=>e.id===id):null):k==="tk"?todasTareas().find(t=>t.key===id&&t.linea===x.linea):k==="dia"?{fecha:id}:k==="nu"?nuObj(id):k==="r"?(S.rec||[]).find(r=>r.id===id):k==="v"?(S.venc||[]).find(v=>v.id===id):k==="ho"?(S.hogar||[]).find(h=>h.id===id):null;
   if(!obj)return null;return{k,id,el,o:obj,...x}}
 // ---------------------------------------------------------------- utilidades
 const hecho=(t)=>{changed();render();if(t)aviso(t)};
@@ -97,9 +99,27 @@ async function asignarCampo(L,CF){const v=await ctxDlg("🏷 Asignar a "+L.lengt
 function accionesDia(f){return[["📅","Nueva actividad ese día",()=>editarD(null,{tipo:"evento",fecha:f})],["🕑","Nueva actividad a una hora…",async()=>{const v=await ctxDlg("🕑 "+esc(fechaCorta(f)),`<input type="time" id="cH" value="09:00">`);if(v)editarD(null,{tipo:"evento",fecha:f,hora:v.cH})}],
   ["📝","Nueva nota de ese día",()=>editarD(null,{fecha:f,hora:f===hoyISO()?ahoraHM():""})],["☐","Nueva tarea para ese día",()=>editarD(null,{fecha:hoyISO(),texto:`- [ ]  el ${+f.slice(8)} de ${["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"][+f.slice(5,7)-1]}`})],
   ["👁","Ir a ese día",()=>{TD.fecha=f;TD.vista="dia";if(MOD!=="dia")irModulo("dia");else render()}]]}
-function accionesDe(it){switch(it.k){case"d":return accionesD(it.o);case"t":return accionesT(it.o);case"tk":return accionesTk(it.o,it.el);case"f":return accionesF(it.o);case"m":return accionesM(it.o);case"b":return accionesB(it.o);case"s":return accionesS(it.o);case"p":return accionesP(it.o);case"est":return accionesEst(it.o,it.el);case"dia":return accionesDia(it.id)}return[]}
-const tituloDe=it=>it.k==="d"?primeraLinea(it.o):it.k==="t"?it.o.titulo:it.k==="tk"?"☐ "+it.o.texto:it.k==="f"?it.o.nombre:it.k==="m"?[it.o.estab||it.o.concepto,fmt(it.o.valor)].join(" · "):it.k==="b"?it.o.titulo:it.k==="s"?(it.o.titulo||"Salud"):it.k==="p"?it.o.nombre:it.k==="est"?nomEst(it.o):it.k==="dia"?fechaLarga(it.id):"";
+function accionesDe(it){switch(it.k){case"d":return accionesD(it.o);case"t":return accionesT(it.o);case"tk":return accionesTk(it.o,it.el);case"f":return accionesF(it.o);case"m":return accionesM(it.o);case"b":return accionesB(it.o);case"s":return accionesS(it.o);case"p":return accionesP(it.o);case"est":return accionesEst(it.o,it.el);case"dia":return accionesDia(it.id);case"nu":return accionesNu(it.o);case"r":return accionesR(it.o);case"v":return accionesV(it.o);case"ho":return accionesHo(it.o)}return[]}
+const tituloDe=it=>it.k==="d"?primeraLinea(it.o):it.k==="t"?it.o.titulo:it.k==="tk"?"☐ "+it.o.texto:it.k==="f"?it.o.nombre:it.k==="m"?[it.o.estab||it.o.concepto,fmt(it.o.valor)].join(" · "):it.k==="b"?it.o.titulo:it.k==="s"?(it.o.titulo||"Salud"):it.k==="p"?it.o.nombre:it.k==="est"?nomEst(it.o):it.k==="dia"?fechaLarga(it.id):it.k==="nu"?(it.o.priv?"🔒 Nota privada":tituloNU(it.o)):it.k==="r"?[it.o.nombre||"Recurrente",it.o.monto?fmt(it.o.monto):""].filter(Boolean).join(" · "):it.k==="v"?(it.o.titulo||"Vencimiento"):it.k==="ho"?(it.o.titulo||resumenTexto(it.o.nota,60)||"Hogar"):"";
 // ---------------------------------------------------------------- el menú
+
+// ---------------------------------------------------------------- más elementos: notas de Notas, recurrentes, vencimientos y Hogar
+const copiarTx=t=>{try{navigator.clipboard.writeText(t).then(()=>aviso("📋 Copiado"),()=>prompt("Copia el texto:",t))}catch(e){prompt("Copia el texto:",t)}};
+function irNotaNU(id){if(MOD!=="bib"){irModulo("bib")}TB.vista="notas";render();setTimeout(()=>abrirNU(id),60)}
+function accionesNu(x){if(x.priv)return[["👁","Abrir",()=>irNotaNU(x.id)]];const A=[["👁","Abrir",()=>irNotaNU(x.id)],
+  ["📌",x.fijado?"Quitar de fijadas":"Fijar arriba",()=>{x.fijado=!x.fijado;marcaEd(x);hecho(x.fijado?"📌 Fijada":"Quitada de fijadas")}],
+  ["📓","Mover a libreta…",()=>elegirLibNU(x.id)],
+  ["🔔","Recordarme…",async()=>{const v=await pedirFecha("🔔 Recordarme esta nota",masDias(hoyISO(),1),"09:00");if(!v||!v.cF)return;const [y,mo,d]=v.cF.split("-"),h=v.cH||"09:00";
+    x.texto=String(x.texto||"").replace(/\s*$/,"")+(String(x.texto||"").trim()?"\n":"")+`- [ ] 🔔 Revisar esta nota ${+d}/${+mo}${y!==hoyISO().slice(0,4)?"/"+y:""} ${h}`;marcaEd(x);if(NU.id===x.id&&$("#nuX"))$("#nuX").value=x.texto;hecho("🔔 Te aviso el "+(+d)+"/"+(+mo)+" a las "+h)}],
+  ["🔗","Ligar con…",()=>{irNotaNU(x.id);setTimeout(()=>{const w=$("#nuRelW");if(w){w.scrollIntoView({block:"center"});const d=w.querySelector("details");if(d)d.open=true}},300)}]];
+  if(x.__dia)A.push(["📅","Ver en la agenda",()=>{TD.fecha=x.fecha;TD.vista="dia";irModulo("dia")}]);
+  A.push("—",["📋","Copiar texto",()=>copiarTx((x.titulo?x.titulo+"\n\n":"")+(x.texto||""))],["↗","Compartir…",()=>compartirTexto(x.titulo||"",x.texto||"")],
+    ["⧉","Duplicar",()=>{const c=structuredClone(x.__t||x);Object.assign(c,{id:uid(),titulo:(x.titulo||"")+" (copia)",fijado:false,versiones:[],creado:new Date().toISOString(),editado:""});delete c.gcal;delete c.recs;(x.__dia?S.diario:S.biblio).push(c);hecho("⧉ Duplicada")}],
+    "—",["🗑","Borrar",()=>{if(!confirm("¿Borrar esta nota? Va a la papelera."))return;borrarConPapelera(x.__dia?"diario":"biblio",x.id);if(NU.id===x.id){NU.id=null;NU.ses=null}render()}]);return A}
+function accionesR(r){const A=[["✏️","Editar",()=>editarR(r.id)]];if(typeof yaCobro==="function")A.push(["✅","Ya lo pagué…",()=>yaCobro(r.id)]);
+  A.push(["📋","Copiar",()=>copiarTx([r.nombre,r.monto?fmt(r.monto):"",r.cuenta||""].filter(Boolean).join(" · "))],"—",["🗑","Borrar",()=>borrarObj("rec",r,"el recurrente")]);return A}
+function accionesV(v){return[["✏️","Editar",()=>editarV(v.id)],["📋","Copiar",()=>copiarTx([v.titulo,v.comercio,"vence "+v.vence].filter(Boolean).join(" · "))],"—",["🗑","Borrar",()=>borrarObj("venc",v,"el vencimiento")]]}
+function accionesHo(h){return[["✏️","Editar",()=>editarHo(h.id)],["✔",h.hecho?"Marcar pendiente":"Marcar hecho",()=>{h.hecho=!h.hecho;marcaEd(h);hecho(h.hecho?"✔ Hecho":"Pendiente otra vez")}],["📋","Copiar",()=>copiarTx((h.titulo?h.titulo+"\n":"")+(h.nota||""))],["↗","Compartir…",()=>compartirTexto(h.titulo||"Hogar",h.nota||"")],"—",["🗑","Borrar",()=>borrarObj("hogar",h,"el registro")]]}
 const MENU={x:0,y:0,items:[],sel:-1};
 function abrirMenu(items,x,y,titulo){cerrarMenu();MENU.t0=Date.now();MENU.items=items.filter(a=>a==="—"||Array.isArray(a));MENU.x=x;MENU.y=y;MENU.sel=-1;const m=document.createElement("div");m.id="ctxMenu";m.setAttribute("role","menu");
   const movil=innerWidth<760||matchMedia("(pointer:coarse)").matches;if(movil)m.className="hoja";
@@ -113,9 +133,9 @@ function pintaSelMenu(){document.querySelectorAll("#ctxMenu .cit").forEach(d=>d.
 function menuPara(target,x,y){const it=itemCtx(target);if(!it)return false;const A=accionesDe(it);if(!A.length)return false;abrirMenu(A,x,y,tituloDe(it));return true}
 const LP={t:null,x:0,y:0,ult:0,tocado:0};
 document.addEventListener("contextmenu",ev=>{if(!S||enEscritura(ev.target))return;const s=getSelection&&String(getSelection());if(s&&s.trim()&&ev.target.closest&&!ev.target.closest(CTX_SEL))return;
-  if(SELM.k){ev.preventDefault();return}if(menuPara(ev.target,ev.clientX,ev.clientY)){ev.preventDefault();LP.ult=Date.now();clearTimeout(LP.t)}});
+  if(SELM.k){ev.preventDefault();return}if(menuPara(ev.target,ev.clientX,ev.clientY)){ev.preventDefault();if(Date.now()-(LP.tocado||0)<1500)LP.ult=Date.now();clearTimeout(LP.t)}});
 document.addEventListener("pointerdown",ev=>{if(!$("#ctxMenu"))return;if(!ev.target.closest("#ctxMenu"))cerrarMenu()},true);
-document.addEventListener("touchstart",ev=>{if(!S||ev.touches.length!==1||enEscritura(ev.target)||!ev.target.closest(CTX_SEL))return;const t=ev.touches[0];LP.x=t.clientX;LP.y=t.clientY;const tg=ev.target;clearTimeout(LP.t);
+document.addEventListener("touchstart",ev=>{LP.tocado=Date.now();if(!S||ev.touches.length!==1||enEscritura(ev.target)||!ev.target.closest(CTX_SEL))return;const t=ev.touches[0];LP.x=t.clientX;LP.y=t.clientY;const tg=ev.target;clearTimeout(LP.t);
   LP.t=setTimeout(()=>{if(Date.now()-LP.ult<900)return;if(SELM.k){alternarSel(tg);LP.ult=Date.now();return}if(menuPara(tg,LP.x,LP.y)){LP.ult=Date.now();if(navigator.vibrate)try{navigator.vibrate(15)}catch(e){}}},560)},{passive:true});
 document.addEventListener("touchmove",ev=>{const t=ev.touches[0];if(t&&Math.hypot(t.clientX-LP.x,t.clientY-LP.y)>10)clearTimeout(LP.t)},{passive:true});
 document.addEventListener("touchend",()=>clearTimeout(LP.t),{passive:true});
