@@ -71,32 +71,72 @@ const RE_FTXT=new RegExp("(^|[\\s(¿¡«\"'])(\\d{4}-\\d{2}-\\d{2}|\\d{1,2}\\/\\
 function mdF(src,base){const b=MDBASE;MDBASE=base||"";try{return md(src)}finally{MDBASE=b}}
 // texto corto y limpio (sin símbolos de formato) para títulos de semana, mes y listas compactas
 function resumenTexto(t,n){return String(t||"").split("\n").map(l=>l.trim()).filter(Boolean).slice(0,3).join(" · ").replace(/^[-*•]\s*\[[xX]\]\s*/,"☑ ").replace(/(^|· )[-*•]\s*\[ ?\]\s*/g,"$1☐ ").replace(/(^|· )[-*•]\s+/g,"$1").replace(/(^|· )#{1,3}\s+/g,"$1").replace(/\{[a-z]+:([^}]*)\}/g,"$1").replace(/\*\*|==|~~|`/g,"").replace(/\[\[([^\]]+)\]\]/g,"$1").replace(/@\[([^\]]+)\]/g,"@$1").replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g,"$1").replace(/\s+/g," ").trim().slice(0,n||60)}
-function md(src){const L=String(src||"").replace(/\r/g,"").split("\n");let h="",i=0;const lista=[];
-  const cierra=()=>{while(lista.length)h+=`</${lista.pop()}>`};
+function md(src){const L=String(src||"").replace(/\r/g,"").split("\n");let h="",i=0;const pila=[];
+  const cierra=()=>{while(pila.length)h+=`</${pila.pop().tag}>`};
+  const lista=(tag,cls,ind)=>{while(pila.length&&pila[pila.length-1].ind>ind)h+=`</${pila.pop().tag}>`;let top=pila[pila.length-1];
+    if(top&&top.ind===ind&&(top.tag!==tag||top.cls!==cls)){h+=`</${pila.pop().tag}>`;top=pila[pila.length-1]}
+    if(!top||top.ind<ind){pila.push({tag,cls,ind});h+=`<${tag}${cls?` class="${cls}"`:""}>`}};
+  const celdas=l=>{const s=l.trim().replace(/^\|/,"").replace(/\|$/,"");const out=[];let cur="";for(let k=0;k<s.length;k++){if(s[k]==="\\"&&s[k+1]==="|"){cur+="|";k++}else if(s[k]==="|"){out.push(cur.trim());cur=""}else cur+=s[k]}out.push(cur.trim());return out};
+  const esFila=l=>/^\s*\|.*\|\s*$/.test(l),esSep=l=>/^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(l);
   for(;i<L.length;i++){const l=L[i];
     if(/^```/.test(l)){cierra();let c=[];i++;while(i<L.length&&!/^```/.test(L[i]))c.push(L[i++]);h+=`<pre><code>${esc(c.join("\n"))}</code></pre>`;continue}
-    let m;
+    if(esFila(l)){cierra();const F=[];while(i<L.length&&esFila(L[i]))F.push(L[i++]);i--;let cab=null,cuerpo=F;if(F.length>1&&esSep(F[1])){cab=celdas(F[0]);cuerpo=F.slice(2)}
+      const n=Math.max(cab?cab.length:0,...cuerpo.map(f=>celdas(f).length));const td=(c,t)=>`<${t}>${mdInline(c||"")}</${t}>`;
+      h+=`<div class="mdtw"><table class="mdt">${cab?`<thead><tr>${Array.from({length:n},(_,k)=>td(cab[k],"th")).join("")}</tr></thead>`:""}<tbody>${cuerpo.map(f=>{const c=celdas(f);return`<tr>${Array.from({length:n},(_,k)=>td(c[k],"td")).join("")}</tr>`}).join("")}</tbody></table></div>`;continue}
+    let m;const ind=((l.match(/^[ \t]*/)||[""])[0].replace(/\t/g,"  ")).length;
     if(m=l.match(/^(#{1,3})\s+(.+)/)){cierra();h+=`<h${m[1].length+2}>${mdInline(m[2])}</h${m[1].length+2}>`;continue}
     if(/^(-{3,}|\*{3,})\s*$/.test(l)){cierra();h+="<hr>";continue}
     if(m=l.match(/^>\s?(.*)/)){cierra();h+=`<blockquote>${mdInline(m[1])}</blockquote>`;continue}
-    if(m=l.match(/^\s*[-*]\s+\[( |x|X)\]\s+(.*)/)){if(lista[lista.length-1]!=="ul"){cierra();lista.push("ul");h+='<ul class="tareas">'}h+=`<li><label class="tarea"><input type="checkbox" data-tarea="${i}" ${m[1]!==" "?"checked":""}> <span>${mdInline(m[2])}</span></label></li>`;continue}
-    if(m=l.match(/^\s*[-*•]\s+(.*)/)){if(lista[lista.length-1]!=="ul"){cierra();lista.push("ul");h+="<ul>"}h+=`<li>${mdInline(m[1])}</li>`;continue}
-    if(m=l.match(/^\s*\d+[.)]\s+(.*)/)){if(lista[lista.length-1]!=="ol"){cierra();lista.push("ol");h+="<ol>"}h+=`<li>${mdInline(m[1])}</li>`;continue}
+    if(m=l.match(/^\s*[-*]\s+\[( |x|X)\]\s+(.*)/)){lista("ul","tareas",ind);h+=`<li><label class="tarea"><input type="checkbox" data-tarea="${i}" ${m[1]!==" "?"checked":""}> <span>${mdInline(m[2])}</span></label></li>`;continue}
+    if(m=l.match(/^\s*[-*•]\s+(.*)/)){lista("ul","",ind);h+=`<li>${mdInline(m[1])}</li>`;continue}
+    if(m=l.match(/^\s*\d+[.)]\s+(.*)/)){lista("ol","",ind);h+=`<li>${mdInline(m[1])}</li>`;continue}
     cierra();if(!l.trim()){h+='<div class="sp1"></div>';continue}h+=`<p>${mdInline(l)}</p>`}
   cierra();return h}
-function htmlAMd(html){ // pegado «con formato»: HTML → Markdown (el HTML nunca se inserta en la página)
-  let doc;try{doc=new DOMParser().parseFromString(html,"text/html")}catch(e){return null}
-  const walk=(n,ctx)=>{if(n.nodeType===3)return n.nodeValue.replace(/\s+/g," ");if(n.nodeType!==1)return"";const t=n.tagName.toLowerCase();
-    if(/^(script|style|head|meta|noscript|template|svg|iframe|object)$/.test(t))return"";
-    const hijos=c=>[...n.childNodes].map(x=>walk(x,c||ctx)).join("");
-    switch(t){case"br":return"\n";case"p":case"div":case"section":case"article":case"tr":return"\n"+hijos().trim()+"\n";
-      case"h1":return"\n# "+hijos().trim()+"\n";case"h2":return"\n## "+hijos().trim()+"\n";case"h3":case"h4":case"h5":case"h6":return"\n### "+hijos().trim()+"\n";
-      case"b":case"strong":{const x=hijos().trim();return x?"**"+x+"**":""}case"i":case"em":{const x=hijos().trim();return x?"*"+x+"*":""}
-      case"s":case"del":case"strike":{const x=hijos().trim();return x?"~~"+x+"~~":""}case"code":return"`"+n.textContent+"`";case"pre":return"\n```\n"+n.textContent+"\n```\n";
-      case"blockquote":return"\n> "+hijos().trim()+"\n";case"a":{const u=n.getAttribute("href")||"",x=hijos().trim();return/^https?:\/\//i.test(u)?(x&&x!==u?`[${x}](${u})`:u):x}
-      case"ul":return"\n"+[...n.children].map(li=>"- "+walk(li,"ul").trim()).join("\n")+"\n";case"ol":return"\n"+[...n.children].map((li,k)=>(k+1)+". "+walk(li,"ol").trim()).join("\n")+"\n";
-      case"td":case"th":return hijos().trim()+" · ";case"img":return"";default:return hijos()}};
-  return walk(doc.body,"").replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n").trim()}
+function htmlAMd(html){ // pegado «con formato»: HTML → Markdown (el HTML nunca se inserta en la página). Entiende Word, Excel, Google Docs, páginas y correos.
+  let doc;try{doc=new DOMParser().parseFromString(String(html||""),"text/html")}catch(e){return null}
+  const est=n=>String((n.getAttribute&&n.getAttribute("style"))||"").toLowerCase().replace(/\s+/g,"");
+  const env=(x,mk)=>{const t=x.trim();if(!t)return x;return(x.match(/^\s*/)[0])+mk+t+mk+(x.match(/\s*$/)[0])};
+  const BLOQ=/^(p|div|section|article|header|footer|main|aside|nav|h[1-6]|ul|ol|li|table|tr|blockquote|pre|hr|figure|figcaption|dl|dt|dd|center)$/;
+  const fondoMarca=s=>{const m=s.match(/background(?:-color)?:([^;]+)/);if(!m)return false;const v=m[1];return!/^(transparent|none|initial|inherit|#fff(fff)?|white|rgba?\(255,255,255(,1)?\)|rgba?\(0,0,0,0\)|windowtext|window)$/.test(v)};
+  const celda=c=>inl(c).replace(/\|/g,"\\|").replace(/\s*\n+\s*/g," ").trim();
+  // en línea: negrita/cursiva/tachado/resaltado también por estilo (Google Docs y Word usan <span style>)
+  function inl(n){if(n.nodeType===3)return n.nodeValue.replace(/[\s\u00a0]+/g," ");if(n.nodeType!==1)return"";const t=n.tagName.toLowerCase();
+    if(/^(script|style|head|meta|noscript|template|svg|iframe|object|title|xml|o:p)$/.test(t))return"";const s=est(n);
+    if(/mso-list:ignore/.test(s))return"";
+    if(t==="br")return"\n";if(t==="img")return"";if(t==="input"&&n.type==="checkbox")return"";
+    if(t==="code")return"`"+n.textContent+"`";
+    if(t==="a"){const u=n.getAttribute("href")||"",x=hijosI(n).trim();return/^(https?:|mailto:)/i.test(u)?(x&&x!==u&&x!==u.replace(/^mailto:/,"")?`[${x}](${u})`:u):x}
+    let x=hijosI(n);
+    const neg=/^(b|strong)$/.test(t)&&!/font-weight:(normal|[1-4]00)/.test(s)||/font-weight:(bold|[6-9]00)/.test(s);
+    const cur=/^(i|em)$/.test(t)&&!/font-style:normal/.test(s)||/font-style:italic/.test(s);
+    const tac=/^(s|del|strike)$/.test(t)||/text-decoration[^;]*line-through/.test(s);
+    const mar=t==="mark"||(t==="span"&&fondoMarca(s));
+    if(tac)x=env(x,"~~");if(cur)x=env(x,"*");if(neg)x=env(x,"**");if(mar)x=env(x,"==");return x}
+  const hijosI=n=>[...n.childNodes].map(c=>BLOQ.test(c.nodeName.toLowerCase())?"\n"+blq(c,0).trim()+"\n":inl(c)).join("");
+  // Word: párrafos de lista (class MsoListParagraph / style mso-list) → listas de verdad, con su nivel
+  function listaWord(p){const s=est(p),lv=+((s.match(/level(\d)/)||[])[1]||1);const ign=p.querySelector('[style*="mso-list"]');const viñ=ign?ign.textContent.trim():"";const num=/^\(?[0-9a-z]{1,3}[.)]/i.test(viñ);
+    const tx=inl(p).replace(/^[\s\u00a0·•▪◦o§\-–]+(?=\S)/,"").trim();return"  ".repeat(Math.max(0,lv-1))+(num?"1. ":"- ")+tx}
+  function lista(n,niv,ord){let k=0;return[...n.children].filter(li=>li.tagName==="LI").map(li=>{k++;let tx="",sub="";const chk=li.querySelector(':scope > input[type=checkbox], :scope > p > input[type=checkbox], :scope > label > input[type=checkbox]');
+      for(const c of li.childNodes){const tg=c.nodeName.toLowerCase();if(tg==="ul"||tg==="ol")sub+="\n"+lista(c,niv+1,tg==="ol");else tx+=BLOQ.test(tg)?" "+inl(c)+" ":inl(c)}
+      const pre=chk?(chk.checked?"- [x] ":"- [ ] "):(ord?k+". ":"- ");return"  ".repeat(niv)+pre+tx.replace(/\s*\n\s*/g," ").trim()+sub}).join("\n")}
+  function tabla(n){const filas=[...n.querySelectorAll("tr")].filter(tr=>tr.closest("table")===n);if(!filas.length)return"";
+    // una tabla usada solo para maquetar (correos) se pasa a texto normal
+    if(n.querySelector("table")||filas.length===1&&filas[0].children.length===1)return filas.map(tr=>[...tr.children].map(c=>blq(c,0).trim()).filter(Boolean).join("\n")).filter(Boolean).join("\n\n");
+    const M=filas.map(tr=>{const r=[];for(const c of tr.children){if(!/^(TD|TH)$/.test(c.tagName))continue;r.push(celda(c));for(let k=1;k<(+c.getAttribute("colspan")||1);k++)r.push("")}return r}).filter(r=>r.some(x=>x));
+    if(!M.length)return"";const w=Math.max(...M.map(r=>r.length));const fila=r=>"| "+Array.from({length:w},(_,k)=>r[k]||"").join(" | ")+" |";
+    return"\n"+[fila(M[0]),"|"+" --- |".repeat(w),...M.slice(1).map(fila)].join("\n")+"\n"}
+  function blq(n,niv){if(n.nodeType!==1)return inl(n);const t=n.tagName.toLowerCase(),s=est(n);
+    if(/^(script|style|head|meta|noscript|template|svg|iframe|object|title)$/.test(t))return"";
+    if(t==="p"&&(/mso-list:l\d/.test(s)||/msolistparagraph/i.test(n.className||"")))return"\n"+listaWord(n)+"\n";
+    switch(t){case"h1":return"\n# "+inl(n).trim()+"\n";case"h2":return"\n## "+inl(n).trim()+"\n";case"h3":case"h4":case"h5":case"h6":return"\n### "+inl(n).trim()+"\n";
+      case"hr":return"\n---\n";case"pre":return"\n```\n"+n.textContent.replace(/\n$/,"")+"\n```\n";
+      case"blockquote":return"\n"+hijosB(n).trim().split("\n").map(l=>"> "+l).join("\n")+"\n";
+      case"ul":case"ol":return"\n"+lista(n,niv,t==="ol")+"\n";case"table":return tabla(n);
+      case"p":case"div":case"section":case"article":case"header":case"footer":case"main":case"figure":case"figcaption":case"center":case"dd":case"dt":case"li":case"tr":case"aside":case"nav":return"\n"+hijosB(n).trim()+"\n";
+      default:return hijosB(n)}}
+  const hijosB=n=>{let out="",linea="";const vacia=()=>{if(linea)out+=linea;linea=""};for(const c of n.childNodes){const tg=c.nodeName.toLowerCase();if(c.nodeType===1&&BLOQ.test(tg)){vacia();out+=blq(c,0)}else linea+=inl(c)}vacia();return out};
+  const r=hijosB(doc.body).replace(/\u00a0/g," ").split("\n").map(l=>/^\s*([-*]|\d+[.)])\s/.test(l)?l.replace(/\s+$/,""):l.trim()).join("\n").replace(/\n{3,}/g,"\n\n").trim();
+  const esL=l=>/^\s*([-*]|\d+[.)])\s/.test(l||""),A=r.split("\n");return A.filter((l,k)=>!(l===""&&esL(A[k-1])&&esL(A[k+1]))).join("\n")}
 
 // ---------------------------------------------------------------- «mañana a las 2 pm almuerzo con el jefe»
 const NUM={un:1,una:1,uno:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,quince:15,veinte:20,treinta:30};
