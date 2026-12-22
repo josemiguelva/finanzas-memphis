@@ -100,7 +100,7 @@ const isTC=c=>/VISA|MASTER|TC|TARJETA/i.test(c||"");
 //   clave = PBKDF2-SHA256(frase, salt, 600.000 iteraciones) → AES-256-GCM
 //   dentro va todo el estado, incluida la "llave de datos" (dek) con la que se cifran los adjuntos.
 // Adjunto (.fma): "FMA1" + iv(12) + AES-256-GCM(dek, contenido)  (AAD = "fma|"+sha)
-const APP_VERSION="2026.12.22-accesos";
+const APP_VERSION="2026.12.22-coherente";
 const APP_ID="finanzas-memphis",FORMATO=3,ITER=600000,AAD_DATOS=new TextEncoder().encode("finanzas-memphis|datos");
 const CR={kek:null,salt:null,dek:null,deks:new Map()};
 const enc=new TextEncoder(),dec=new TextDecoder();
@@ -627,7 +627,7 @@ function vInicio2(){const R=rangoInicio(),L=lineas("todo"),H=sumaRango(L,R.hoy,R
    <div class="kpis">${caja("☀️","Hoy",H)}${caja("📅","Esta semana (desde el lunes)",W)}${caja("🗓️","Este mes",M,Mi.ing?`<div class="small" style="margin-top:4px">💰 Ingresos del mes ${fmt(Mi.ing)}${(S.familia.ingresos||[]).length?" (con sueldo estimado)":""} · <b class="${Mi.ing-M.gas>=0?"pos":"neg"}">queda ${fmt(Mi.ing-M.gas)}</b></div>`:"")}</div>
    ${ATC?`<div class="card alerta click" id="iTC"><b>💳 Pago de la tarjeta ${ATC.d<0?"vencido hace "+(-ATC.d)+" días":ATC.d===0?"vence HOY":"vence en "+ATC.d+" días"}</b> <span class="small">(${esc(ATC.R.pagarAntes)}) · total ${fmt(ATC.R.pagoTotal)} · mínimo ${fmt(ATC.R.pagoMinimo)}</span></div>`:""}
    <div class="g2">
-    <div class="card"><h2>🧾 Movimientos de hoy</h2>${hoyL.length?hoyL.map(x=>`<div class="vrow click" data-id="${esc(x.id)}"><span class="small muted" style="display:inline-block;min-width:44px">${x.hora||"—"}</span> ${icoCat(x.cat)} <b>${esc(x.estab)}</b> <span class="small muted">${esc(x.cat)}</span>${x.q==="fam"?` <span class="chip fam">${esc(famNombre())}</span>`:""}<span style="float:right" class="${x.i||/Reembolso|Devolución/.test(x.tipo)?"pos":""}">${fmt(x.valor)}</span></div>`).join(""):'<p class="muted small">Todavía no hay movimientos hoy.</p>'}</div>
+    <div class="card"><h2>🧾 Movimientos de hoy</h2>${hoyL.length?hoyL.map(x=>`<div class="it fin click" data-id="${esc(x.id)}">${x.hora?`<span class="hr2">${x.hora}</span>`:""}${icoCat(x.cat)} <b>${esc(x.estab)}</b> <span class="small muted">${esc(x.cat)}</span>${x.q==="fam"?` <span class="chip fam">${esc(famNombre())}</span>`:""}<span style="float:right" class="${x.i||/Reembolso|Devolución/.test(x.tipo)?"pos":""}">${fmt(x.valor)}</span></div>`).join(""):'<p class="muted small">Todavía no hay movimientos hoy.</p>'}</div>
     <div class="card"><h2>🗓️ En qué se va el mes</h2>${barrasH(catsM,{n:7,ico:icoCat})}${leyendaQ()}</div></div>
    <div class="card ${PV.length?"alerta":""}"><h2>⏰ Garantías y vencimientos próximos</h2>${PV.length?PV.slice(0,8).map(v=>`<div class="click vrow" data-v="${esc(v.id)}"><span class="chip ${estadoV(v)[1]}">${esc(estadoV(v)[0])}</span> <b>${esc(v.titulo)}</b> <span class="small muted">${esc(v.tipo)} · ${esc(v.vence)}</span></div>`).join(""):'<p class="muted small">Nada vence pronto.</p>'}</div>
    ${AR.length?`<div class="card alerta"><h2>🔔 Cobros recurrentes por atender</h2>${AR.slice(0,6).map(x=>`<div class="click vrow" data-r="${esc(x.r.id)}"><span class="chip ${ESTR[x.est][1]}">${ESTR[x.est][0]}</span> <b>${esc(x.r.nombre)}</b> <span class="small muted">${esc(x.fecha)} · ${x.monto?fmt(x.monto):"variable"}</span>${btnYa(x)}</div>`).join("")}</div>`:""}

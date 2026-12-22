@@ -17,7 +17,7 @@ function itemCtx(target){const el=target&&target.closest&&target.closest(CTX_SEL
 // ---------------------------------------------------------------- utilidades
 const hecho=(t)=>{changed();render();if(t)aviso(t)};
 const marcaEd=o=>{o.editado=new Date().toISOString()};
-const primeraLinea=e=>e.titulo||String(e.texto||"").split("\n").find(l=>l.trim())||"(sin título)";
+const primeraLinea=e=>e.titulo||(typeof resumenTexto==="function"?resumenTexto(e.texto,80):String(e.texto||"").split("\n").find(l=>l.trim()))||"(sin título)";
 function borrarObj(col,o,etq){if(!confirm(`¿Borrar ${etq}? Va a la papelera.`))return;aPapelera(col==="mov"?"mov":col,o);const k=col==="mov"?"mov":col;S[k]=(S[k]||[]).filter(x=>x!==o);(S.eliminados=S.eliminados||[]).push({id:o.id,fecha:new Date().toISOString()});changed();render();
   deshacer("Borrado",()=>{S[k].push(o);S.eliminados=S.eliminados.filter(x=>x.id!==o.id);S.papelera=(S.papelera||[]).filter(p=>!(p.obj&&p.obj.id===o.id));changed();render()})}
 function ctxDlg(titulo,html,okTxt){return new Promise(res=>{let d=$("#ctxDlg");if(!d){d=document.createElement("dialog");d.id="ctxDlg";document.body.appendChild(d)}

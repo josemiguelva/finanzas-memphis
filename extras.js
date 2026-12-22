@@ -10,7 +10,7 @@ function todasTareas(){const out=[];const fuentes=[...(S.diario||[]).map(o=>({k:
     out.push({key:k+":"+o.id,k,o,linea:i,texto:t,hecha:m[2]!==" ",fecha:r.fecha&&/\d|hoy|manana|mañana|lunes|martes|miercoles|miércoles|jueves|viernes|sabado|sábado|domingo|semana|mes|dias|días/i.test(t)?r.fecha:"",hora:r.hora,origen:f})})}
   return out}
 function marcarTarea(t,hecha){const L=String(t.o.texto).split("\n");L[t.linea]=L[t.linea].replace(RE_TAREA,(_,a,b,c,d)=>a+(hecha?"x":" ")+c+d);guardarVersion(t.o,t.o.titulo,L.join("\n"));changed()}
-function nuevaTarea(txt){const r=leerCuando(txt,hoyISO(),{modo:"futuro"});const e={id:uid(),tipo:"nota",titulo:"",texto:"- [ ] "+txt.trim(),fecha:hoyISO(),hora:ahoraHM(),horaFin:"",fechaFin:"",todoDia:false,lugar:"",alertas:[],adjuntos:[],enlaces:[],creado:new Date().toISOString(),editado:"",fijado:false,versiones:[]};
+function nuevaTarea(txt){const r=leerCuando(txt,hoyISO(),{modo:"futuro"});const e={id:uid(),tipo:"nota",titulo:"",texto:"- [ ] "+txt.trim().replace(/^(?:[-*•]\s*)?\[[ xX]?\]\s*/,""),fecha:hoyISO(),hora:ahoraHM(),horaFin:"",fechaFin:"",todoDia:false,lugar:"",alertas:[],adjuntos:[],enlaces:[],creado:new Date().toISOString(),editado:"",fijado:false,versiones:[]};
   (S.diario=S.diario||[]).push(e);asegurarFichas(txt);changed();return r}
 function filaTarea(t){const ico=t.k==="d"?"📓":t.k==="s"?"🩺":"📚",venc=t.fecha&&!t.hecha&&t.fecha<hoyISO();
   return`<div class="tarea-f ${t.hecha?"hecha":""}"><input type="checkbox" data-tk="${esc(t.key)}" data-tl="${t.linea}" ${t.hecha?"checked":""}><span class="tt">${mdInline(t.texto)}</span>

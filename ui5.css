@@ -1,0 +1,59 @@
+/* Memphis · sistema común (v5). Va después de styles/ui3/ui4: unifica tarjetas, filas, tareas,
+   movimientos, botones, chips y colores por tipo para que todo se vea igual en cada módulo. */
+:root{--r-card:14px;--r-it:10px;--r-btn:10px;--r-chip:999px;
+  --c-evento:#1D9E75;--c-nota:#7F77DD;--c-tarea:#8a93a5;--c-fin:#D85A30;--c-sal:#2E8B57;--c-bib:#7b4fc4;--c-ven:var(--warn);
+  --sh-card:0 1px 2px rgba(16,24,40,.05),0 1px 3px rgba(16,24,40,.06);--fs-meta:12px}
+:root[data-tema="oscuro"]{--c-tarea:#7d8596;--sh-card:none}
+
+/* ---------- tarjetas ---------- */
+.card,.kpi{border-radius:var(--r-card)}
+.card>h2:first-child,.card>h3:first-child{margin-top:0}
+.card h2{font-size:15px;font-weight:700;letter-spacing:0}
+/* estados vacíos: siempre la misma caja suave */
+.card>.muted:only-child,.vacio{background:var(--chip);border-radius:var(--r-it);padding:12px;text-align:center;color:var(--mut);font-size:13px}
+
+/* ---------- filas de cualquier cosa (nota, evento, tarea, movimiento, salud, biblioteca) ---------- */
+.it{border-radius:var(--r-it);padding:9px 12px;margin-bottom:6px;border-left-width:4px}
+.it.nota{border-left-color:var(--c-nota)}.it.evento{border-left-color:var(--c-evento)}.it.fin{border-left-color:var(--c-fin)}
+.it.sal{border-left-color:var(--c-sal)}.it.bib{border-left-color:var(--c-bib)}.it.ven{border-left-color:var(--c-ven)}
+.it .ih{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.it .ih>b{flex:1 1 auto;min-width:0}
+.it .ih .chip{margin-left:auto}
+.hr2{min-width:0;margin-right:6px;font-size:var(--fs-meta)}
+.hr2:empty{display:none}
+/* movimiento: ícono, concepto, categoría y valor a la derecha, igual en Agenda, Inicio y Finanzas */
+.it.fin{display:flex;align-items:center;gap:6px;padding:8px 12px;flex-wrap:wrap}
+.it.fin>b{font-weight:600}
+.it.fin>span[style*="float:right"]{float:none!important;margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* las menciones ya se ven dentro del texto: no repetirlas en una fila aparte */
+.it>div:not([class]):has(>a.men):not(:has(>:not(a.men))){display:none}
+/* una nota que es solo una lista de tareas se ve como TAREA: sin la hora de creación y con borde gris */
+.it.nota:has(>.ex.sintit>ul.tareas:only-child){border-left-color:var(--c-tarea);padding:7px 12px}
+.it.nota:has(>.ex.sintit>ul.tareas:only-child)>.ih:not(:has(b)){display:none}
+
+/* ---------- tareas: una sola forma (Agenda, Inicio, Notas › Tareas, lectura de notas) ---------- */
+ul.tareas{list-style:none;margin:0;padding:0}
+ul.tareas li{margin:2px 0}
+label.tarea,.nuT1{display:flex;align-items:flex-start;gap:9px;cursor:pointer}
+label.tarea input[type=checkbox],.nuT1>input[type=checkbox]{width:18px;height:18px;margin:1px 0 0;flex:0 0 auto;accent-color:var(--c-evento);cursor:pointer}
+label.tarea:has(input:checked)>span,.nuT1.hecha .nuT1b>div:first-child{text-decoration:line-through;color:var(--mut)}
+.nuT1{padding:9px 12px;border:1px solid var(--line);border-left:4px solid var(--c-tarea);border-radius:var(--r-it);margin:0 10px 6px;background:var(--card)}
+.nuT1:hover{border-color:var(--pri2);border-left-color:var(--c-tarea)}
+.nuT1 .small{font-size:var(--fs-meta)}
+/* la fecha escrita en el texto se ve una sola vez (sin el «2026-12-25» repetido al lado) */
+.fch .fchd{display:none}
+.fch{color:var(--pri2);font-weight:600}
+
+/* ---------- botones y chips ---------- */
+.b{border-radius:var(--r-btn)}
+.b.s{border-radius:8px}
+.chip{border-radius:var(--r-chip)}
+.fchip{border-radius:var(--r-chip)}
+.seg{border-radius:var(--r-btn)}
+.men{border-radius:var(--r-chip)}
+
+/* ---------- campos ---------- */
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),select,textarea{border-radius:var(--r-btn)}
+
+/* ---------- Notas: el editor es el mismo textarea que la Agenda ---------- */
+#nuX{font:15px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
