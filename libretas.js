@@ -21,7 +21,7 @@ function filtrarNU(){let L=notasU();const q=claveF(NU.q||""),dentro=(x,l)=>x.col
   return L.sort((a,b)=>(b.fijado-a.fijado)||(b.editado||b.creado).localeCompare(a.editado||a.creado))}
 function tituloSec(){return NU.sec==="fijadas"?"📌 Fijadas":NU.sec==="recientes"?"🕒 Recientes":NU.sec==="sinlib"?"📄 Sin libreta":NU.sec==="lib"?"📓 "+NU.lib.split("/").join(" › "):NU.sec==="etq"?"🏷️ "+NU.etq:"🗒️ Todas las notas"}
 function previaNU(x){if(x.priv)return"🔒 Nota privada";return String(x.texto||"").replace(/\[\[([^\]]+)\]\]/g,"$1").replace(/[#*_>`~=]+|^\s*[-+]\s*\[.\]\s*/gm,"").replace(/\s+/g," ").trim().slice(0,140)}
-function filaNU(x){return`<div class="nuR${x.id===NU.id?" on":""}" data-nu="${esc(x.id)}"><div class="nuRt">${x.fijado?"📌 ":""}${x.priv?"🔒 ":""}<b>${esc(x.priv?"Nota privada":(x.titulo||"Sin título"))}</b></div>
+function filaNU(x){return`<div class="nuR${x.id===NU.id?" on":""}" data-nu="${esc(x.id)}" draggable="true"><div class="nuRt">${x.fijado?"📌 ":""}${x.priv?"🔒 ":""}<b>${esc(x.priv?"Nota privada":(x.titulo||"Sin título"))}</b></div>
   <div class="nuRp small muted">${esc(previaNU(x))||"&nbsp;"}</div><div class="nuRf small muted">${esc(nuFecha(x))}${x.coleccion&&NU.sec!=="lib"?` · 📓 ${esc(x.coleccion.split("/").pop())}`:""}${(x.adjuntos||[]).length?` · 📎 ${x.adjuntos.length}`:""}</div></div>`}
 function lateralNU(){const L=notasU(),E={};for(const x of L)for(const e of etiquetasDe(x))E[e]=(E[e]||0)+1;const ets=Object.entries(E).sort((a,b)=>b[1]-a[1]).slice(0,25);
   const it=(sec,ic,l,n,extra="")=>`<button class="nuS1${NU.sec===sec&&(!extra||extra===(sec==="lib"?NU.lib:NU.etq))?" on":""}" data-ns="${sec}" ${extra?`data-nv="${esc(extra)}"`:""}>${ic} <span>${esc(l)}</span><i>${n||""}</i></button>`;
@@ -38,9 +38,15 @@ function vNotasU(){const plant=notasU().filter(x=>x.coleccion===NU_PLANT);
    <section class="nuE" id="nuE"></section></div>`;
   bindNU();pintarEdNU()}
 function refrescarListaNU(){const ls=$("#nuLs");if(ls)ls.innerHTML=listaNU();const s=$("#nuS");if(s){s.innerHTML=lateralNU();bindLatNU()}const t=$("#nuTit");if(t)t.textContent=tituloSec();bindFilasNU()}
-function bindFilasNU(){document.querySelectorAll("#nuLs [data-nu]").forEach(r=>r.onclick=()=>abrirNU(r.dataset.nu))}
+function bindFilasNU(){document.querySelectorAll("#nuLs [data-nu]").forEach(r=>{r.onclick=()=>abrirNU(r.dataset.nu);r.ondragstart=e=>{vaciarNU();e.dataTransfer.setData("text/nu",r.dataset.nu);e.dataTransfer.effectAllowed="move";document.body.classList.add("nuArr")};r.ondragend=()=>document.body.classList.remove("nuArr")})}
 function irSecNU(sec,v){vaciarNU();NU.sec=sec;if(sec==="lib")NU.lib=v||"";if(sec==="etq")NU.etq=v||"";NU.id=null;NU.ses=null;vNotasU()}
+function moverNU(id,lib){const x=(S.biblio||[]).find(y=>y.id===id);if(!x)return;lib=nuLibNorm(lib);if((x.coleccion||"")===lib)return;const antes=x.coleccion||"";x.coleccion=lib;x.editado=nuAhora();changed();
+  if(NU.id===id&&$("#nuLib"))$("#nuLib").value=lib;refrescarListaNU();deshacer(`📓 «${(x.titulo||"Nota").slice(0,30)}» → ${lib?lib.split("/").join(" › "):"Sin libreta"}`,()=>{x.coleccion=antes;x.editado=nuAhora();changed();if(NU.id===id&&$("#nuLib"))$("#nuLib").value=antes;refrescarListaNU()})}
+function elegirLibNU(id){const L=libretasU().filter(l=>l.k!==NU_PLANT);dlg("📓 Mover a libreta",`<div class="nuMasL"><button class="b" data-nmv="">📄 Sin libreta</button>${L.map(l=>`<button class="b" data-nmv="${esc(l.k)}" style="padding-left:${12+l.niv*16}px">${l.niv?"↳":"📓"} ${esc(l.nom)}</button>`).join("")}</div><label>O una nueva</label><input id="nuMvN" placeholder="Ej: Trabajo/UNAL" style="width:100%">`,
+  [["Cancelar","",cerrar],["Mover a la nueva","p",()=>{const n=$("#nuMvN").value;if(!nuLibNorm(n))return;cerrar();moverNU(id,n)}]]);document.querySelectorAll("[data-nmv]").forEach(b=>b.onclick=()=>{cerrar();moverNU(id,b.dataset.nmv)})}
 function bindLatNU(){document.querySelectorAll("#nuS [data-ns]").forEach(b=>b.onclick=()=>irSecNU(b.dataset.ns,b.dataset.nv));
+  document.querySelectorAll('#nuS [data-ns="lib"],#nuS [data-ns="sinlib"]').forEach(b=>{b.ondragover=e=>{if([...e.dataTransfer.types].includes("text/nu")){e.preventDefault();b.classList.add("drop")}};b.ondragleave=()=>b.classList.remove("drop");
+    b.ondrop=e=>{e.preventDefault();b.classList.remove("drop");const id=e.dataTransfer.getData("text/nu");if(id)moverNU(id,b.dataset.ns==="lib"?b.dataset.nv:"")}});
   const ln=$("#nuLibN");if(ln)ln.onclick=()=>renombrarLibNU("");document.querySelectorAll("#nuS [data-nle]").forEach(b=>b.onclick=e=>{e.stopPropagation();renombrarLibNU(b.dataset.nle)});
   const bb=$("#nuBib");if(bb)bb.onclick=()=>{vaciarNU();TB.vista="todo";render()};const pp=$("#nuPap");if(pp)pp.onclick=()=>{if(typeof vPapelera==="function"){irModulo("fin");TAB="cfg";render();vPapelera()}}}
 function bindNU(){bindLatNU();bindFilasNU();let tq=null;
@@ -64,12 +70,12 @@ function pintarEdNU(){const E=$("#nuE");if(!E)return;const x=NU.ses&&((S.biblio|
    <div class="nuMeta"><input id="nuLib" list="nuLibL" placeholder="📓 Libreta (Trabajo/UNAL = sublibreta)" value="${esc(x.coleccion||"")}"><datalist id="nuLibL">${libs.map(l=>`<option value="${esc(l)}">`).join("")}</datalist>
      <input id="nuEt" placeholder="🏷️ Etiquetas, separadas por coma" value="${esc((x.etiquetas||[]).join(", "))}"></div>
    <textarea id="nuX" placeholder="Escribe… #etiqueta · @persona · [[otra nota]] · «/» para títulos, listas y tareas">${esc(x.texto||"")}</textarea>
-   <div id="nuWkP" class="nuWkP" hidden></div><div id="nuWk" class="nuWk"></div>`;
+   <div id="nuWkP" class="nuWkP" hidden></div><div id="nuWk" class="nuWk"></div><div id="nuRelW"></div>`;
   const X=$("#nuX"),cambio=()=>{programarNU();autoAltoNU()};["nuT","nuLib","nuEt"].forEach(i=>$("#"+i).addEventListener("input",programarNU));X.addEventListener("input",()=>{cambio();sugerirWikiNU()});X.addEventListener("click",sugerirWikiNU);X.addEventListener("blur",()=>setTimeout(()=>{const p=$("#nuWkP");if(p)p.hidden=true},200));
   $("#nuLib").addEventListener("change",()=>{guardarNU();refrescarListaNU()});
   $("#nuBack").onclick=()=>{vaciarNU();const n=$("#nu");if(n)n.dataset.panel="lista";refrescarListaNU()};
   $("#nuPin").onclick=()=>{const y=asegurarNU();if(!y)return;y.fijado=!y.fijado;y.editado=nuAhora();changed();$("#nuPin").classList.toggle("p",y.fijado);refrescarListaNU()};
-  $("#nuMas").onclick=()=>masNU();autoAltoNU();pintarWkNU()}
+  $("#nuMas").onclick=()=>masNU();autoAltoNU();pintarWkNU();pintarRelNU()}
 function autoAltoNU(){const X=$("#nuX");if(!X||innerWidth<800)return;X.style.height="auto";X.style.height=Math.max(260,X.scrollHeight+8)+"px"}
 // guardar solo
 function programarNU(){clearTimeout(NU.t);const st=$("#nuSt");if(st)st.textContent="Escribiendo…";NU.t=setTimeout(()=>{NU.t=null;guardarNU()},700)}
@@ -81,7 +87,7 @@ function guardarNU(){const s=NU.ses;if(!s||!$("#nuT"))return;const t=$("#nuT").v
   if(!s.ver&&(x.titulo||x.texto)&&(x.titulo!==t||x.texto!==tx)){(x.versiones=x.versiones||[]).push({t:x.editado||x.creado,titulo:x.titulo,texto:x.texto});x.versiones=x.versiones.slice(-30);s.ver=true}
   Object.assign(x,{titulo:t,texto:tx,coleccion:lib,etiquetas:et,editado:nuAhora()});changed();
   const st=$("#nuSt");if(st)st.textContent="Guardado ✓ "+new Date().toTimeString().slice(0,5);
-  const r=document.querySelector(`#nuLs [data-nu="${CSS.escape(x.id)}"]`);if(r){r.outerHTML=filaNU(x);bindFilasNU()}else refrescarListaNU();pintarWkNU()}
+  const r=document.querySelector(`#nuLs [data-nu="${CSS.escape(x.id)}"]`);if(r){r.outerHTML=filaNU(x);bindFilasNU()}else refrescarListaNU();pintarWkNU();if(!$("#nuPer"))pintarRelNU()}
 // [[ ]]: sugerencias, enlaces y menciones
 function sugerirWikiNU(){const X=$("#nuX"),P=$("#nuWkP");if(!X||!P)return;const a=X.value.slice(0,X.selectionStart),m=a.match(/\[\[([^\]\n]{0,40})$/);if(!m){P.hidden=true;return}
   const q=claveF(m[1]),L=notasU().filter(x=>x.titulo&&!x.priv&&x.id!==NU.id&&(!q||claveF(x.titulo).includes(q))).slice(0,6);
@@ -92,11 +98,20 @@ function pintarWkNU(){const W=$("#nuWk");if(!W)return;const tx=($("#nuX")||{}).v
   W.innerHTML=(links.length?`<div class="small"><b>Enlaces:</b> ${links.map(l=>{const y=bPorTitulo(l);return`<a href="#" data-wko="${esc(l)}" class="wiki ${y?"":"nueva"}">${esc(l)}</a>`}).join(" · ")}</div>`:"")+(M.length?`<div class="small"><b>Mencionada en:</b> ${M.map(y=>`<a href="#" data-nuo="${esc(y.id)}">${esc(y.titulo||"Sin título")}</a>`).join(" · ")}</div>`:"");
   W.querySelectorAll("[data-wko]").forEach(a=>a.onclick=e=>{e.preventDefault();const y=bPorTitulo(a.dataset.wko);if(y)abrirNU(y.id);else nuevaNU({titulo:a.dataset.wko})});
   W.querySelectorAll("[data-nuo]").forEach(a=>a.onclick=e=>{e.preventDefault();abrirNU(a.dataset.nuo)})}
+// personas y relacionado (gastos, eventos, otras notas…): los mismos vínculos de toda la app
+function pintarRelNU(){const W=$("#nuRelW");if(!W)return;const id=NU.ses&&NU.ses.id,x=id&&(S.biblio||[]).find(y=>y.id===id);if(!x){W.innerHTML="";return}const key="b:"+x.id;
+  const ya=ligados(key).filter(v=>v.key.startsWith("f:")).map(v=>v.key.slice(2));
+  W.innerHTML=(typeof filaPersonas==="function"?filaPersonas("nuPer",ya,(fid,on)=>{if(on)ligar(key,"f:"+fid);else desligar(key,"f:"+fid);changed();relPintarNU()},"👥 Personas en esta nota"):"")+`<div id="relBox" class="card relbox nuRelB" data-key="${esc(key)}"></div>`;
+  if(typeof pintarPS4==="function")pintarPS4("nuPer");relPintarNU()}
+function relPintarNU(){const b=document.querySelector("#nuRelW .nuRelB");if(!b||$("#dlg").open)return;b.id="relBox";try{pintarRel()}catch(e){console.warn(e)}}
+// mientras haya una ventana abierta, el panel de la nota cede su id para que la ventana tenga su propio «Relacionado»
+new MutationObserver(()=>{const b=document.querySelector("#nuRelW .nuRelB");if(!b)return;if($("#dlg").open){b.id="relBoxN"}else{const o=$("#dlgB #relBox");if(o)o.remove();b.id="relBox";try{pintarRel()}catch(e){}if($("#nuPer")&&typeof pintarPS4==="function"){const x=NU.ses&&(S.biblio||[]).find(y=>y.id===NU.ses.id);if(x&&PS4.nuPer){PS4.nuPer.sel=new Set(ligados("b:"+x.id).filter(v=>v.key.startsWith("f:")).map(v=>v.key.slice(2)));pintarPS4("nuPer")}}}}).observe(document.getElementById("dlg")||document.body,{attributes:true,attributeFilter:["open"]});
 // ⋯ más opciones
 function masNU(){vaciarNU();const x=asegurarNU();if(!x){aviso("Escribe algo primero");return}
   dlg("⋯ "+(x.titulo||"Nota"),`<div class="nuMasL">
     <button class="b" data-nm="ficha">🗂️ Ficha completa (archivos, tipo, fecha de vencimiento…)</button>
     <button class="b" data-nm="hist" ${(x.versiones||[]).length?"":"disabled"}>🕘 Historial de cambios (${(x.versiones||[]).length})</button>
+    <button class="b" data-nm="mov">📓 Mover a libreta…</button>
     <button class="b" data-nm="dup">📄 Duplicar</button>
     <button class="b" data-nm="plant">📋 Guardar una copia como plantilla</button>
     ${typeof alDiarioB==="function"?`<button class="b" data-nm="dia">📔 Pasar al Diario</button>`:""}
@@ -104,6 +119,7 @@ function masNU(){vaciarNU();const x=asegurarNU();if(!x){aviso("Escribe algo prim
   const on=(k,f)=>{const b=document.querySelector(`[data-nm="${k}"]`);if(b)b.onclick=f};
   on("ficha",()=>{cerrar();editarB(x.id);$("#dlg").addEventListener("close",()=>{if(TB.vista==="notas"&&MOD==="bib"){NU.ses={id:x.id,obj:null,ver:false};vNotasU()}},{once:true})});
   on("hist",()=>{cerrar();historialB(x)});
+  on("mov",()=>{cerrar();elegirLibNU(x.id)});
   on("dup",()=>{cerrar();nuevaNU({titulo:(x.titulo||"")+" (copia)",texto:x.texto,etiquetas:(x.etiquetas||[]).slice(),coleccion:x.coleccion});setTimeout(()=>guardarNU(),50)});
   on("plant",()=>{const p={...structuredClone(x),id:uid(),coleccion:NU_PLANT,fijado:false,versiones:[],adjuntos:[],creado:nuAhora(),editado:nuAhora()};delete p.priv;(S.biblio=S.biblio||[]).push(p);changed();cerrar();refrescarListaNU();aviso("📋 Plantilla guardada en la libreta «Plantillas»")});
   on("dia",()=>{cerrar();alDiarioB([x.id])});

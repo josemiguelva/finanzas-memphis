@@ -382,3 +382,6 @@ nav#imp5T{flex-wrap:wrap;overflow:visible}
 #nuE .nuMeta input{background:var(--chip);border:0;box-shadow:none;min-height:34px}
 #nuE .nuEh .b{min-height:32px}
 @media (max-width:800px){#nuTit{display:none}#nuSel{max-width:100%;flex:1}}
+.nuS1.drop{background:color-mix(in srgb,var(--pri) 25%,var(--card));outline:2px dashed var(--pri)}
+body.nuArr #nuS [data-ns="lib"],body.nuArr #nuS [data-ns="sinlib"]{outline:1px dashed color-mix(in srgb,var(--pri) 50%,transparent)}
+#nuRelW{margin-top:14px;display:flex;flex-direction:column;gap:8px}#nuRelW .relbox{margin:0}
