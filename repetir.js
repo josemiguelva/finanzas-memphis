@@ -34,7 +34,18 @@ function revisarRepetidas(){if(REP_EN||!S)return 0;if(![...(S.diario||[]),...(S.
 document.addEventListener("click",ev=>{const c=ev.target.closest&&ev.target.closest('#view [data-d] input[data-tarea]');if(c)ev.stopPropagation()},true);
 document.addEventListener("change",ev=>{const c=ev.target.closest&&ev.target.closest('#view [data-d] input[data-tarea]');if(!c||c.closest("#dlg"))return;const card=c.closest("[data-d]"),e=(S.diario||[]).find(x=>x.id===card.dataset.d);if(!e)return;
   const L=String(e.texto).split("\n"),i=+c.dataset.tarea;if(!RE_TAREA.test(L[i]||""))return;L[i]=L[i].replace(RE_TAREA,(_,a,b,cc,d)=>a+(c.checked?"x":" ")+cc+d);guardarVersion(e,e.titulo,L.join("\n"));changed();if(c.checked&&!RE_REP.test(L[i]))aviso("✔ Hecha");setTimeout(()=>{try{render()}catch(x){}},250)},true);
+// «🔁 Repetir…» en el menú de una tarea: escribe la regla en la línea (o la quita)
+async function elegirRepeticion(t){const o=t.o||(typeof itemDe==="function"&&(itemDe(t.key)||{}).o);if(!o)return;const L=String(o.texto||"").split("\n"),l=L[t.linea];if(l==null||!RE_TAREA.test(l))return;
+  const f=t.fecha||fechaDM(l)||hoyISO(),dS=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"][new Date(f+"T12:00").getDay()],dM=+f.slice(8);
+  const ops=[["cada día","Cada día"],["cada semana","Cada semana"],["cada "+dS,"Cada "+dS],["cada 2 semanas","Cada 2 semanas"],["el "+dM+" de cada mes","El "+dM+" de cada mes"],["cada mes","Cada mes"],["cada año","Cada año"],["","No repetir"]];
+  const ya=(l.match(RE_REP)||[""])[0];
+  const v=await ctxDlg("🔁 Repetir la tarea",`<p class="small muted" style="margin-top:0">Al marcarla hecha vuelve a quedar pendiente con la próxima fecha.${ya?` Ahora: <b>${esc(ya)}</b>.`:""}</p><select id="rpS" style="width:100%;margin-bottom:8px">${ops.map(([k,t2],i)=>`<option value="${i}" ${ya&&ya.toLowerCase()===k?"selected":""}>${esc(t2)}</option>`).join("")}</select><label class="iaP">Otra: <input id="rpO" placeholder="cada 3 días, cada 2 meses…" style="flex:1"></label>`,"Guardar");
+  if(!v)return;let fr=String(v.rpO||"").trim();if(!fr){const i=+v.rpS;if(!(i>=0&&i<ops.length))return;fr=ops[i][0]}
+  if(fr&&!reglaRep(fr)){aviso("No entendí esa repetición. Ejemplos: «cada 3 días», «cada 2 meses», «el 15 de cada mes»");return}
+  let n=l.replace(RE_REP,"").replace(/\s{2,}/g," ").replace(/\s+$/,"");if(fr){if(!fechaDM(n))n+=" "+dmTxt(f);n=n.replace(/(\s\d{1,2}\/\d{1,2}(?:\/\d{2,4})?)\s*$/," "+fr+"$1")}
+  L[t.linea]=n;if(typeof guardarVersion==="function")guardarVersion(o,o.titulo,L.join("\n"));else o.texto=L.join("\n");o.editado=new Date().toISOString();changed();render();aviso(fr?"🔁 Se repite "+fr:"Ya no se repite")}
 window.addEventListener("load",()=>{
+  const aT=window.accionesTk;if(typeof aT==="function")window.accionesTk=function(x,el){const A=aT.apply(this,arguments);try{A.splice(Math.min(2,A.length),0,["🔁",RE_REP.test(x.texto||"")?"Cambiar la repetición…":"Repetir…",()=>elegirRepeticion(x)])}catch(e){}return A};
   // en una tarea que se repite, la fecha que cuenta es la escrita (d/m), no el día de la semana de «cada lunes»
   const tt=window.todasTareas;if(typeof tt==="function")window.todasTareas=function(){const L=tt.apply(this,arguments);for(const t of L){if(!RE_REP.test(t.texto))continue;const f=fechaDM(t.texto);if(f)t.fecha=f;else{const r=reglaRep(t.texto);if(r&&!t.fecha)t.fecha=r.tipo==="sem"||r.tipo==="diaMes"?proximaRep(r,masDias(hoyISO(),-1)):hoyISO()}t.repite=true}return L};
   const ch=window.changed;if(typeof ch==="function")window.changed=function(){const r=ch.apply(this,arguments);try{if(!REP_EN&&revisarRepetidas()){ch.apply(this,arguments);setTimeout(()=>{try{render()}catch(e){}},60)}}catch(e){}return r};

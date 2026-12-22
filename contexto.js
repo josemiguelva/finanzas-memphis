@@ -3,7 +3,7 @@
 // menú sobre el texto seleccionado, 🔎 búsqueda global desde cualquier parte (Ctrl+F) y atajos de teclado.
 // =====================================================================================================
 "use strict";
-const CTX_SEL='[data-d],[data-frv],[data-fre],[data-rver],[data-m],[data-id],[data-b],[data-bvver],[data-bvab],[data-bved],[data-ptv],[data-ptok],[data-ptid],[data-fi],[data-s],[data-est],[data-pr],[data-tk],[data-ir],[data-gk],[data-vk],[data-rl],[data-nu],[data-ntk],[data-r],[data-r5],[data-v],[data-v6],[data-ho],[data-sesv],[data-cls]';
+const CTX_SEL='[data-d],[data-frv],[data-fre],[data-rver],[data-m],[data-id],[data-b],[data-bvver],[data-bvab],[data-bved],[data-ptv],[data-ptok],[data-ptid],[data-fi],[data-s],[data-est],[data-pr],[data-tk],[data-ir],[data-gk],[data-vk],[data-rl],[data-nu],[data-ntk],[data-r],[data-r5],[data-v],[data-v6],[data-ho],[data-sesv],[data-cls],.kpi';
 const enEscritura=el=>!!(el&&(el.closest("input,textarea,select,[contenteditable=true]")));
 function itemCtx(target){const el=target&&target.closest&&target.closest(CTX_SEL);if(!el||el.closest("#ctxMenu,#selBar,#ctxDlg"))return null;const d=el.dataset;let k="",id="",x={};
   const deKey=v=>{const i=String(v||"").indexOf(":");return i>0?[v.slice(0,i),v.slice(i+1)]:["",""]};
@@ -135,7 +135,10 @@ function abrirMenu(items,x,y,titulo){cerrarMenu();MENU.t0=Date.now();MENU.items=
   const cx=m.querySelector("[data-cx]");if(cx)cx.onclick=cerrarMenu}
 function cerrarMenu(){const m=$("#ctxMenu");if(m)m.remove()}
 function pintaSelMenu(){document.querySelectorAll("#ctxMenu .cit").forEach(d=>d.classList.toggle("on",+d.dataset.ci===MENU.sel));const on=document.querySelector("#ctxMenu .cit.on");if(on)on.scrollIntoView({block:"nearest"})}
-function menuPara(target,x,y){const it=itemCtx(target);if(!it)return false;const A=accionesDe(it);if(!A.length)return false;abrirMenu(A,x,y,tituloDe(it));return true}
+function accionesKpi(k){const lab=(k.querySelector(".l")||k.firstElementChild||{}).textContent||"",val=(k.querySelector(".v")||k.querySelector("b")||{}).textContent||"",txt=[lab.trim(),val.trim()].filter(Boolean).join(": ")||k.innerText.replace(/\s+/g," ").trim();
+  const enFin=MOD==="fin"||!!k.closest("#view .card")&&/gast|ingres|disponible|recurrent|mes|semana|hoy/i.test(lab);const A=[["📋","Copiar la cifra",()=>copiarTx(txt)],["↗","Compartir…",()=>compartirTexto("Memphis",txt)]];
+  if(enFin)A.unshift(["🧾","Ver los movimientos",()=>{irModulo("fin");TAB="mov";render()}],["📊","Ver el análisis",()=>{irModulo("fin");TAB="graf";render()}],"—");return A}
+function menuPara(target,x,y){const it=itemCtx(target);if(!it){const k=target.closest&&target.closest(".kpi");if(k){abrirMenu(accionesKpi(k),x,y,(k.innerText||"").replace(/\s+/g," ").trim().slice(0,60));return true}return false}const A=accionesDe(it);if(!A.length)return false;abrirMenu(A,x,y,tituloDe(it));return true}
 const LP={t:null,x:0,y:0,ult:0,tocado:0};
 document.addEventListener("contextmenu",ev=>{if(!S||enEscritura(ev.target))return;const s=getSelection&&String(getSelection());if(s&&s.trim()&&ev.target.closest&&!ev.target.closest(CTX_SEL))return;
   if(SELM.k){ev.preventDefault();return}if(menuPara(ev.target,ev.clientX,ev.clientY)){ev.preventDefault();if(Date.now()-(LP.tocado||0)<1500)LP.ult=Date.now();clearTimeout(LP.t)}});
