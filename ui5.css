@@ -146,3 +146,13 @@ html:not([data-icocolor="n"]) :is(.it,.mini,.fchip,.vrow,.nuTg,.dblq,.kpi) .icow
 .mpPop{min-width:160px;max-width:240px}.mpPop img{width:100%;border-radius:8px;margin-bottom:6px;display:block}.mpPa{display:flex;gap:6px;margin-top:6px}.mpPa .b{text-decoration:none}
 #mapaTira{display:flex;gap:6px;overflow-x:auto;padding:8px 0}.mpT{flex:0 0 64px;height:64px;border-radius:10px;border:1px solid var(--line);background:#ccc center/cover;cursor:pointer}
 .mapaAcc{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+
+/* ---------- ✈️ Viajes y salidas ---------- */
+:root{--mc-via:#2a8aa3}:root[data-tema="oscuro"]{--mc-via:#74c6db}
+body[data-mod="via"]{--mod:#2a8aa3;--sec:var(--mc-via)}#mods button[data-mod="via"]{--mc:var(--mc-via)}
+body[data-ocu~="via"] #mods [data-mod="via"],body[data-ocu~="hog"] #mods [data-mod="hog"]{display:none}
+.it.viG{border-left-color:var(--mc-via)}.it.viP{border-left-color:var(--c-tarea)}
+.viPers{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}.viPers .chip button{border:0;background:none;cursor:pointer;padding:0 2px;color:inherit}
+.viRep{align-items:center}.viRep .viV{text-align:right}.viCalc{min-width:80px;text-align:right}
+.barra{height:8px;background:var(--chip);border-radius:999px;overflow:hidden;margin-top:6px}.barra>span{display:block;height:100%;border-radius:999px}
+body[data-mod="via"] .kpi .v{font-size:clamp(15px,4.6vw,24px);white-space:nowrap}
