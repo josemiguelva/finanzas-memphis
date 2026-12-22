@@ -100,7 +100,7 @@ const isTC=c=>/VISA|MASTER|TC|TARJETA/i.test(c||"");
 //   clave = PBKDF2-SHA256(frase, salt, 600.000 iteraciones) → AES-256-GCM
 //   dentro va todo el estado, incluida la "llave de datos" (dek) con la que se cifran los adjuntos.
 // Adjunto (.fma): "FMA1" + iv(12) + AES-256-GCM(dek, contenido)  (AAD = "fma|"+sha)
-const APP_VERSION="2026.12.22-cursos";
+const APP_VERSION="2026.12.22-rapida";
 const APP_ID="finanzas-memphis",FORMATO=3,ITER=600000,AAD_DATOS=new TextEncoder().encode("finanzas-memphis|datos");
 const CR={kek:null,salt:null,dek:null,deks:new Map()};
 const enc=new TextEncoder(),dec=new TextDecoder();
@@ -1454,13 +1454,15 @@ async function importarPaquete(f){let d;try{d=JSON.parse(await f.text())}catch(e
   const ahora=new Date().toISOString();for(const v of nv){v.editado=ahora;(S.venc=S.venc||[]).push(v)}for(const r of nr){r.editado=ahora;(S.rec=S.rec||[]).push(r)}
   for(const r of nr)if(r.cuenta&&!S.cuentas.includes(r.cuenta))S.cuentas.push(r.cuenta);
   changed();alert("Importado ✓");render()}
-function exportSheets(){ // mismas columnas que la hoja "Movimientos" de Google Sheets + ID app
+// La librería de Excel (880 KB) se carga solo cuando se exporta: la app abre más rápido
+let XLSX_P=null;function cargarXLSX(){if(typeof XLSX!=="undefined")return Promise.resolve();if(XLSX_P)return XLSX_P;XLSX_P=new Promise((ok,mal)=>{const sc=document.createElement("script");sc.src="vendor/xlsx.full.min.js";sc.onload=ok;sc.onerror=()=>{XLSX_P=null;mal(new Error("No se pudo cargar el lector de Excel"))};document.head.appendChild(sc)});return XLSX_P}
+async function exportSheets(){await cargarXLSX(); // mismas columnas que la hoja "Movimientos" de Google Sheets + ID app
   const cu=S.mapaCuentasSheets||{};
   const filas=S.mov.slice().sort((a,b)=>a.fecha.localeCompare(b.fecha)).map(m=>({Fecha:m.fecha,Item:m.concepto||m.estab||m.desc,Monto:m.valor,Naturaleza:naturaleza(m),Cuenta:cu[m.cuenta]||m.cuenta,Comercio:m.estab,"Categoría":m.categoria,Cuotas:"","Tipo de vencimiento":"","Vence manual":"","Plazo en días":"","Meses de garantía":"",Notas:[m.nota,(m.adjuntos||[]).map(a=>a.nombre).join(" | ")].filter(Boolean).join(" · "),"ID app":m.id,"Tipo (app)":m.tipo}));
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(filas),"Movimientos");XLSX.writeFile(wb,`finanzas_memphis_sheets_${new Date().toISOString().slice(0,10)}.xlsx`)}
 function descargar(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 function filasExport(){return S.mov.slice().sort((a,b)=>a.fecha.localeCompare(b.fecha)).map(m=>{const c=calc(m);return{"ID app":m.id,Fecha:m.fecha,Mes:m.fecha.slice(0,7),Cuenta:m.cuenta,"Descripción banco":m.desc,Establecimiento:m.estab,Concepto:m.concepto,"Categoría":m.categoria,Tipo:m.tipo,Valor:m.valor,"Gasto real":c.gasto,Ingreso:c.ingreso,"Flujo caja":c.flujo,"Δ Deuda TC":c.dtc,"Δ Deuda créditos":c.dcred,Estado:(EST[m.conciliacion||""]||["",""])[1],Revisar:m.revisar,Nota:m.nota,Adjuntos:(m.adjuntos||[]).map(a=>a.tipo==="enlace"?a.url:a.nombre).join(" | ")}})}
-function exportXlsx(){const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(filasExport()),"Movimientos");
+async function exportXlsx(){await cargarXLSX();const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(filasExport()),"Movimientos");
   const R=agrupar();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(Object.keys(R).sort().map(k=>({Mes:k,Ingresos:R[k].ing,"Gasto real":R[k].gas,"Con TC":R[k].tc,Financieros:R[k].fin,Ahorro:R[k].ing-R[k].gas,"Flujo caja":R[k].flu,"Δ Deuda TC":R[k].dtc,"Δ Deuda créditos":R[k].dcr,"Otras cuentas":R[k].otra}))),"Resumen");
   XLSX.writeFile(wb,`finanzas_memphis_${new Date().toISOString().slice(0,10)}.xlsx`)}
 // sube lo que falta; si ya está en Dropbox solo lo marca; si el archivo no está en este dispositivo, avisa dónde subirlo
@@ -1471,7 +1473,7 @@ async function subirPendientesAdj(){const V=new Map();for(const [m,a] of todosAd
     if(ok)for(const a of L){a.ruta=a.ruta||ruta;a.enCarpeta=true}}
   status("");changed();const o=[];if(sub)o.push(`${sub} subidos a Dropbox.`);if(ya)o.push(`${ya} ya estaban en Dropbox (solo faltaba marcarlos).`);
   if(falta)o.push(`${falta} no están en este dispositivo ni en Dropbox: se guardaron en otro dispositivo. Abre Memphis allá y toca este mismo botón.`);if(err)o.push(`${err} fallaron por la conexión; vuelve a intentarlo.`);alert(o.join("\n"))}
-async function zipAdj(soloPend){const C=XLSX.CFB,z=C.utils.cfb_new();let n=0;const vistos=new Set();
+async function zipAdj(soloPend){await cargarXLSX();const C=XLSX.CFB,z=C.utils.cfb_new();let n=0;const vistos=new Set();
   for(const [m,a] of todosAdj()){if(a.tipo==="enlace"||!a.sha||vistos.has(a.sha))continue;if(soloPend&&a.enCarpeta)continue;vistos.add(a.sha);
     const c=await DB.get("adj:"+a.sha);if(!c)continue;C.utils.cfb_add(z,"/"+(a.ruta||rutaAdj(m,a)).replace(/^adjuntos\//,""),c);n++}
   if(!n){alert(soloPend?"No hay adjuntos pendientes de guardar en Dropbox.":"No hay adjuntos en este dispositivo.");return}
@@ -1502,7 +1504,7 @@ async function verAdjuntos(){const L=todosAdj().map(([r,a])=>({r,a,esV:!!r.vence
     const idx=[["Archivo","Fecha","Comercio","Concepto","Valor","Tipo de documento","Nombre original","Enlace"],...L.map(x=>[x.a.nombre,x.fecha,x.quien,x.que,x.valor||"",x.a.tipoDoc||"",x.a.original||"",x.a.url||""])];
     C.utils.cfb_add(z,"/indice.csv",enc.encode("﻿"+idx.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(";")).join("\n")));
     descargar(new Blob([C.write(z,{type:"array",fileType:"zip"})],{type:"application/zip"}),`adjuntos_finanzas_memphis_${hoyISO()}.zip`);if(f)alert(f+" adjuntos no se pudieron incluir (no están en este dispositivo ni en Dropbox).")}}
-function exportCsv(){const ws=XLSX.utils.json_to_sheet(filasExport());descargar(new Blob(["﻿"+XLSX.utils.sheet_to_csv(ws,{FS:";"})],{type:"text/csv"}),`finanzas_memphis_${new Date().toISOString().slice(0,10)}.csv`)}
+async function exportCsv(){await cargarXLSX();const ws=XLSX.utils.json_to_sheet(filasExport());descargar(new Blob(["﻿"+XLSX.utils.sheet_to_csv(ws,{FS:";"})],{type:"text/csv"}),`finanzas_memphis_${new Date().toISOString().slice(0,10)}.csv`)}
 
 // ======================= Importar =======================
 let MODO="mov",PREV=[];
