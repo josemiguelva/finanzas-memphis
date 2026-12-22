@@ -44,6 +44,7 @@ function irAcceso(){const q=new URLSearchParams(location.search),ir=q.get("ir");
     else if(ir==="compras"&&typeof HO!=="undefined"){HO.vista="compras";irModulo("hog")}
     else if(ir==="hogar"&&typeof editarHo==="function"){irModulo("hog");editarHo(null)}
     else if(ir==="salud"&&typeof editarS==="function"){irModulo("sal");editarS(null)}
+    else if(ir==="tareas"&&typeof irTareas==="function")irTareas();
     else if(ir==="notas"){irModulo("bib");if(typeof TB!=="undefined")TB.vista="notas";render();if(typeof nuevaNU==="function"&&new URLSearchParams(location.search).get("nueva"))nuevaNU()}
     else if(ir==="hoy"&&typeof TD!=="undefined"){TD.fecha=hoyISO();TD.vista="dia";irModulo("dia")}}catch(e){}},300)}
 window.addEventListener("load",()=>{const dz=window.desbloqueado;if(typeof dz==="function")window.desbloqueado=function(){const r=dz.apply(this,arguments);setTimeout(()=>{recogerNotas();irAcceso()},400);return r};

@@ -385,3 +385,14 @@ nav#imp5T{flex-wrap:wrap;overflow:visible}
 .nuS1.drop{background:color-mix(in srgb,var(--pri) 25%,var(--card));outline:2px dashed var(--pri)}
 body.nuArr #nuS [data-ns="lib"],body.nuArr #nuS [data-ns="sinlib"]{outline:1px dashed color-mix(in srgb,var(--pri) 50%,transparent)}
 #nuRelW{margin-top:14px;display:flex;flex-direction:column;gap:8px}#nuRelW .relbox{margin:0}
+/* tareas en Notas */
+.nuVen{background:var(--bad);color:#fff;border-radius:9px;padding:0 6px;font-size:11px}
+.nuOrd{padding:4px 10px;border-bottom:1px solid var(--line)}.nuOrd select{font-size:12px;padding:2px 4px;min-height:0}
+.nuTg{padding:8px 12px 4px;font-weight:700;font-size:13px}.nuTg2 summary{cursor:pointer;list-style:none}
+.nuT1{display:flex;gap:10px;align-items:flex-start;padding:8px 12px;border-bottom:1px solid var(--line);cursor:pointer}.nuT1:hover{background:var(--chip)}
+.nuT1 input{width:18px;height:18px;margin-top:2px;flex:none}.nuT1b{flex:1;min-width:0}.nuT1.hecha .nuT1b>div:first-child{text-decoration:line-through;color:var(--mut)}
+.nuTar{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}.nuTar:empty{display:none}.nuTarH{font-weight:600;font-size:13px;margin-bottom:4px}
+.nuTarI{display:flex;gap:8px;align-items:center;padding:4px 0;cursor:pointer}.nuTarI input{width:18px;height:18px;flex:none}.nuTarI span:nth-child(2){flex:1}.nuTarI.hecha span:nth-child(2){text-decoration:line-through;color:var(--mut)}
+.nuTarI .chip{white-space:nowrap;font-size:11px}
+.nuLeerV{font-size:16px;line-height:1.6;padding:4px 0;min-height:200px}.nuLeerV ul.tareas{list-style:none;padding-left:0}.nuLeerV label.tarea input{width:18px;height:18px;vertical-align:-3px}
+@media (max-width:800px){.nuOrd{border:0;padding:0 0 6px}.nuT1{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:6px}}

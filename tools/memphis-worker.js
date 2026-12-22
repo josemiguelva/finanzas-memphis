@@ -1,13 +1,17 @@
 // =====================================================================================================
 // Intermediario de Memphis para Cloudflare Workers (gratis). Pegar tal cual en el editor del Worker.
-// Versión 5 (selector de archivos de Dropbox y Google Drive; vista previa de X, Instagram, Facebook, Threads y TikTok; una lista de avisos por persona: varios perfiles, cada uno con su chat de Telegram). Solo trabaja para tu Memphis y exige la cabecera X-Memphis-Clave = variable secreta MEMPHIS_CLAVE.
+// Versión 6 (notificaciones de Memphis en el teléfono con botones «Hecha» y «Posponer 1 h»; selector de archivos de Dropbox y Google Drive; vista previa de X, Instagram, Facebook, Threads y TikTok; una lista de avisos por persona: varios perfiles, cada uno con su chat de Telegram). Solo trabaja para tu Memphis y exige la cabecera X-Memphis-Clave = variable secreta MEMPHIS_CLAVE.
 //   GET  /ics?u=<dirección secreta iCal>   → trae tu calendario (Google, Outlook o iCloud)
 //   GET  /tg/<ruta del archivo>            → trae un adjunto de tu bot de Telegram
 //   GET  /meta?u=<enlace>                  → título, descripción e imagen de una página (vista previa)
 //   GET  /img?u=<imagen>                   → trae la imagen de la vista previa (solo imágenes, máx. 6 MB)
 //   POST /avisos                           → guarda tu lista de recordatorios (necesita el espacio KV «AVISOS»)
 //   POST /avisos/prueba                    → manda ya un mensaje de prueba a tu Telegram
-//   (programado cada 5 minutos)            → envía por Telegram los recordatorios que ya tocan
+//   GET  /avisos/vapid                     → llave pública para las notificaciones (la privada se crea aquí y nunca sale de tu KV)
+//   POST /avisos/push                      → registra (o quita) un dispositivo para recibir notificaciones de Memphis
+//   POST /avisos/accion                    → botón «Hecha» / «Posponer 1 h» de una notificación (firmado; sin la clave)
+//   GET  /avisos/acciones · POST /avisos/acciones/ok → Memphis recoge las tareas marcadas desde la notificación
+//   (programado cada 5 minutos)            → envía por Telegram y/o como notificación los recordatorios que ya tocan
 // No registra el contenido. Los recordatorios quedan en TU espacio KV de Cloudflare hasta que pasan.
 // =====================================================================================================
 const ORIGEN = "https://josemiguelva.github.io";
@@ -61,13 +65,48 @@ async function meta(d) {
   return o;
 }
 async function tg(bot, chat, texto) { const r = await fetch(`https://api.telegram.org/bot${bot}/sendMessage`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chat_id: chat, text: texto.slice(0, 4000), disable_web_page_preview: true }) }); return r.ok }
+// ---------------------------------------------------------------- notificaciones Web Push (RFC 8291 + VAPID RFC 8292), solo WebCrypto
+const b64u = b => { let s = ""; const a = new Uint8Array(b); for (let i = 0; i < a.length; i++) s += String.fromCharCode(a[i]); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "") };
+const desB64u = t => { t = String(t).replace(/-/g, "+").replace(/_/g, "/"); while (t.length % 4) t += "="; const s = atob(t), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a };
+const unir = (...L) => { const n = L.reduce((s, x) => s + x.length, 0), o = new Uint8Array(n); let p = 0; for (const x of L) { o.set(x, p); p += x.length } return o };
+const txtB = t => new TextEncoder().encode(t);
+async function hkdf(salt, ikm, info, n) { const k = await crypto.subtle.importKey("raw", ikm, "HKDF", false, ["deriveBits"]); return new Uint8Array(await crypto.subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt, info }, k, n * 8)) }
+async function llavesVapid(env) {
+  let v = await env.AVISOS.get("vapid", "json"); if (v && v.priv && v.pub) return v;
+  const kp = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+  v = { priv: await crypto.subtle.exportKey("jwk", kp.privateKey), pub: b64u(await crypto.subtle.exportKey("raw", kp.publicKey)) }; await env.AVISOS.put("vapid", JSON.stringify(v)); return v }
+async function jwtVapid(v, aud) {
+  const h = b64u(txtB(JSON.stringify({ typ: "JWT", alg: "ES256" }))), c = b64u(txtB(JSON.stringify({ aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: "mailto:avisos@memphis.invalid" })));
+  const k = await crypto.subtle.importKey("jwk", v.priv, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  const f = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, k, txtB(h + "." + c)); return h + "." + c + "." + b64u(f) }
+async function cifrarPush(sub, texto) {
+  const ua = desB64u(sub.keys.p256dh), auth = desB64u(sub.keys.auth);
+  const eph = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]), asPub = new Uint8Array(await crypto.subtle.exportKey("raw", eph.publicKey));
+  const uaK = await crypto.subtle.importKey("raw", ua, { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const sec = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: uaK }, eph.privateKey, 256));
+  const ikm = await hkdf(auth, sec, unir(txtB("WebPush: info\0"), ua, asPub), 32), salt = crypto.getRandomValues(new Uint8Array(16));
+  const cek = await hkdf(salt, ikm, txtB("Content-Encoding: aes128gcm\0"), 16), nonce = await hkdf(salt, ikm, txtB("Content-Encoding: nonce\0"), 12);
+  const k = await crypto.subtle.importKey("raw", cek, "AES-GCM", false, ["encrypt"]);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, k, unir(txtB(texto), new Uint8Array([2]))));
+  return unir(salt, new Uint8Array([0, 0, 16, 0]), new Uint8Array([asPub.length]), asPub, ct) }
+async function enviarPush(env, sub, datos) {
+  const v = await llavesVapid(env), aud = new URL(sub.endpoint).origin, jwt = await jwtVapid(v, aud);
+  const r = await fetch(sub.endpoint, { method: "POST", headers: { "Authorization": `vapid t=${jwt}, k=${v.pub}`, "TTL": "21600", "Urgency": "high", "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream" }, body: await cifrarPush(sub, JSON.stringify(datos)) });
+  return r.status }
+async function firma(env, t) { const k = await crypto.subtle.importKey("raw", txtB(env.MEMPHIS_CLAVE || ""), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]); return b64u(await crypto.subtle.sign("HMAC", k, txtB(t))).slice(0, 24) }
+const subValida = x => x && typeof x.endpoint === "string" && /^https:\/\/[\w.-]+\//.test(x.endpoint) && x.endpoint.length < 1200 && x.keys && /^[\w-]{80,100}$/.test(String(x.keys.p256dh || "")) && /^[\w-]{16,30}$/.test(String(x.keys.auth || ""));
+const tareaValida = t => t && typeof t === "object" && /^[a-z]:[\w-]{2,80}$/.test(String(t.key || "")) && Number.isInteger(+t.linea) ? { key: String(t.key), linea: +t.linea, txt: String(t.txt || "").slice(0, 300) } : undefined;
 const claveCfg = chat => "cfg:" + String(chat);
 async function leerCfg(env, chat) { let c = await env.AVISOS.get(claveCfg(chat), "json"); if (!c) { const v = await env.AVISOS.get("cfg", "json"); if (v && String(v.chat) === String(chat)) c = v } return c }
 async function enviarDe(env, k) {
   const c = await env.AVISOS.get(k, "json"); if (!c || !c.bot || !c.chat || !Array.isArray(c.lista)) return 0;
-  const ahora = Date.now(), env6 = new Set(c.enviados || []); let n = 0;
-  for (const a of c.lista) { if (a.t > ahora || a.t < ahora - 6 * 3600e3 || env6.has(a.id)) continue; if (await tg(c.bot, c.chat, a.txt)) { env6.add(a.id); n++ } }
-  if (n) { const vivos = new Set(c.lista.map(a => a.id)); c.enviados = [...env6].filter(id => vivos.has(id)).slice(-3000); await env.AVISOS.put(k, JSON.stringify(c)) }
+  const ahora = Date.now(), env6 = new Set(c.enviados || []); let n = 0, cambio = false; c.extra = (c.extra || []).filter(a => a.t > ahora - 6 * 3600e3); c.push = c.push || [];
+  for (const a of [...c.lista, ...c.extra]) { if (a.t > ahora || a.t < ahora - 6 * 3600e3 || env6.has(a.id)) continue; let ok = false;
+    if (c.tg !== false && await tg(c.bot, c.chat, a.txt)) ok = true;
+    if (c.push.length) { const tok = await firma(env, c.chat + "|" + a.id), datos = { id: a.id, base: a.base || a.id, txt: a.txt, t: a.t, tarea: a.tarea, chat: c.chat, tok, w: c.w || "" };
+      for (const p of [...c.push]) { try { const st = await enviarPush(env, p, datos); if (st >= 200 && st < 300) ok = true; else if (st === 404 || st === 410) { c.push = c.push.filter(x => x.endpoint !== p.endpoint); cambio = true } } catch (e) { } } }
+    if (ok) { env6.add(a.id); n++ } }
+  if (n || cambio) { const vivos = new Set([...c.lista, ...c.extra].map(a => a.id)); c.enviados = [...env6].filter(id => vivos.has(id)).slice(-3000); await env.AVISOS.put(k, JSON.stringify(c)) }
   return n;
 }
 async function enviarPendientes(env) {
@@ -117,23 +156,44 @@ export default {
         L = (Array.isArray(L) ? L : []).slice(0, 30).map(x => ({ nombre: String(x.nombre || "").slice(0, 200), url: String(x.url || "").slice(0, 2000), mime: String(x.mime || "").slice(0, 100) })).filter(x => /^https:\/\//.test(x.url));
         await env.AVISOS.put("pick:" + t, JSON.stringify(L), { expirationTtl: 600 }); return new Response("ok") } }
     if (!env.MEMPHIS_CLAVE || env.MEMPHIS_CLAVE.length < 20) return no(500, "Falta la variable secreta MEMPHIS_CLAVE en el Worker");
+    // botones de la notificación: no llevan la clave; cada aviso trae su firma
+    if (req.method === "POST" && new URL(req.url).pathname === "/avisos/accion") { if (!env.AVISOS) return no(500, "Sin KV");
+      let b; try { b = await req.json() } catch (e) { return no(400, "JSON no válido") }
+      const id = String(b.id || ""), base = String(b.base || id); if (!RE_CHAT.test(String(b.chat || "")) || !/^[\w-]{2,90}$/.test(id) || !/^[\w-]{2,90}$/.test(base) || !igual(String(b.tok || ""), await firma(env, b.chat + "|" + id))) return no(403, "Firma no válida");
+      const k = claveCfg(b.chat), c = await env.AVISOS.get(k, "json"); if (!c) return no(404, "Sin avisos");
+      const it = [...(c.lista || []), ...(c.extra || [])].find(a => a.id === id) || {}; c.extra = (c.extra || []).filter(a => a.base !== base || a.id === id);
+      if (b.acc === "posponer") { const min = Math.min(24 * 60, Math.max(5, +b.min || 60)); c.extra.push({ id: base + "_p" + (Date.now() % 1e7), base, t: Date.now() + min * 60e3, txt: (it.txt || "⏰ Recordatorio").replace(/^(⏰ Pospuesto · )?/, "⏰ Pospuesto · "), tarea: it.tarea }) }
+      else if (b.acc === "hecha") { c.acciones = (c.acciones || []).slice(-200); c.acciones.push({ id: base, acc: "hecha", t: Date.now(), tarea: it.tarea }) }
+      else return no(400, "Acción no válida");
+      await env.AVISOS.put(k, JSON.stringify(c)); return json({ ok: true }) }
     if (!igual(req.headers.get("X-Memphis-Clave") || "", env.MEMPHIS_CLAVE)) return no(403, "Clave incorrecta");
     const u = new URL(req.url);
     if (req.method === "POST") {
       if (!u.pathname.startsWith("/avisos")) return no(404, "No existe");
+      if (u.pathname === "/avisos/push" || u.pathname === "/avisos/acciones/ok") { if (!env.AVISOS) return no(500, "Falta el espacio KV «AVISOS»");
+        let b; try { b = await req.json() } catch (e) { return no(400, "JSON no válido") } if (!RE_CHAT.test(String(b.chat || ""))) return no(400, "Falta el chat");
+        const k = claveCfg(b.chat), c = (await leerCfg(env, b.chat)) || { chat: String(b.chat), lista: [], enviados: [] };
+        if (u.pathname === "/avisos/acciones/ok") { const h = +b.hasta || 0; c.acciones = (c.acciones || []).filter(a => a.t > h); await env.AVISOS.put(k, JSON.stringify(c)); return json({ ok: true }) }
+        if (!subValida(b.sub)) return no(400, "Suscripción no válida"); c.push = (c.push || []).filter(x => x.endpoint !== b.sub.endpoint);
+        if (!b.quitar) c.push.push({ endpoint: b.sub.endpoint, keys: { p256dh: b.sub.keys.p256dh, auth: b.sub.keys.auth }, disp: String(b.disp || "").slice(0, 60), t: Date.now() });
+        c.push = c.push.slice(-10); c.w = u.origin; await env.AVISOS.put(k, JSON.stringify(c));
+        if (b.prueba && !b.quitar) { let st = 0; try { st = await enviarPush(env, b.sub, { id: "prueba", base: "prueba", txt: "✅ Notificaciones de Memphis funcionando en este dispositivo.", t: Date.now(), chat: String(b.chat), tok: "", w: u.origin }) } catch (e) { return no(502, "No se pudo enviar: " + e.message) } if (st < 200 || st >= 300) return no(502, "El servicio de notificaciones respondió " + st) }
+        return json({ ok: true, n: c.push.length }) }
       const bot = req.headers.get("X-Memphis-Bot") || ""; if (!RE_BOT.test(bot)) return no(400, "Falta el bot");
       let b; try { b = await req.json() } catch (e) { return no(400, "JSON no válido") }
       if (!RE_CHAT.test(String(b.chat || ""))) return no(400, "Falta el chat");
       if (u.pathname === "/avisos/prueba") return (await tg(bot, b.chat, "✅ Avisos de Memphis funcionando. Te escribiré aquí cuando algo esté por empezar.")) ? json({ ok: true }) : no(502, "Telegram no aceptó el mensaje");
       if (u.pathname !== "/avisos") return no(404, "No existe");
       if (!env.AVISOS) return no(500, "Falta el espacio KV «AVISOS» (Configuración del Worker → Vinculaciones → KV)");
-      const lista = (Array.isArray(b.lista) ? b.lista : []).filter(a => a && /^[\w-]{2,80}$/.test(String(a.id)) && Number.isFinite(+a.t) && typeof a.txt === "string").slice(0, 800).map(a => ({ id: String(a.id), t: +a.t, txt: a.txt.slice(0, 1500) }));
+      const lista = (Array.isArray(b.lista) ? b.lista : []).filter(a => a && /^[\w-]{2,80}$/.test(String(a.id)) && Number.isFinite(+a.t) && typeof a.txt === "string").slice(0, 800).map(a => ({ id: String(a.id), t: +a.t, txt: a.txt.slice(0, 1500), ...(tareaValida(a.tarea) ? { tarea: tareaValida(a.tarea) } : {}) }));
       const prev = (await leerCfg(env, b.chat)) || {};
-      await env.AVISOS.put(claveCfg(b.chat), JSON.stringify({ bot, chat: String(b.chat), lista, enviados: prev.enviados || [], subido: Date.now() }));
+      await env.AVISOS.put(claveCfg(b.chat), JSON.stringify({ bot, chat: String(b.chat), lista, enviados: prev.enviados || [], subido: Date.now(), tg: b.tg !== false, push: prev.push || [], extra: prev.extra || [], acciones: prev.acciones || [], w: u.origin }));
       const vieja = await env.AVISOS.get("cfg", "json"); if (vieja && String(vieja.chat) === String(b.chat)) await env.AVISOS.delete("cfg");
       return json({ ok: true, n: lista.length });
     }
     if (req.method !== "GET") return no(405, "Método no permitido");
+    if (u.pathname === "/avisos/vapid") { if (!env.AVISOS) return no(500, "Falta el espacio KV «AVISOS»"); return json({ key: (await llavesVapid(env)).pub }) }
+    if (u.pathname === "/avisos/acciones") { if (!env.AVISOS) return json({ acciones: [] }); const ch = u.searchParams.get("chat") || ""; if (!RE_CHAT.test(ch)) return no(400, "Falta el chat"); const c = (await leerCfg(env, ch)) || {}; return json({ acciones: c.acciones || [], dispositivos: (c.push || []).length }) }
     if (u.pathname === "/avisos/estado") { if (!env.AVISOS) return json({ kv: false }); const ch = u.searchParams.get("chat") || ""; const c = (RE_CHAT.test(ch) ? await leerCfg(env, ch) : await env.AVISOS.get("cfg", "json")) || {}, ahora = Date.now(), L = c.lista || [], env6 = new Set(c.enviados || []);
       const prox = L.filter(a => a.t > ahora - 6 * 3600e3 && !env6.has(a.id)).sort((a, b) => a.t - b.t)[0];
       return json({ kv: true, subido: c.subido || 0, n: L.length, pendientes: L.filter(a => !env6.has(a.id) && a.t > ahora).length, enviados: env6.size, proximo: prox ? prox.t : 0, latido: +(await env.AVISOS.get("latido") || 0), ahora }) }
@@ -156,7 +216,7 @@ export default {
       const ruta = u.pathname.slice(4);
       if (!/^[\w./-]{1,300}$/.test(ruta) || ruta.includes("..")) return no(400, "Ruta no válida");
       destino = new URL(`https://api.telegram.org/file/bot${bot}/${ruta}`);
-    } else if (u.pathname === "/version") return json({ v: 5, avisos: !!env.AVISOS });
+    } else if (u.pathname === "/version") return json({ v: 6, avisos: !!env.AVISOS, push: true });
     else return no(404, "No existe");
     const r = await fetch(destino.href, { headers: { "User-Agent": "Memphis" }, redirect: "follow", cf: { cacheTtl: 0 } });
     const h = new Headers(cors);
