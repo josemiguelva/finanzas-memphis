@@ -1,6 +1,6 @@
 // =====================================================================================================
 // Intermediario de Memphis para Cloudflare Workers (gratis). Pegar tal cual en el editor del Worker.
-// Versión 8 (sacar tareas de una nota y resumir con IA; transcribir notas de voz con Whisper de Cloudflare; notificaciones de Memphis en el teléfono con botones «Hecha» y «Posponer 1 h»; selector de archivos de Dropbox y Google Drive; vista previa de X, Instagram, Facebook, Threads y TikTok; una lista de avisos por persona: varios perfiles, cada uno con su chat de Telegram). Solo trabaja para tu Memphis y exige la cabecera X-Memphis-Clave = variable secreta MEMPHIS_CLAVE.
+// Versión 9 (leer recibos con IA; sacar tareas de una nota y resumir con IA; transcribir notas de voz con Whisper de Cloudflare; notificaciones de Memphis en el teléfono con botones «Hecha» y «Posponer 1 h»; selector de archivos de Dropbox y Google Drive; vista previa de X, Instagram, Facebook, Threads y TikTok; una lista de avisos por persona: varios perfiles, cada uno con su chat de Telegram). Solo trabaja para tu Memphis y exige la cabecera X-Memphis-Clave = variable secreta MEMPHIS_CLAVE.
 //   GET  /ics?u=<dirección secreta iCal>   → trae tu calendario (Google, Outlook o iCloud)
 //   GET  /tg/<ruta del archivo>            → trae un adjunto de tu bot de Telegram
 //   GET  /meta?u=<enlace>                  → título, descripción e imagen de una página (vista previa)
@@ -11,7 +11,7 @@
 //   POST /avisos/push                      → registra (o quita) un dispositivo para recibir notificaciones de Memphis
 //   POST /avisos/accion                    → botón «Hecha» / «Posponer 1 h» de una notificación (firmado; sin la clave)
 //   GET  /avisos/acciones · POST /avisos/acciones/ok → Memphis recoge las tareas marcadas desde la notificación
-//   POST /ia {tarea:"extraer"|"resumir", texto} → saca tareas/eventos/gastos de un texto o lo resume (Workers AI). No se guarda.
+//   POST /ia {tarea:"extraer"|"resumir"|"recibo", texto|imagen} → saca tareas/eventos/gastos de un texto o lo resume (Workers AI). No se guarda.
 //   POST /transcribir?lang=es              → convierte una nota de voz en texto (Whisper de Workers AI; necesita la vinculación «AI»). El audio no se guarda.
 //   (programado cada 5 minutos)            → envía por Telegram y/o como notificación los recordatorios que ya tocan
 // No registra el contenido. Los recordatorios quedan en TU espacio KV de Cloudflare hasta que pasan.
@@ -173,11 +173,18 @@ export default {
     if (req.method === "POST" && u.pathname === "/ia") {
       if (!env.AI) return no(501, "Falta la vinculación «AI» (Workers AI) en el Worker");
       let b; try { b = await req.json() } catch (e) { return no(400, "JSON no válido") }
-      const texto = String(b.texto || "").slice(0, 12000).trim(); if (!texto) return no(400, "Texto vacío");
+      const texto = String(b.texto || "").slice(0, 12000).trim(); if (!texto && b.tarea !== "recibo") return no(400, "Texto vacío");
       const hoy = /^\d{4}-\d\d-\d\d$/.test(b.hoy || "") ? b.hoy : new Date().toISOString().slice(0, 10);
       const P = {
         extraer: `Hoy es ${hoy}. Te doy un texto en español (a menudo la transcripción de una nota de voz). Saca SOLO lo accionable o registrable: tareas por hacer, citas o eventos, gastos o pagos hechos, síntomas o asuntos de salud. Para cada uno escribe una frase corta en español, en primera persona, como la anotaría la persona, conservando EXACTAMENTE las fechas, horas, montos, lugares y nombres como se dijeron (por ejemplo «mañana a las 9», «el viernes», «25 mil»). No inventes nada que no esté en el texto, no repitas ideas y no incluyas saludos ni comentarios. Máximo 10. Responde solo JSON: {"items":[{"tipo":"tarea|evento|gasto|salud","frase":"..."}]}. Si no hay nada, {"items":[]}.`,
         resumir: `Resume en español el siguiente texto en 2 a 5 viñetas cortas (cada una empieza con «- »), con lo esencial: decisiones, datos, fechas y pendientes. No inventes. Responde solo las viñetas.` };
+      if (b.tarea === "recibo") { const img = String(b.imagen || ""); if (!/^data:image\/(jpeg|png|webp);base64,/.test(img) || img.length > 6e6) return no(400, "Imagen no válida (JPG/PNG, máx. 4 MB)");
+        const q = { messages: [{ role: "system", content: "Lees recibos y facturas colombianas. Responde SOLO JSON." }, { role: "user", content: `Del recibo de la imagen saca: comercio (nombre del negocio), fecha (AAAA-MM-DD; hoy es ${hoy}), total (el TOTAL pagado, número sin puntos ni símbolos; en pesos colombianos «$31.000» es 31000), moneda (COP o USD) y categoria (una de: Mercado, Restaurante, Transporte, Gasolina, Salud, Hogar, Ropa, Educación, Servicios, Entretenimiento, Otros). Si algo no se ve, déjalo vacío o 0. JSON: {"comercio":"","fecha":"","total":0,"moneda":"COP","categoria":""}` }], image: img, max_tokens: 300, temperature: 0 };
+        const correr = () => env.AI.run("@cf/meta/llama-3.2-11b-vision-instruct", q);
+        let r; try { r = await correr() } catch (e) { if (/agree|licen/i.test(String(e && e.message || e))) { await env.AI.run("@cf/meta/llama-3.2-11b-vision-instruct", { prompt: "agree" }); r = await correr() } else return no(502, "La IA no pudo leer el recibo: " + String(e && e.message || e).slice(0, 200)) }
+        let o = {}; try { const t = typeof r.response === "string" ? r.response : JSON.stringify(r.response || {}); const m = t.match(/\{[\s\S]*\}/); o = JSON.parse(m ? m[0] : t) } catch (e) {}
+        const tot = typeof o.total === "number" ? o.total : +String(o.total || "").replace(/[^\d.,]/g, "").replace(/[.,](?=\d{3}(\D|$))/g, "").replace(",", ".") || 0;
+        return json({ comercio: String(o.comercio || "").slice(0, 80), fecha: /^\d{4}-\d\d-\d\d$/.test(o.fecha || "") ? o.fecha : "", total: Math.round(tot * 100) / 100, moneda: o.moneda === "USD" ? "USD" : "COP", categoria: String(o.categoria || "").slice(0, 40) }) }
       const sis = P[b.tarea]; if (!sis) return no(400, "Tarea no válida");
       try { const r = await env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast", { messages: [{ role: "system", content: sis }, { role: "user", content: texto }], max_tokens: 900, temperature: 0.1 });
         let out = r && (typeof r.response === "string" ? r.response : JSON.stringify(r.response || "")) || "";
@@ -242,7 +249,7 @@ export default {
       const ruta = u.pathname.slice(4);
       if (!/^[\w./-]{1,300}$/.test(ruta) || ruta.includes("..")) return no(400, "Ruta no válida");
       destino = new URL(`https://api.telegram.org/file/bot${bot}/${ruta}`);
-    } else if (u.pathname === "/version") return json({ v: 8, avisos: !!env.AVISOS, push: true, ai: !!env.AI, ia: true });
+    } else if (u.pathname === "/version") return json({ v: 9, avisos: !!env.AVISOS, push: true, ai: !!env.AI, ia: true });
     else return no(404, "No existe");
     const r = await fetch(destino.href, { headers: { "User-Agent": "Memphis" }, redirect: "follow", cf: { cacheTtl: 0 } });
     const h = new Headers(cors);

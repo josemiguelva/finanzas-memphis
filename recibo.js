@@ -18,15 +18,18 @@ function leerRecibo(t){const D=typeof datosFactura==="function"?datosFactura(Str
   let total=D.total||valor;const sub=(()=>{const l=L.find(x=>/sub\s*-?\s*total/i.test(x));const v=l?montos(l):[];return v.length?Math.max(...v):0})();
   if(sub&&total<sub*0.9)total=sub; // la lectura del total quedó corta (p. ej. «$31.000» leído «1.000»): el total no puede ser menor que el subtotal
   return{valor:total,fecha:fecha||(D.fecha&&D.fecha<=hoyISO()?D.fecha:""),comercio:com||D.comercio||""}}
-async function reciboAGasto(file,opc){opc=opc||{};let txt="";aviso("🧾 Leyendo el recibo… (la primera vez descarga el lector)");
-  try{txt=await leerTextoImagen(await reducirImagen(file))}catch(e){aviso("No se pudo leer: "+(e.message||e));return null}
-  const R=leerRecibo(txt),fecha=R.fecha||opc.fecha||hoyISO();RECIBO_ULT=txt;let adj=null;try{adj=await adjDeArchivo(file,fecha,(R.estab||R.comercio||"recibo"))}catch(e){}
+async function reciboAGasto(file,opc){opc=opc||{};let txt="",R=null;
+  // con IA (si está activada y Finanzas no está excluida): más precisa con fotos borrosas; si falla, el lector del equipo
+  if(typeof leerReciboIA==="function"&&typeof iaListaPara==="function"&&iaListaPara("fin")){aviso("🧾 Leyendo el recibo con IA…");try{R=await leerReciboIA(file);txt="(leído con IA)"}catch(e){R=null;aviso("La IA no pudo; uso el lector del equipo")}}
+  if(!R){aviso("🧾 Leyendo el recibo… (la primera vez descarga el lector)");
+    try{txt=await leerTextoImagen(await reducirImagen(file))}catch(e){aviso("No se pudo leer: "+(e.message||e));return null}R=leerRecibo(txt)}
+  const fecha=R.fecha||opc.fecha||hoyISO();RECIBO_ULT=txt;let adj=null;try{adj=await adjDeArchivo(file,fecha,(R.estab||R.comercio||"recibo"))}catch(e){}
   if(!R.valor){aviso("No encontré el total en la foto. Te dejo el gasto para completarlo.")}
   // ¿ya está ese gasto (por SMS, correo o extracto)?
   let m=R.valor?(S.mov||[]).filter(x=>Math.abs(x.valor-R.valor)<=Math.max(1,R.valor*0.01)&&Math.abs(diasEntre(x.fecha,fecha))<=3).sort((a,b)=>Math.abs(diasEntre(a.fecha,fecha))-Math.abs(diasEntre(b.fecha,fecha)))[0]:null;const ah=new Date().toISOString();
   if(m){if(adj)m.adjuntos=[...(m.adjuntos||[]),adj];if(!m.estab&&R.comercio)m.estab=R.comercio;m.nota=((m.nota||"")+" 🧾 recibo").trim();m.editado=ah;changed();aviso(`🧾 Recibo pegado al gasto de ${fmt(m.valor)} del ${m.fecha}`)}
   else{m=nuevo({fecha,cuenta:typeof cuentaPara==="function"?cuentaPara({}):((S.mov||[])[0]||{}).cuenta||"",desc:R.comercio||"Recibo",valor:R.valor||1});if(!m)return null;
-    Object.assign(m,{origen:"manual",conciliacion:"pendiente",revisar:"🧾 Recibo leído de una foto",estab:R.comercio||m.estab,nota:"🧾 Leído de la foto"+(R.valor?"":" (revisa el valor)"),adjuntos:adj?[adj]:[],editado:ah});S.mov.push(m);changed()}
+    Object.assign(m,{origen:"manual",conciliacion:"pendiente",revisar:"🧾 Recibo leído de una foto",...(R.categoria&&!m.categoria?{categoria:R.categoria}:{}),estab:R.comercio||m.estab,nota:"🧾 Leído de la foto"+(R.ia?" con IA":"")+(R.valor?"":" (revisa el valor)"),adjuntos:adj?[adj]:[],editado:ah});S.mov.push(m);changed()}
   if(opc.abrir!==false&&typeof editar==="function"){irModulo("fin");editar(m.id)}return{m,R,txt}}
 function elegirFotoRecibo(){const i=document.createElement("input");i.type="file";i.accept="image/*";i.capture="environment";i.onchange=()=>{const f=i.files&&i.files[0];if(f)reciboAGasto(f)};i.click()}
 window.addEventListener("load",()=>{

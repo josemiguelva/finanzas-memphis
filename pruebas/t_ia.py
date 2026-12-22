@@ -32,6 +32,8 @@ async def c(pg,W):
   await pg.locator('#ctxMenu .cit',has_text='Resumir').click(); await pg.wait_for_timeout(700)
   t=await pg.evaluate('S.diario.find(e=>e.id==="lg1").texto')
   check(t.startswith('> ✨ **Resumen**\n> - Se acordó') and 'Hablamos largo' in t,f'[{W}] el resumen queda arriba de la nota')
+  its=await pg.evaluate('accionesB(S.biblio.find(x=>x.texto)).filter(Array.isArray).map(a=>a[1])')
+  check(any('Resumir' in i for i in its),f'[{W}] Biblioteca: «✨ Resumir» en artículos y notas')
   # exclusiones y apagado
   await pg.evaluate('()=>{S.ia={on:true,excl:["sal"]};changed()}')
   r=await pg.evaluate('iaPermite("sal")'); check(r is False,f'[{W}] Salud excluida: no se envía')

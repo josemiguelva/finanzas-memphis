@@ -11,6 +11,12 @@ const iaOn=()=>!(S&&S.ia&&S.ia.on===false);
 const iaExcl=m=>(S&&S.ia&&Array.isArray(S.ia.excl)?S.ia.excl:["sal"]).includes(m);
 const NOM_MOD={sal:"Salud",fin:"Finanzas"};
 function iaPermite(mod){if(!iaOn()){aviso("✨ La IA está apagada (Ajustes › ✨ IA)");return false}if(mod&&NOM_MOD[mod]&&iaExcl(mod)){aviso(`✨ La IA no se usa en ${NOM_MOD[mod]} (lo elegiste en Ajustes › ✨ IA)`);return false}return true}
+// ¿se puede usar la IA aquí sin preguntar? (para caminos que tienen alternativa local, como el recibo)
+const iaListaPara=mod=>iaOn()&&!(mod&&iaExcl(mod))&&typeof trListo==="function"&&trListo();
+async function leerReciboIA(file){const bm=await createImageBitmap(file),k=Math.min(1,1400/Math.max(bm.width,bm.height)),c=document.createElement("canvas");c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext("2d").drawImage(bm,0,0,c.width,c.height);
+  const img=c.toDataURL("image/jpeg",0.85);const X=S.calext,r=await fetch(X.proxy+"/ia",{method:"POST",headers:{"X-Memphis-Clave":X.clave,"Content-Type":"application/json"},body:JSON.stringify({tarea:"recibo",imagen:img,hoy:hoyISO()})});
+  if(!r.ok)throw new Error((await r.text()).slice(0,150));const j=await r.json();if(!j.total&&!j.comercio)throw new Error("sin datos");
+  let fecha=j.fecha;if(fecha&&(fecha>hoyISO()||fecha<masDias(hoyISO(),-400)))fecha="";return{valor:j.moneda==="USD"?0:Math.round(j.total||0),fecha,comercio:j.comercio||"",categoria:j.categoria&&j.categoria!=="Otros"?j.categoria:"",ia:true}}
 const IA_ICO={tarea:"☑️",evento:"📅",gasto:"💸",salud:"🩺",nota:"📝"};
 async function iaPedir(tarea,texto){if(!iaOn())throw new Error("La IA está apagada (Ajustes › ✨ IA).");if(typeof trListo!=="function"||!trListo())throw new Error("Hace falta tu intermediario de Cloudflare con Workers AI (Ajustes › Conexiones).");
   const X=S.calext,r=await fetch(X.proxy+"/ia",{method:"POST",headers:{"X-Memphis-Clave":X.clave,"Content-Type":"application/json"},body:JSON.stringify({tarea,texto:String(texto||"").slice(0,12000),hoy:hoyISO()})});
@@ -38,6 +44,7 @@ async function resumirObj(o){const k="texto" in o?"texto":"nota";const t=limpioI
 window.addEventListener("load",()=>{
   const conIA=(A,o)=>{if(!iaOn()||!o||o.priv||!String(o.texto||"").trim())return A;const i=A.findIndex(a=>a==="—");const ex=[["✨","Sacar tareas y eventos (IA)",()=>proponerDeTexto(o.texto)],["✨","Resumir (IA)",()=>resumirObj(o.__t||o)]];if(i<0)A.push("—",...ex);else A.splice(i,0,...ex);return A};
   const aD=window.accionesD;if(typeof aD==="function")window.accionesD=function(e){return conIA(aD.apply(this,arguments),e)};
+  const aB=window.accionesB;if(typeof aB==="function")window.accionesB=function(x){return conIA(aB.apply(this,arguments),x)};
   const aN=window.accionesNu;if(typeof aN==="function")window.accionesNu=function(x){return conIA(aN.apply(this,arguments),x)};
   // Ajustes › ✨ IA
   const pa=window.pintarAv;if(typeof pa==="function")window.pintarAv=function(){const r=pa.apply(this,arguments);try{const ref=$("#ntCard")||$("#avCard");if(ref&&!$("#iaCard")){const A=S.ia||{on:true,excl:["sal"]};let auto=false;try{auto=localStorage.getItem("memphisTrAuto")==="1"}catch(e){}
