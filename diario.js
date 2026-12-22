@@ -208,7 +208,7 @@ function leerCuando(txt,base,op){base=base||hoyISO();op=op||{};const modo=op.mod
     busca(new RegExp(`\\b(\\d{1,2})\\s*(a\\.?\\s?m\\.?|p\\.?\\s?m\\.?|de la manana|de la tarde|de la noche|de la madrugada)`),m=>{let h=+m[1];if(h>12)return false;r=hm(suf(h,m[2],false),0)});return r};
   if(!hora){hora=unaHora();if(hora){const h2=unaHora();if(h2)horaFin=h2}}
   if(fecha&&!fechaFin&&horaFin&&horaFin<hora&&fechas.length>1)fechaFin=fechas[1].f;
-  const limpia=s=>s.replace(/\s+/g," ").replace(/\b(?:del|desde el|desde|entre el|al|hasta el|hasta)\b(?=\s*(?:$|[,.;:]|\b(?:al|hasta|y)\b))/gi," ").replace(/\s+/g," ").replace(/^[\s,.;:\-–]+|[\s,.;:\-–]+$/g,"").replace(/^(el|la|a|de|del|para|desde|y)\s+/i,"").replace(/\s+(el|la|a|de|del|al|desde|hasta|y)$/i,"").trim();
+  const limpia=s=>s.replace(/\s+/g," ").replace(/\b(?:desde|hace)\s+(?=\d+(?:[.,]\d+)?\s*(?:°|ºc?|grados)?\s*(?:$|[,.;]))/gi,"").replace(/\b(?:del|desde el|desde|entre el|al|hasta el|hasta)\b(?=\s*(?:$|[,.;:]|\b(?:al|hasta|y)\b))/gi," ").replace(/\s+/g," ").replace(/^[\s,.;:\-–]+|[\s,.;:\-–]+$/g,"").replace(/^(el|la|a|de|del|para|desde|y)\s+/i,"").replace(/\s+(el|la|a|de|del|al|desde|hasta|y)$/i,"").trim();
   const resto=o.join("");const titulo=limpia(resto);
   return{fecha,hora,fechaFin:fechaFin&&fechaFin!==fecha?fechaFin:"",horaFin,aprox,titulo:titulo?titulo.charAt(0).toUpperCase()+titulo.slice(1):"",resto,encontrado:!!(fecha||hora)}}
 // ¿el texto cuenta algo que ya pasó? (para decidir «el viernes» = el último o el próximo)
