@@ -22,7 +22,7 @@ function icoParcharUI4(){if(typeof ICO!=="object")return;for(const [k,c] of Obje
   try{iconosNav();iconosHd()}catch(e){}}
 const RX_EMO=/^\s*(\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*\uFE0F?)\s*/u;
 const SEL_ICO='[data-ir2],.card>.small>b,button,.chip,a.b,a,.cico,.hemo,.nuS1,.seg>*,summary,label.b,.tabs5>*,[data-tv],[data-tb],[data-t],.cap .b,.iqbox .b,.kpi .l,.hl,h2,h3,.nuTg,.card>.ih>b,.card>b,.card>.small:first-child,.dblq,#aviso,.it .ih>b,.mini,.it>.ih>span:not(.hr2):not(.chip)';
-const NO_ICO='.ex,.mdv,textarea,input,select,option,.nuRp,.nuRt,.gt,.gs,#nuLeerV';
+const NO_ICO='#mods>button[data-mod]:not(:has(.mi)),.ex,.mdv,textarea,input,select,option,.nuRp,.nuRt,.gt,.gs,#nuLeerV';
 const SOLO_TIPO='.it .ih>b,.mini,.it>.ih>span';
 function icoEn(el){if(el.dataset.icop){if(el.querySelector(':scope>.icow'))return;delete el.dataset.icop}if(el.closest(NO_ICO))return;let t=el.firstChild;while(t&&t.nodeType===3&&!t.nodeValue.trim())t=t.nextSibling;
   if(!t)return;if(t.nodeType===1&&t.tagName==="SPAN"&&!t.children.length&&t.className!=="nuLb"){const m=t.textContent.match(RX_EMO);if(m&&ICO_EMO[m[1]]&&m[0].length===t.textContent.length){el.dataset.icop="1";t.dataset.emo=m[1];t.innerHTML=icoSvg(ICO_EMO[m[1]]);t.classList.add("icow")}return}

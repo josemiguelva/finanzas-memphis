@@ -1,6 +1,6 @@
 // =====================================================================================================
 // Intermediario de Memphis para Cloudflare Workers (gratis). Pegar tal cual en el editor del Worker.
-// Versión 11 (enlaces cortos de mapas; búsqueda por significado; leer recibos con IA; sacar tareas de una nota y resumir con IA; transcribir notas de voz con Whisper de Cloudflare; notificaciones de Memphis en el teléfono con botones «Hecha» y «Posponer 1 h»; selector de archivos de Dropbox y Google Drive; vista previa de X, Instagram, Facebook, Threads y TikTok; una lista de avisos por persona: varios perfiles, cada uno con su chat de Telegram). Solo trabaja para tu Memphis y exige la cabecera X-Memphis-Clave = variable secreta MEMPHIS_CLAVE.
+// Versión 12 (planes compartidos con enlace cifrado: ver y proponer gastos; enlaces cortos de mapas; búsqueda por significado; leer recibos con IA; sacar tareas de una nota y resumir con IA; transcribir notas de voz con Whisper de Cloudflare; notificaciones de Memphis en el teléfono con botones «Hecha» y «Posponer 1 h»; selector de archivos de Dropbox y Google Drive; vista previa de X, Instagram, Facebook, Threads y TikTok; una lista de avisos por persona: varios perfiles, cada uno con su chat de Telegram). Solo trabaja para tu Memphis y exige la cabecera X-Memphis-Clave = variable secreta MEMPHIS_CLAVE.
 //   GET  /ics?u=<dirección secreta iCal>   → trae tu calendario (Google, Outlook o iCloud)
 //   GET  /tg/<ruta del archivo>            → trae un adjunto de tu bot de Telegram
 //   GET  /meta?u=<enlace>                  → título, descripción e imagen de una página (vista previa)
@@ -14,6 +14,9 @@
 //   POST /ia {tarea:"extraer"|"resumir"|"recibo"|"vectores", texto|imagen|textos} → saca tareas/eventos/gastos de un texto o lo resume (Workers AI). No se guarda.
 //   GET  /geo/resolver?u=<enlace corto de mapas> → enlace largo y coordenadas
 //   POST /transcribir?lang=es              → convierte una nota de voz en texto (Whisper de Workers AI; necesita la vinculación «AI»). El audio no se guarda.
+//   GET  /comp/<id>                        → (público) el plan compartido, CIFRADO: la llave va en el enlace y nunca llega aquí
+//   POST /comp/<id>/aporte                 → (público) una propuesta cifrada de alguien con el enlace (solo si lo permitiste; máx. 50 pendientes)
+//   POST /comp/<id>/publicar · /comp/<id>/borrar · GET /comp/<id>/aportes · POST /comp/<id>/aportes/ok → solo tu Memphis (con la clave)
 //   (programado cada 5 minutos)            → envía por Telegram y/o como notificación los recordatorios que ya tocan
 // No registra el contenido. Los recordatorios quedan en TU espacio KV de Cloudflare hasta que pasan.
 // =====================================================================================================
@@ -149,6 +152,34 @@ function picker(){const v=new google.picker.DocsView().setIncludeFolders(true).s
 document.getElementById("b").onclick=()=>{if(!GC||!GK){msg("Faltan el ID de cliente o la clave de API de Google (en Memphis: Ajustes › Conexiones › Enlazar archivos).");return}
   gapi.load("picker",()=>{const c=google.accounts.oauth2.initTokenClient({client_id:GC,scope:"https://www.googleapis.com/auth/drive.file",callback:r=>{if(r.error){msg("Google no dio permiso: "+r.error);return}tok=r.access_token;picker()}});c.requestAccessToken()})};</script></body></html>`, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
 }
+// ---------- planes compartidos (todo llega y sale cifrado; este Worker no puede leerlo) ----------
+const compOk = b => b && typeof b.c === "string" && typeof b.iv === "string" && /^[\w-]{12,40}$/.test(b.iv);
+async function compPublico(req, env, u) {
+  const m = u.pathname.match(/^\/comp\/([\w-]{20,40})(\/aporte)?$/); if (!m) return null;
+  if (!env.AVISOS) return no(500, "Falta el espacio KV «AVISOS»");
+  const k = "comp:" + m[1];
+  if (req.method === "GET" && !m[2]) { const o = await env.AVISOS.get(k, "json"); if (!o) return no(404, "Este enlace ya no existe o el organizador dejó de compartirlo"); return json({ c: o.c, iv: o.iv, aportes: !!o.aportes, t: o.t }) }
+  if (req.method === "POST" && m[2]) {
+    const o = await env.AVISOS.get(k, "json"); if (!o) return no(404, "Este enlace ya no existe"); if (!o.aportes) return no(403, "Este plan es solo para ver");
+    const t = await req.text(); if (t.length > 40000) return no(413, "La propuesta es demasiado grande");
+    let b; try { b = JSON.parse(t) } catch (e) { return no(400, "JSON no válido") } if (!compOk(b)) return no(400, "Datos no válidos");
+    const L = await env.AVISOS.list({ prefix: k + ":ap:", limit: 60 }); if (L.keys.length >= 50) return no(429, "Hay muchas propuestas pendientes; espera a que el organizador las revise");
+    await env.AVISOS.put(k + ":ap:" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), JSON.stringify({ c: b.c, iv: b.iv, t: Date.now() }), { expirationTtl: 60 * 86400 });
+    return json({ ok: true }) }
+  return no(405, "No permitido") }
+async function compPrivado(req, env, u) {
+  const m = u.pathname.match(/^\/comp\/([\w-]{20,40})\/(publicar|borrar|aportes|aportes\/ok)$/); if (!m) return null;
+  if (!env.AVISOS) return no(500, "Falta el espacio KV «AVISOS»");
+  const k = "comp:" + m[1], acc = m[2];
+  if (acc === "publicar" && req.method === "POST") { const t = await req.text(); if (t.length > 8e6) return no(413, "El plan es demasiado grande (quita fotos)");
+    let b; try { b = JSON.parse(t) } catch (e) { return no(400, "JSON no válido") } if (!compOk(b)) return no(400, "Datos no válidos");
+    const dias = Math.min(365, Math.max(1, +b.dias || 180)); await env.AVISOS.put(k, JSON.stringify({ c: b.c, iv: b.iv, aportes: !!b.aportes, t: Date.now() }), { expirationTtl: dias * 86400 }); return json({ ok: true, t: Date.now() }) }
+  if (acc === "borrar" && req.method === "POST") { await env.AVISOS.delete(k); const L = await env.AVISOS.list({ prefix: k + ":ap:", limit: 100 }); for (const x of L.keys) await env.AVISOS.delete(x.name); return json({ ok: true }) }
+  if (acc === "aportes" && req.method === "GET") { const L = await env.AVISOS.list({ prefix: k + ":ap:", limit: 60 }), out = [];
+    for (const x of L.keys) { const v = await env.AVISOS.get(x.name, "json"); if (v) out.push({ id: x.name.slice(k.length + 4), c: v.c, iv: v.iv, t: v.t }) } return json({ aportes: out }) }
+  if (acc === "aportes/ok" && req.method === "POST") { let b; try { b = await req.json() } catch (e) { return no(400, "JSON no válido") }
+    for (const id of (Array.isArray(b.ids) ? b.ids : []).slice(0, 60)) if (/^[\w]{4,40}$/.test(String(id))) await env.AVISOS.delete(k + ":ap:" + id); return json({ ok: true }) }
+  return no(405, "No permitido") }
 export default {
   async fetch(req, env) {
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
@@ -169,8 +200,10 @@ export default {
       else if (b.acc === "hecha") { c.acciones = (c.acciones || []).slice(-200); c.acciones.push({ id: base, acc: "hecha", t: Date.now(), tarea: it.tarea }) }
       else return no(400, "Acción no válida");
       await env.AVISOS.put(k, JSON.stringify(c)); return json({ ok: true }) }
+    { const r = await compPublico(req, env, new URL(req.url)); if (r) return r }
     if (!igual(req.headers.get("X-Memphis-Clave") || "", env.MEMPHIS_CLAVE)) return no(403, "Clave incorrecta");
     const u = new URL(req.url);
+    { const r = await compPrivado(req, env, u); if (r) return r }
     if (u.pathname === "/geo/resolver") { // enlace corto de mapas (maps.app.goo.gl, goo.gl/maps, waze) → enlace largo con coordenadas
       let url = u.searchParams.get("u") || ""; const ok = h => /(^|\.)(goo\.gl|google\.[a-z.]+|waze\.com|apple\.com)$/i.test(h);
       for (let i = 0; i < 6; i++) { let x; try { x = new URL(url) } catch (e) { return no(400, "Enlace no válido") } if (!ok(x.hostname)) return no(400, "Solo enlaces de Google Maps, Waze o Apple Maps");
@@ -259,7 +292,7 @@ export default {
       const ruta = u.pathname.slice(4);
       if (!/^[\w./-]{1,300}$/.test(ruta) || ruta.includes("..")) return no(400, "Ruta no válida");
       destino = new URL(`https://api.telegram.org/file/bot${bot}/${ruta}`);
-    } else if (u.pathname === "/version") return json({ v: 11, avisos: !!env.AVISOS, push: true, ai: !!env.AI, ia: true });
+    } else if (u.pathname === "/version") return json({ v: 12, comp: true, avisos: !!env.AVISOS, push: true, ai: !!env.AI, ia: true });
     else return no(404, "No existe");
     const r = await fetch(destino.href, { headers: { "User-Agent": "Memphis" }, redirect: "follow", cf: { cacheTtl: 0 } });
     const h = new Headers(cors);
