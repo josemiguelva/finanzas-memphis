@@ -10,7 +10,7 @@ const VOZ={rec:null,el:null,btn:null,base:"",ok:false};
 const trListo=()=>!!(S&&S.calext&&S.calext.proxy&&S.calext.clave);
 const dictadoSoportado=()=>!!(window.SpeechRecognition||window.webkitSpeechRecognition);
 const esBrave=()=>!!(navigator.brave&&typeof navigator.brave.isBrave==="function");
-function trAuto(){try{return localStorage.getItem("memphisTrAuto")!=="0"}catch(e){return true}}
+function trAuto(){try{return localStorage.getItem("memphisTrAuto")==="1"}catch(e){return false}} // apagado por defecto: todo a pedido
 
 // ---------------------------------------------------------------- dictado en vivo
 function pararDictado(){const r=VOZ.rec;VOZ.rec=null;if(r)try{r.stop()}catch(e){}document.querySelectorAll(".btnDictar").forEach(b=>{b.classList.remove("on");b.innerHTML=b.dataset.txt||"🎙️ Dictar"})}
@@ -34,7 +34,7 @@ function botonDictar(ancla,el,donde){if(!ancla||!el||ancla.parentElement&&ancla.
   b.onclick=ev=>{ev.preventDefault();dictar(typeof el==="function"?el():el,b)};ancla[donde||"before"](b)}
 
 // ---------------------------------------------------------------- transcribir un audio guardado
-async function transcribirBytes(bytes,mime){if(!trListo())throw new Error("Para transcribir hace falta tu intermediario de Cloudflare (Ajustes › Conexiones), con Workers AI activado.");
+async function transcribirBytes(bytes,mime){if(typeof iaOn==="function"&&!iaOn())throw new Error("La IA está apagada (Ajustes › ✨ IA).");if(!trListo())throw new Error("Para transcribir hace falta tu intermediario de Cloudflare (Ajustes › Conexiones), con Workers AI activado.");
   const X=S.calext,r=await fetch(X.proxy+"/transcribir?lang=es",{method:"POST",headers:{"X-Memphis-Clave":X.clave,"Content-Type":mime||"audio/webm"},body:bytes});
   if(r.status===501)throw new Error("Falta activar Workers AI en tu intermediario: en Cloudflare, Worker › Configuración › Vinculaciones › Agregar › Workers AI, con el nombre AI. Y actualiza el código del Worker a la versión 7.");
   if(r.status===404)throw new Error("Tu intermediario es de una versión anterior: pega el código nuevo (versión 7) y agrega la vinculación Workers AI con el nombre AI.");
@@ -44,15 +44,19 @@ function dueñoAudio(au){const sha=au.dataset.mini;if(au.closest("#adjL")&&typeo
   if(au.closest("#nuAdj")&&typeof nuObj==="function"&&NU.id){const x=nuObj(NU.id),a=x&&(x.adjuntos||[]).find(y=>y.sha===sha);if(a)return{a,obj:x,campo:$("#nuX")}}
   const c=au.closest("[data-d]");if(c){const e=(S.diario||[]).find(x=>x.id===c.dataset.d),a=e&&(e.adjuntos||[]).find(y=>y.sha===sha);if(a)return{a,obj:e}}
   for(const k of ["diario","biblio","salud","hogar","mov"])for(const o of S[k]||[]){const a=(o.adjuntos||[]).find(y=>y.sha===sha);if(a)return{a,obj:o}}return null}
+function modDe(d){if(d.campo&&d.campo.id==="seX")return"sal";const o=d.obj&&(d.obj.__t||d.obj);if(o&&(S.salud||[]).includes(o))return"sal";if(o&&(S.mov||[]).includes(o))return"fin";if(!d.campo&&!o&&typeof MOD!=="undefined")return MOD;return""}
+function textoDueño(d){if(d.campo&&document.body.contains(d.campo))return d.campo.value;const o=d.obj;return o?String(o.texto||o.nota||""):""}
 function ponerTranscripcion(d,t){const bloque="> 🎙️ "+t.replace(/\n+/g," ");
   if(d.campo&&document.body.contains(d.campo)){const X=d.campo,v=X.value;X.value=v.replace(/\s*$/,"")+(v.trim()?"\n\n":"")+bloque+"\n";X.dispatchEvent(new Event("input",{bubbles:true}));if(X.id==="nuX"&&typeof guardarNU==="function")guardarNU();return}
   if(d.obj){const k="texto" in d.obj?"texto":"nota" in d.obj?"nota":"texto";d.obj[k]=String(d.obj[k]||"").replace(/\s*$/,"")+(String(d.obj[k]||"").trim()?"\n\n":"")+bloque;d.obj.editado=new Date().toISOString();changed();render()}}
-async function transcribirAudio(au,btn){const d=dueñoAudio(au);if(!d){aviso("No encontré ese audio");return}
+async function transcribirAudio(au,btn){const d=dueñoAudio(au);if(!d){aviso("No encontré ese audio");return}if(typeof iaPermite==="function"&&!iaPermite(modDe(d)))return;
   if(btn){btn.disabled=true;btn.textContent="⏳ Transcribiendo…"}
   try{const b=await bytesAdj(d.a);const t=await transcribirBytes(b,d.a.mime);if(!t){aviso("No se entendió nada en el audio");return}d.a.trans=1;ponerTranscripcion(d,t);aviso("📝 Transcrito")}
   catch(e){alert(e.message)}finally{if(btn&&document.body.contains(btn)){btn.disabled=false;btn.textContent="📝 Transcribir"}}}
 function decorarAudios(raiz){(raiz||document).querySelectorAll("audio[data-mini]").forEach(au=>{const p=au.parentElement;if(!p||p.querySelector(".btnTr"))return;
-  const b=document.createElement("button");b.type="button";b.className="b s btnTr";b.textContent="📝 Transcribir";b.title="Convertir esta nota de voz en texto";b.onclick=ev=>{ev.preventDefault();ev.stopPropagation();transcribirAudio(au,b)};au.after(b)})}
+  const b=document.createElement("button");b.type="button";b.className="b s btnTr";b.textContent="📝 Transcribir";b.title="Convertir esta nota de voz en texto";b.onclick=ev=>{ev.preventDefault();ev.stopPropagation();transcribirAudio(au,b)};au.after(b);
+  if(typeof proponerDeTexto==="function"){const c=document.createElement("button");c.type="button";c.className="b s btnTr btnIAt";c.textContent="✨ Tareas";c.title="Sacar tareas, eventos y gastos del texto de esta nota (IA)";
+    c.onclick=ev=>{ev.preventDefault();ev.stopPropagation();const d=dueñoAudio(au);if(!d)return;if(typeof iaPermite==="function"&&!iaPermite(modDe(d)))return;proponerDeTexto(textoDueño(d))};b.after(c)}})}
 
 // ---------------------------------------------------------------- enganches
 window.addEventListener("load",()=>{

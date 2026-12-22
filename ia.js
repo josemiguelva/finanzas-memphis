@@ -5,8 +5,14 @@
 //    las fechas, horas y montos los entiende Memphis igual que en la entrada rápida del Inicio, y tú eliges qué se agrega.
 //  · ✨ Resumir una nota larga en viñetas.
 // =====================================================================================================
+CONFIG_EXTRA.push("ia");
+MIGRAR_EXTRA.push(st=>{const a=st.ia&&typeof st.ia==="object"?st.ia:{};st.ia={on:a.on!==false,excl:Array.isArray(a.excl)?a.excl.filter(x=>x==="sal"||x==="fin"):["sal"]}});
+const iaOn=()=>!(S&&S.ia&&S.ia.on===false);
+const iaExcl=m=>(S&&S.ia&&Array.isArray(S.ia.excl)?S.ia.excl:["sal"]).includes(m);
+const NOM_MOD={sal:"Salud",fin:"Finanzas"};
+function iaPermite(mod){if(!iaOn()){aviso("✨ La IA está apagada (Ajustes › ✨ IA)");return false}if(mod&&NOM_MOD[mod]&&iaExcl(mod)){aviso(`✨ La IA no se usa en ${NOM_MOD[mod]} (lo elegiste en Ajustes › ✨ IA)`);return false}return true}
 const IA_ICO={tarea:"☑️",evento:"📅",gasto:"💸",salud:"🩺",nota:"📝"};
-async function iaPedir(tarea,texto){if(typeof trListo!=="function"||!trListo())throw new Error("Hace falta tu intermediario de Cloudflare con Workers AI (Ajustes › Conexiones).");
+async function iaPedir(tarea,texto){if(!iaOn())throw new Error("La IA está apagada (Ajustes › ✨ IA).");if(typeof trListo!=="function"||!trListo())throw new Error("Hace falta tu intermediario de Cloudflare con Workers AI (Ajustes › Conexiones).");
   const X=S.calext,r=await fetch(X.proxy+"/ia",{method:"POST",headers:{"X-Memphis-Clave":X.clave,"Content-Type":"application/json"},body:JSON.stringify({tarea,texto:String(texto||"").slice(0,12000),hoy:hoyISO()})});
   if(r.status===404)throw new Error("Tu intermediario es de una versión anterior: pega el código nuevo (versión 8).");
   if(r.status===501)throw new Error("Falta la vinculación Workers AI (nombre AI) en tu intermediario.");
@@ -30,9 +36,19 @@ async function resumirObj(o){const k="texto" in o?"texto":"nota";const t=limpioI
   o[k]=bloque+String(o[k]||"").replace(/^> ✨ \*\*Resumen\*\*\n(>.*\n)*\n?/,"");o.editado=new Date().toISOString();
   if(typeof NU!=="undefined"&&NU.id===o.id&&$("#nuX"))$("#nuX").value=o[k];changed();render();aviso("✨ Resumen agregado arriba de la nota")}
 window.addEventListener("load",()=>{
-  const conIA=(A,o)=>{if(!o||o.priv||!String(o.texto||"").trim())return A;const i=A.findIndex(a=>a==="—");const ex=[["✨","Sacar tareas y eventos (IA)",()=>proponerDeTexto(o.texto)],["✨","Resumir (IA)",()=>resumirObj(o.__t||o)]];if(i<0)A.push("—",...ex);else A.splice(i,0,...ex);return A};
+  const conIA=(A,o)=>{if(!iaOn()||!o||o.priv||!String(o.texto||"").trim())return A;const i=A.findIndex(a=>a==="—");const ex=[["✨","Sacar tareas y eventos (IA)",()=>proponerDeTexto(o.texto)],["✨","Resumir (IA)",()=>resumirObj(o.__t||o)]];if(i<0)A.push("—",...ex);else A.splice(i,0,...ex);return A};
   const aD=window.accionesD;if(typeof aD==="function")window.accionesD=function(e){return conIA(aD.apply(this,arguments),e)};
   const aN=window.accionesNu;if(typeof aN==="function")window.accionesNu=function(x){return conIA(aN.apply(this,arguments),x)};
-  // después de transcribir una nota de voz: propone lo que encuentre (si está activado)
-  const pt=window.ponerTranscripcion;if(typeof pt==="function")window.ponerTranscripcion=function(d,t){const r=pt.apply(this,arguments);try{if(trAuto()&&String(t||"").length>15)setTimeout(()=>proponerDeTexto(t,{auto:true}),300)}catch(e){}return r};
+  // Ajustes › ✨ IA
+  const pa=window.pintarAv;if(typeof pa==="function")window.pintarAv=function(){const r=pa.apply(this,arguments);try{const ref=$("#ntCard")||$("#avCard");if(ref&&!$("#iaCard")){const A=S.ia||{on:true,excl:["sal"]};let auto=false;try{auto=localStorage.getItem("memphisTrAuto")==="1"}catch(e){}
+    ref.insertAdjacentHTML("afterend",`<div class="card" id="iaCard"><h2>✨ IA (en tu intermediario de Cloudflare)</h2>
+      <p class="small muted">Transcribir notas de voz, sacar tareas, resumir y leer recibos. El texto o el audio viaja cifrado a TU Worker y Cloudflare lo procesa sin guardarlo ni usarlo para entrenar (según sus condiciones). Nada se envía si no tocas un botón.</p>
+      <label class="iaP"><input type="checkbox" id="iaOn" ${A.on!==false?"checked":""}> Usar la IA</label>
+      <div class="small" style="margin:6px 0 2px">Nunca enviar a la IA nada de:</div>
+      <label class="iaP"><input type="checkbox" id="iaXs" ${(A.excl||[]).includes("sal")?"checked":""}> 🩺 Salud</label>
+      <label class="iaP"><input type="checkbox" id="iaXf" ${(A.excl||[]).includes("fin")?"checked":""}> 💰 Finanzas <span class="small muted">(si lo marcas, no se leen recibos con IA)</span></label>
+      <label class="iaP"><input type="checkbox" id="iaAu" ${auto?"checked":""}> Transcribir sola la nota de voz al terminar de grabar <span class="small muted">(este dispositivo)</span></label>
+      <p class="small muted">Las notas privadas 🔒 y el registro íntimo nunca se envían. El dictado (🎙️ Dictar) no pasa por aquí: lo hace el navegador (en Chrome, Google).</p></div>`);
+    const g=()=>{S.ia={on:$("#iaOn").checked,excl:[$("#iaXs").checked?"sal":"",$("#iaXf").checked?"fin":""].filter(Boolean)};try{localStorage.setItem("memphisTrAuto",$("#iaAu").checked?"1":"0")}catch(e){}changed();aviso("✨ Listo")};
+    ["#iaOn","#iaXs","#iaXf","#iaAu"].forEach(k=>$(k).onchange=g)}}catch(e){}return r};
 });

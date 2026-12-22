@@ -40,7 +40,7 @@ async function importarWA(files){let ex;try{ex=await leerExporteWA(files)}catch(
     <div class="grid2"><label>Desde<input id="waD" type="date" value="${desde0}" min="${f0}" max="${f1}"></label><label>Hasta<input id="waH" type="date" value="${f1}" min="${f0}" max="${f1}"></label></div>
     <label>Libreta<input id="waL" value="WhatsApp" style="width:100%"></label>
     ${ex.media.size?`<label class="iaP"><input type="checkbox" id="waM" checked> Guardar fotos, documentos y audios como adjuntos</label>`:""}
-    ${nAud&&typeof trListo==="function"&&trListo()?`<label class="iaP"><input type="checkbox" id="waT"> Transcribir las notas de voz (usa la cuota de tu intermediario)</label>`:""}
+    ${nAud&&typeof trListo==="function"&&trListo()&&(typeof iaOn!=="function"||iaOn())?`<label class="iaP"><input type="checkbox" id="waT"> Transcribir las notas de voz (usa la cuota de tu intermediario)</label>`:""}
     <p class="small muted">Queda una nota por mes en la libreta elegida. Si vuelves a importar el mismo chat, las notas de esos meses se actualizan (no se duplican).</p>`,"Importar");
   if(!v)return;const d=v.waD||f0,h=v.waH||f1,lib=nuLibNorm(v.waL||"WhatsApp"),nom=(v.waN||con).trim().slice(0,80)||"chat";
   const sel=M.filter(m=>m.f>=d&&m.f<=h);if(!sel.length){aviso("No hay mensajes en ese rango");return}

@@ -6,12 +6,12 @@ async def c(pg,W):
   async def rt(route):
     hits.append(route.request.headers.get('content-type')); await route.fulfill(status=200,content_type='application/json',headers={'Access-Control-Allow-Origin':'*'},body='{"text":"compré pan y leche para mañana"}')
   await pg.route('https://prueba.workers.dev/transcribir**',rt)
-  await pg.evaluate('()=>{S.calext=Object.assign(S.calext||{},{proxy:"https://prueba.workers.dev",clave:"k".repeat(32)});changed()}')
+  await pg.evaluate('()=>{S.calext=Object.assign(S.calext||{},{proxy:"https://prueba.workers.dev",clave:"k".repeat(32)});localStorage.setItem("memphisTrAuto","1");changed()}')
   # 1) grabar en el editor → se transcribe solo
   await pg.evaluate('()=>{irModulo("dia");render();editarD(null)}'); await pg.wait_for_timeout(400)
   await pg.evaluate('async()=>{const b=new Uint8Array(4000).map((_,i)=>i%251);await adjuntarArchivos([new File([b],"audio_2026-12-22_1000.webm",{type:"audio/webm"})])}'); await pg.wait_for_timeout(800)
   v=await pg.evaluate('$("#deX").value'); check('🎙️ compré pan y leche' in v and hits and hits[0].startswith('audio/'),f'[{W}] al grabar se transcribe solo {v!r}')
-  check(await pg.locator('#adjL .btnTr').count()==1,f'[{W}] el audio del editor tiene «📝 Transcribir»')
+  check(await pg.locator('#adjL .btnTr:not(.btnIAt)').count()==1,f'[{W}] el audio del editor tiene «📝 Transcribir»')
   await pg.evaluate('()=>{$("#deX").value="Nota con audio";}'); 
   b=pg.locator('#dlg button.p',has_text='Guardar').last; await b.click(); await pg.wait_for_timeout(500)
   if await pg.evaluate('$("#dlg").open'): await pg.evaluate('cerrar()')

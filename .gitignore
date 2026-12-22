@@ -13,3 +13,5 @@ adjuntos/
 respaldos/
 sync/
 .DS_Store
+pruebas/*.png
+pruebas/__pycache__/
