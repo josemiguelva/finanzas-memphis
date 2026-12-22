@@ -156,3 +156,7 @@ body[data-ocu~="via"] #mods [data-mod="via"],body[data-ocu~="hog"] #mods [data-m
 .viRep{align-items:center}.viRep .viV{text-align:right}.viCalc{min-width:80px;text-align:right}
 .barra{height:8px;background:var(--chip);border-radius:999px;overflow:hidden;margin-top:6px}.barra>span{display:block;height:100%;border-radius:999px}
 body[data-mod="via"] .kpi .v{font-size:clamp(15px,4.6vw,24px);white-space:nowrap}
+.viAdd{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}.viAdd input[type=date],.viAdd input[type=time]{width:auto}
+h3.viDia{font-size:14px;margin:12px 0 4px;color:var(--sec,var(--muted))}
+.it.viPl{border-left-color:var(--mc-via)}.viPf{align-items:center}
+body[data-mod="via"] .dnav .b.s{white-space:nowrap}

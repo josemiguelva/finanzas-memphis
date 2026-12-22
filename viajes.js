@@ -10,13 +10,13 @@
 //  · Desde cualquier movimiento: «👥 Compartir este gasto…».
 // =====================================================================================================
 const VI_TIPOS={viaje:["✈️","Viaje"],paseo:["🌿","Paseo"],salida:["🍽","Salida"],evento:["🎉","Evento"],otro:["👥","Otro"]};
-const huellaGr=g=>JSON.stringify([g.nombre,g.tipo,g.desde,g.hasta,g.personas,g.presupuesto,g.moneda,g.cerrado,g.nota,g.lugar,g.editado]);
+const huellaGr=g=>JSON.stringify([g.nombre,g.tipo,g.desde,g.hasta,g.personas,g.presupuesto,g.moneda,g.cerrado,g.nota,g.lugar,g.plan,g.editado]);
 const huellaGc=x=>JSON.stringify([x.tipo,x.fecha,x.concepto,x.monto,x.pago,x.partes,x.de,x.a,x.movId,x.nota,x.editado]);
 LISTAS_EXTRA.push({k:"grupos",base:"_baseGr",hf:huellaGr,ord:(a,b)=>String(a.creado).localeCompare(String(b.creado))},{k:"gcomp",base:"_baseGc",hf:huellaGc,ord:(a,b)=>String(a.creado).localeCompare(String(b.creado))});
 MIGRAR_EXTRA.push(st=>{const s=(v,n)=>String(v==null?"":v).slice(0,n),f=v=>/^\d{4}-\d\d-\d\d$/.test(v||"")?v:"",num=v=>isFinite(+v)?Math.round(+v*100)/100:0,idv=v=>/^[\w-]{1,40}$/.test(String(v||""));
   st.grupos=(Array.isArray(st.grupos)?st.grupos:[]).filter(g=>g&&idv(g.id)).map(g=>({id:String(g.id),nombre:s(g.nombre||"Plan",120),tipo:VI_TIPOS[g.tipo]?g.tipo:"otro",desde:f(g.desde),hasta:f(g.hasta),lugar:s(g.lugar,160),
     personas:(Array.isArray(g.personas)?g.personas:[]).filter(p=>p&&idv(p.id)&&p.id!=="yo").map(p=>({id:String(p.id),n:s(p.n,80),ficha:idv(p.ficha)?String(p.ficha):""})).slice(0,40),
-    moneda:/^[A-Z]{3}$/.test(g.moneda||"")?g.moneda:"COP",presupuesto:num(g.presupuesto),nota:s(g.nota,4000),cerrado:g.cerrado===true,creado:s(g.creado,40)||new Date().toISOString(),editado:s(g.editado,40)}));
+    moneda:/^[A-Z]{3}$/.test(g.moneda||"")?g.moneda:"COP",presupuesto:num(g.presupuesto),nota:s(g.nota,4000),cerrado:g.cerrado===true,plan:(Array.isArray(g.plan)?g.plan:[]).filter(x=>x&&idv(x.id)).map(x=>({id:String(x.id),t:s(x.t,300),fecha:f(x.fecha),hora:/^\d\d:\d\d$/.test(x.hora||"")?x.hora:"",hecho:x.hecho===true,tipo:x.tipo==="llevar"?"llevar":"plan"})).slice(0,300),creado:s(g.creado,40)||new Date().toISOString(),editado:s(g.editado,40)}));
   st.gcomp=(Array.isArray(st.gcomp)?st.gcomp:[]).filter(x=>x&&idv(x.id)&&idv(x.grupo)).map(x=>{const partes={};if(x.partes&&typeof x.partes==="object")for(const [k,v] of Object.entries(x.partes))if(idv(k)&&isFinite(+v)&&+v>0)partes[k]=num(v);
     return{id:String(x.id),grupo:String(x.grupo),tipo:x.tipo==="pago"?"pago":"gasto",fecha:f(x.fecha)||new Date().toISOString().slice(0,10),concepto:s(x.concepto,200),monto:Math.abs(num(x.monto)),pago:idv(x.pago)?String(x.pago):"yo",partes,
       de:idv(x.de)?String(x.de):"",a:idv(x.a)?String(x.a):"",movId:idv(x.movId)?String(x.movId):"",modo:["igual","montos","pct"].includes(x.modo)?x.modo:"igual",nota:s(x.nota,2000),creado:s(x.creado,40)||new Date().toISOString(),editado:s(x.editado,40)}})});
@@ -46,18 +46,18 @@ function vViajes(){const V=$("#view");if(VI.vista==="grupo"&&grupoDe(VI.g)){V.in
     <div class="small">Total ${viM(t,g)}${Math.abs(b)>0.5?` · <b class="${b>0?"pos":"neg"}">${b>0?"te deben "+viM(b,g):"debes "+viM(-b,g)}</b>`:t?" · <span class='pos'>a paz y salvo</span>":""}</div></div>`}).join(""):`<div class="card"><p>Crea un plan para un viaje, un paseo, una salida a comer o un evento, y anota los gastos compartidos: Memphis calcula quién le debe a quién.</p></div>`}`;
   $("#viN").onclick=()=>editarGrupo(null);V.querySelectorAll("[data-vg]").forEach(e=>e.onclick=()=>{VI.vista="grupo";VI.g=e.dataset.vg;VI.sub="gastos";render()})}
 function vGrupo(g){const t=totalGrupo(g.id),yo=miParte(g.id),B=saldosGrupo(g.id),[ico,tl]=VI_TIPOS[g.tipo];const pres=g.presupuesto?Math.min(100,Math.round(t/g.presupuesto*100)):0;
-  const L=gastosDe(g.id);return`<div class="dnav"><button class="b s" id="viV" aria-label="Volver">◀</button><h2 class="dtit">${ico} ${esc(g.nombre)}</h2><span class="sp"></span><button class="b s" id="viE">✏️ Editar</button></div>
+  const L=gastosDe(g.id);return`<div class="dnav"><button class="b s" id="viV" aria-label="Volver">◀</button><h2 class="dtit">${ico} ${esc(g.nombre)}</h2><span class="sp"></span><button class="b s" id="viMap" title="Ver el plan en el mapa">🗺️ Mapa</button><button class="b s" id="viE">✏️ Editar</button></div>
   <div class="small muted" style="margin:-4px 0 8px">${tl}${g.desde?` · ${fechaCorta(g.desde)}${g.hasta&&g.hasta!==g.desde?" – "+fechaCorta(g.hasta):""}`:""}${g.lugar?" · 📍 "+esc(g.lugar):""} · ${viGente(g).map(p=>esc(p.n)).join(", ")}</div>
   <div class="kpis"><div class="kpi"><div class="l">Total del plan</div><div class="v">${viM(t,g)}</div></div><div class="kpi"><div class="l">Tu parte</div><div class="v">${viM(yo,g)}</div></div>
     <div class="kpi"><div class="l">${(B.yo||0)>=0?"Te deben":"Debes"}</div><div class="v ${(B.yo||0)>0.5?"pos":(B.yo||0)<-0.5?"neg":""}">${viM(Math.abs(B.yo||0),g)}</div></div></div>
   ${g.presupuesto?`<div class="card"><div class="small">Presupuesto ${viM(g.presupuesto,g)} · usado ${pres}%</div><div class="barra"><span style="width:${pres}%;background:${pres>=100?"var(--bad)":pres>=80?"var(--warn)":"var(--ok)"}"></span></div></div>`:""}
-  <div class="seg" style="margin:8px 0">${[["gastos","🧾 Gastos"],["saldos","⚖️ Saldos"]].map(([k,tt])=>`<button data-vsub="${k}" class="${VI.sub===k?"on":""}">${tt}</button>`).join("")}</div>
-  ${VI.sub==="saldos"?vSaldos(g,B):`<div style="display:flex;gap:6px;margin-bottom:8px"><button class="b p" id="viG">+ Gasto</button>${!g.personas.length?'<span class="small muted">Agrega personas en ✏️ Editar para dividir gastos.</span>':""}</div>
+  <div class="seg" style="margin:8px 0">${[["gastos","🧾 Gastos"],["saldos","⚖️ Saldos"],["crono","🕓 Cronología"],["plan","🗓 Plan"]].map(([k,tt])=>`<button data-vsub="${k}" class="${VI.sub===k?"on":""}">${tt}</button>`).join("")}</div>
+  ${VI.sub==="saldos"?vSaldos(g,B):VI.sub==="crono"?vCrono(g):VI.sub==="plan"?vPlanG(g):`<div style="display:flex;gap:6px;margin-bottom:8px"><button class="b p" id="viG">+ Gasto</button>${!g.personas.length?'<span class="small muted">Agrega personas en ✏️ Editar para dividir gastos.</span>':""}</div>
     ${L.length?L.map(x=>x.tipo==="pago"?`<div class="it viP" data-vx="${x.id}"><div class="ih"><span>🤝</span><b>${esc(viNom(g,x.de))} le pagó a ${esc(viNom(g,x.a))}</b><span class="chip">${viM(x.monto,g)}</span></div><div class="small muted">${fechaCorta(x.fecha)}${x.movId?" · en Finanzas":""}</div></div>`
       :`<div class="it fin viX click" data-vx="${x.id}"><span class="hr2">${fechaCorta(x.fecha)}</span>🧾 <b>${esc(x.concepto||"Gasto")}</b> <span class="small muted">pagó ${esc(viNom(g,x.pago))}${x.partes.yo?` · tu parte ${viM(x.partes.yo,g)}`:" · no participas"}${x.movId?" · en Finanzas":""}</span><span style="float:right">${viM(x.monto,g)}</span></div>`).join(""):'<p class="small muted">Aún no hay gastos en este plan.</p>'}`}`}
 function vSaldos(g,B){const T=transferencias(B);return`<div class="card"><h2>⚖️ Cómo quedan</h2>${viGente(g).map(p=>{const v=B[p.id]||0;return`<div class="vrow"><span style="flex:1">${esc(p.n)}</span><b class="${v>0.5?"pos":v<-0.5?"neg":""}">${Math.abs(v)<0.5?"a paz y salvo":p.id==="yo"?(v>0?"te deben ":"debes ")+viM(Math.abs(v),g):v>0?"le deben "+viM(v,g):"debe "+viM(-v,g)}</b></div>`}).join("")}</div>
   <div class="card"><h2>🤝 Para quedar a paz y salvo</h2>${T.length?T.map((t,i)=>`<div class="vrow"><span style="flex:1">${esc(viNom(g,t.de))} → ${esc(viNom(g,t.a))}</span><b>${viM(t.monto,g)}</b><button class="b s" data-vliq="${i}">Liquidar</button></div>`).join(""):'<p class="small pos">Todos a paz y salvo. 👌</p>'}</div>`}
-function bindGrupo(){const g=grupoDe(VI.g),V=$("#view");$("#viV").onclick=()=>{VI.vista="lista";render()};$("#viE").onclick=()=>editarGrupo(g.id);
+function bindGrupo(){const g=grupoDe(VI.g),V=$("#view");$("#viV").onclick=()=>{VI.vista="lista";render()};$("#viE").onclick=()=>editarGrupo(g.id);$("#viMap").onclick=()=>verPlanEnMapa(g,"todo");bindExtra(g);
   V.querySelectorAll("[data-vsub]").forEach(b=>b.onclick=()=>{VI.sub=b.dataset.vsub;render()});const bg=$("#viG");if(bg)bg.onclick=()=>editarGasto(g.id,null);
   V.querySelectorAll(".viX[data-vx]").forEach(e=>e.onclick=()=>editarGasto(g.id,e.dataset.vx));
   const T=transferencias(saldosGrupo(g.id));V.querySelectorAll("[data-vliq]").forEach(b=>b.onclick=()=>liquidar(g,T[+b.dataset.vliq]))}
@@ -110,6 +110,34 @@ function guardarGasto(g,x0,x){const tot=parseNum($("#vxV").value)||0;if(!tot){al
     const cu=$("#vxCu").value||"Efectivo",mv={id:uid(),fecha:o.fecha,cuenta:cu,desc:"",estab:o.concepto,concepto:o.concepto,categoria:"",valor:tot,origen:"manual",conciliacion:"",revisar:"👥 Gasto compartido: revisa la categoría",nota:`👥 ${g.nombre} · tu parte ${fmt(P.yo||0)}`,adjuntos:[],editado:o.editado};mv.tipo=tipoParaCuenta(cu,"Gasto débito");S.mov.push(mv);movId=mv.id}
   if(x0)Object.assign(x0,o,{movId});else(S.gcomp=S.gcomp||[]).push({id:uid(),grupo:g.id,tipo:"gasto",...o,movId,creado:new Date().toISOString()});
   changed();cerrar();if(MOD==="via")render();aviso(`🧾 Gasto compartido guardado${o.pago==="yo"&&movId?" · también en Finanzas":""}`)}
+// ---------------------------------------------------------------- fase 2: cronología, diario del plan, plan/lista, mapa
+const rangoG=g=>{const d=g.desde||String(g.creado).slice(0,10);return[d,g.hasta&&g.hasta>=d?g.hasta:d]};
+function entradasG(g){const [d,h]=rangoG(g);return(S.diario||[]).filter(e=>!e.priv&&!e.oculto&&e.fecha>=d&&e.fecha<=h).sort((a,b)=>(a.fecha+(a.hora||"")).localeCompare(b.fecha+(b.hora||"")))}
+function fotosG(g){const F=[];for(const e of entradasG(g))for(const a of e.adjuntos||[])if(/^image\//.test(a.mime||""))F.push({a,e});return F}
+function vCrono(g){const [d,h]=rangoG(g),dias={},add=(f,o)=>(dias[f]=dias[f]||[]).push(o);
+  for(const e of entradasG(g))add(e.fecha,{h:e.todoDia?"":e.hora||"",html:`<div class="it click viD" data-vd="${e.id}"><span class="hr2">${esc(e.hora||"")}</span>${e.tipo==="evento"?"📅":"📔"} <b>${esc(e.titulo||resumenTexto(e.texto||"",60)||"Nota")}</b>${e.lugar?` <span class="small muted">📍 ${esc(e.lugar)}</span>`:""}${(e.adjuntos||[]).some(a=>/^image\//.test(a.mime||""))?` <span class="small muted">📷 ${(e.adjuntos||[]).filter(a=>/^image\//.test(a.mime||"")).length}</span>`:""}</div>`});
+  for(const x of gastosDe(g.id))if(x.tipo==="gasto")add(x.fecha,{h:"",html:`<div class="it fin viX click" data-vx="${x.id}">🧾 ${esc(x.concepto)} <span class="small muted">pagó ${esc(viNom(g,x.pago))}</span><span style="float:right">${viM(x.monto,g)}</span></div>`});
+  for(const p of g.plan||[])if(p.fecha&&p.tipo==="plan")add(p.fecha,{h:p.hora||"",html:`<div class="it viPl"><span class="hr2">${esc(p.hora||"")}</span>${p.hecho?"✅":"🗓"} ${esc(p.t)}</div>`});
+  const K=Object.keys(dias).sort();
+  return`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"><button class="b p" id="viNota">+ Nota del ${VI_TIPOS[g.tipo][1].toLowerCase()}</button><button class="b s" id="viAlb">📷 Álbum en el mapa</button><button class="b s" id="viDia">📔 Diario en el mapa</button></div>
+    <p class="small muted">Aquí aparecen tus notas y eventos del ${fechaCorta(d)}${h!==d?" al "+fechaCorta(h):""}, los gastos y lo planeado. Las notas privadas 🔒 no se muestran.</p>
+    ${K.length?K.map(f=>`<h3 class="viDia">${fechaCorta(f)}</h3>${dias[f].sort((a,b)=>String(a.h).localeCompare(String(b.h))).map(o=>o.html).join("")}`).join(""):'<p class="small muted">Todavía no hay nada en estas fechas.</p>'}`}
+function vPlanG(g){const P=g.plan||[],pl=P.filter(p=>p.tipo==="plan").sort((a,b)=>((a.fecha||"9")+(a.hora||"")).localeCompare((b.fecha||"9")+(b.hora||""))),ll=P.filter(p=>p.tipo==="llevar");
+  const fila=p=>`<div class="vrow viPf"><label class="iaP" style="flex:1;margin:0"><input type="checkbox" data-plh="${p.id}" ${p.hecho?"checked":""}> <span class="${p.hecho?"muted":""}">${p.fecha?`<b class="small">${fechaCorta(p.fecha)}${p.hora?" "+esc(p.hora):""}</b> `:""}${esc(p.t)}</span></label><button class="b s" data-pld="${p.id}" aria-label="Quitar">✕</button></div>`;
+  return`<div class="card"><h2>🗓 Itinerario</h2>${pl.map(fila).join("")||'<p class="small muted">Qué harán y cuándo: reservas, horarios, sitios por visitar.</p>'}
+    <div class="viAdd"><input id="plT" placeholder="Ej.: Check-in del hotel" style="flex:1;min-width:150px"><input type="date" id="plF" value="${rangoG(g)[0]}"><input type="time" id="plH"><button class="b p" id="plA">Añadir</button></div></div>
+  <div class="card"><h2>🎒 Para llevar / pendientes</h2>${ll.map(fila).join("")||'<p class="small muted">Lista de cosas por empacar, comprar o reservar.</p>'}
+    <div class="viAdd"><input id="llT" placeholder="Ej.: Bloqueador, cargador, reservar mesa…" style="flex:1"><button class="b p" id="llA">Añadir</button></div></div>`}
+function bindExtra(g){const V=$("#view"),toca=()=>{g.editado=new Date().toISOString();changed();render()};
+  V.querySelectorAll("[data-vd]").forEach(e=>e.onclick=()=>editarD(e.dataset.vd));
+  const n=$("#viNota");if(n)n.onclick=()=>{const [d,h]=rangoG(g),hoy=hoyISO();editarD(null,{tipo:"nota",titulo:"",texto:"",fecha:hoy>=d&&hoy<=h?hoy:d,lugar:g.lugar||""})};
+  const a=$("#viAlb");if(a)a.onclick=()=>verPlanEnMapa(g,"album");const dd=$("#viDia");if(dd)dd.onclick=()=>verPlanEnMapa(g,"diario");
+  const addP=(tipo,t,fecha,hora)=>{t=t.trim();if(!t)return;(g.plan=g.plan||[]).push({id:uid().slice(0,12),t,fecha:fecha||"",hora:hora||"",hecho:false,tipo});toca()};
+  const pa=$("#plA");if(pa){pa.onclick=()=>addP("plan",$("#plT").value,$("#plF").value,$("#plH").value);$("#plT").onkeydown=e=>{if(e.key==="Enter")pa.click()}}
+  const la=$("#llA");if(la){la.onclick=()=>addP("llevar",$("#llT").value);$("#llT").onkeydown=e=>{if(e.key==="Enter")la.click()}}
+  V.querySelectorAll("[data-plh]").forEach(c=>c.onchange=()=>{const p=(g.plan||[]).find(x=>x.id===c.dataset.plh);if(p){p.hecho=c.checked;toca()}});
+  V.querySelectorAll("[data-pld]").forEach(b=>b.onclick=()=>{g.plan=(g.plan||[]).filter(x=>x.id!==b.dataset.pld);toca()})}
+function verPlanEnMapa(g,modo){if(typeof MAPA==="undefined"){alert("El mapa no está disponible");return}const [d,h]=rangoG(g);MAPA.desde=d;MAPA.hasta=h;MAPA.modo=modo||"todo";MAPA.ruta=true;TD.vista="mapa";irModulo("dia")}
 // ---------------------------------------------------------------- liquidar
 async function liquidar(g,t){const conYo=t.de==="yo"||t.a==="yo",cuentas=S.cuentas||[];
   const v=await ctxDlg("🤝 Liquidar",`<p>${esc(viNom(g,t.de))} le paga a ${esc(viNom(g,t.a))}:</p><label>Valor<input id="lqV" inputmode="decimal" value="${t.monto}"></label><label>Fecha<input type="date" id="lqF" value="${hoyISO()}"></label>

@@ -37,3 +37,20 @@ async def c(pg,W):
   # el plan aparece apagable
   check(await pg.evaluate('MODS_OPC.some(m=>m[0]==="via")'),f'[{W}] se puede apagar en «Módulos que usas»')
 correr(8862,c,(1280,412))
+
+async def c2(pg,W):
+  await pg.evaluate('''()=>{S.grupos=[{id:"g2",nombre:"Viaje corto",tipo:"viaje",desde:"2026-12-20",hasta:"2026-12-22",lugar:"",personas:[{id:"pa",n:"Ana",ficha:""}],moneda:"COP",presupuesto:0,nota:"",cerrado:false,creado:"2026",editado:"",plan:[]}];S.gcomp=[];
+    S.diario.push({id:"dv1",tipo:"nota",titulo:"Llegamos al pueblo",texto:"",fecha:"2026-12-21",hora:"10:00",adjuntos:[],enlaces:[],alertas:[],creado:"x",editado:"",versiones:[]},{id:"dv2",tipo:"nota",titulo:"Fuera de rango",texto:"",fecha:"2026-11-01",hora:"",adjuntos:[],enlaces:[],alertas:[],creado:"x",editado:"",versiones:[]});
+    changed();irModulo("via");VI.vista="grupo";VI.g="g2";VI.sub="crono";render()}''')
+  await pg.wait_for_timeout(400); t=await pg.inner_text('#view')
+  check('Llegamos al pueblo' in t and 'Fuera de rango' not in t,f'[{W}] cronología muestra solo las notas del rango')
+  await pg.click('[data-vsub="plan"]'); await pg.wait_for_timeout(300)
+  await pg.fill('#plT','Check-in hotel'); await pg.fill('#plH','15:00'); await pg.click('#plA'); await pg.wait_for_timeout(300)
+  await pg.fill('#llT','Bloqueador'); await pg.click('#llA'); await pg.wait_for_timeout(300)
+  P=await pg.evaluate('S.grupos[0].plan'); check(len(P)==2 and P[0]['hora']=='15:00' and P[1]['tipo']=='llevar',f'[{W}] itinerario y lista para llevar')
+  await pg.check(f'[data-plh="{P[1]["id"]}"]'); await pg.wait_for_timeout(300); check(await pg.evaluate('S.grupos[0].plan[1].hecho'),f'[{W}] marcar ítem de la lista')
+  await pg.click('[data-vsub="crono"]'); await pg.wait_for_timeout(300); check('Check-in hotel' in await pg.inner_text('#view'),f'[{W}] lo planeado aparece en la cronología')
+  await pg.click('#viAlb'); await pg.wait_for_timeout(600)
+  ok=await pg.evaluate('MOD==="dia"&&TD.vista==="mapa"&&MAPA.desde==="2026-12-20"&&MAPA.hasta==="2026-12-22"&&MAPA.modo==="album"')
+  check(ok,f'[{W}] «Álbum en el mapa» abre el mapa con las fechas del viaje')
+correr(8865,c2,(1280,412))
