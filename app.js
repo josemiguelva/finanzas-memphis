@@ -100,7 +100,7 @@ const isTC=c=>/VISA|MASTER|TC|TARJETA/i.test(c||"");
 //   clave = PBKDF2-SHA256(frase, salt, 600.000 iteraciones) → AES-256-GCM
 //   dentro va todo el estado, incluida la "llave de datos" (dek) con la que se cifran los adjuntos.
 // Adjunto (.fma): "FMA1" + iv(12) + AES-256-GCM(dek, contenido)  (AAD = "fma|"+sha)
-const APP_VERSION="2026.12.22-tareas";
+const APP_VERSION="2026.12.22-varios";
 const APP_ID="finanzas-memphis",FORMATO=3,ITER=600000,AAD_DATOS=new TextEncoder().encode("finanzas-memphis|datos");
 const CR={kek:null,salt:null,dek:null,deks:new Map()};
 const enc=new TextEncoder(),dec=new TextDecoder();
@@ -896,7 +896,7 @@ async function adjuntarArchivos(files){const md=ADJCTX?ADJCTX():movDlg(),td=$("#
     if(prev){a.ruta=prev.ruta;a.enCarpeta=prev.enCarpeta}else{a.ruta=rutaAdj(md,a);status("Cifrando adjunto…");await guardarAdj(a,bytes)}
     ADJ.push(a);if(typeof unicosAdj==="function")unicosAdj(ADJ)}
   status("");pintaAdj()}
-function parseNum(s){s=String(s).trim().replace(/[$\s]/g,"");if(/^-?\d{1,3}(\.\d{3}){2,}$/.test(s))s=s.replace(/\./g,"");else if(/,\d{1,2}$/.test(s))s=s.replace(/\./g,"").replace(",",".");else s=s.replace(/,/g,"");return Math.abs(parseFloat(s))}
+function parseNum(s){s=String(s).trim().replace(/[$\s]/g,"");if(/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(s))s=s.replace(/\./g,"");else if(/,\d{1,2}$/.test(s))s=s.replace(/\./g,"").replace(",",".");else s=s.replace(/,/g,"");return Math.abs(parseFloat(s))}
 
 // ======================= Vencimientos: garantías, seguros, alimentos, documentos… =======================
 const VTIPOS=["Garantía","Seguro","Alimento / medicamento","Documento","Suscripción","Mantenimiento","Otro"];

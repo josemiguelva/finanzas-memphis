@@ -96,7 +96,7 @@ const RX_DIARIO=/^\s*(diario|d|hoy)\s*:\s*/i;
 function aDiarioDesdeBa(it){const vb=window.verBandeja,av=window.aviso;window.verBandeja=()=>{};window.aviso=()=>{};try{enviarBa(it.id,"nota")}finally{window.verBandeja=vb;window.aviso=av}return!(S.bandeja||[]).some(x=>x.id===it.id)}
 function tarjetaCfgTg(){return`<div class="card" id="tgdCfg"><h2>✈️ Telegram → Diario</h2>
   <label><input type="checkbox" id="tgdOn" ${S.tgDiario!==false?"checked":""}> Las notas que mande por Telegram van directo al Diario (al día y la hora del mensaje)</label>
-  <p class="small muted">Solo las notas sencillas. Lo que parece gasto, cita o síntoma de salud, evento futuro, enlace o PDF sigue llegando a la Bandeja para que elijas a dónde va. Si un mensaje empieza con <b>diario:</b> (o <b>d:</b>), siempre va al Diario.</p></div>`}
+  <p class="small muted">Solo las notas sencillas. Lo que parece gasto, cita o síntoma de salud, evento futuro, enlace o PDF sigue llegando a la Bandeja para que elijas a dónde va. Si un mensaje empieza con <b>diario:</b> (o <b>d:</b>), siempre va al Diario. Con <b>nota:</b> va a 🗒️ Notas, y con <b>nota Trabajo/UNAL:</b> a esa libreta (si tiene varias líneas, la primera es el título).</p></div>`}
 
 window.addEventListener("load",()=>{
   // Telegram: notas directo al Diario

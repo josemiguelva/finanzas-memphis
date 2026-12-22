@@ -23,6 +23,18 @@ async function traerICS(c){const X=S.calext;const r=await fetch(X.proxy+"/ics?u=
   if(!/BEGIN:VCALENDAR/.test(t))throw new Error("la respuesta no es un calendario");return t}
 const CX_EST=JSON.parse((()=>{try{return localStorage.getItem("memphisCalEst")||"{}"}catch(e){return"{}"}})());
 const cxEst=(id,v)=>{CX_EST[id]=v;try{localStorage.setItem("memphisCalEst",JSON.stringify(CX_EST))}catch(e){}};
+// Una fecha de un evento repetido que movieron en Google llega como otra ocurrencia: lo tuyo (notas, fotos, enlaces, recordatorios,
+// gastos y personas ligadas) pasa sola a la nueva si es del mismo evento (mismo UID base y título) y la nueva aún está vacía.
+function pasarAlMovido(src,ah){let k=0;const base=u=>String(u||"").split("|")[0],D=S.diario||[];
+  const vacio=e=>!(e.texto||"").trim()&&!(e.adjuntos||[]).length&&!(e.enlaces||[]).length&&!(e.recs||[]).length&&!(S.vinculos||[]).some(v=>v.a==="d:"+e.id||v.b==="d:"+e.id);
+  for(const o of D.filter(e=>e.gcal&&e.gcal.fuera&&e.gcal.src===src&&String(e.gcal.uid||"").includes("|"))){
+    const cand=D.filter(e=>e!==o&&e.gcal&&!e.gcal.fuera&&e.gcal.src===src&&base(e.gcal.uid)===base(o.gcal.uid)&&claveF(e.titulo)===claveF(o.titulo)&&vacio(e)&&Math.abs(diasEntre(e.fecha,o.fecha))<=45)
+      .sort((a,b)=>Math.abs(diasEntre(a.fecha,o.fecha))-Math.abs(diasEntre(b.fecha,o.fecha)));
+    const n=cand[0];if(!n)continue;
+    Object.assign(n,{texto:o.texto||"",adjuntos:(o.adjuntos||[]).slice(),enlaces:(o.enlaces||[]).slice(),versiones:(o.versiones||[]).slice(),editado:ah});if(o.recs)n.recs=o.recs.map(r=>({...r}));if(o.fijado)n.fijado=true;
+    for(const v of S.vinculos||[]){if(v.a==="d:"+o.id){v.a="d:"+n.id;v.editado=ah}if(v.b==="d:"+o.id){v.b="d:"+n.id;v.editado=ah}}
+    S.diario=S.diario.filter(y=>y!==o);(S.eliminados=S.eliminados||[]).push({id:o.id,fecha:ah});k++}
+  return k}
 async function sincCalendarios(manual){if(!S||CX.ocupado||!cxListo()||navigator.onLine===false)return null;CX.ocupado=true;CX.ult=Date.now();const X=S.calext,desde=masDias(hoyISO(),-X.atras),hasta=masDias(hoyISO(),X.adelante),ah=new Date().toISOString();
   let n=0,u=0,b=0;const errores=[];
   try{for(const c of X.cals.filter(c=>c.activo)){const est=CX_EST[c.id]||{};if(est.pausa&&Date.now()<est.pausa)continue; // Google pidió esperar: no insistir
@@ -35,6 +47,7 @@ async function sincCalendarios(manual){if(!S||CX.ocupado||!cxListo()||navigator.
       for(const e of [...(S.diario||[])]){if(!e.gcal||e.gcal.src!==c.id||vistos.has(e.gcal.uid)||e.fecha<desde||e.fecha>hasta||e.gcal.fuera)continue;
         const tuyo=(e.texto||"").trim()||(e.adjuntos||[]).length||(e.enlaces||[]).length||(S.vinculos||[]).some(v=>v.a==="d:"+e.id||v.b==="d:"+e.id);
         if(tuyo){e.gcal.fuera=true;e.editado=ah}else{S.diario=S.diario.filter(y=>y!==e);(S.eliminados=S.eliminados||[]).push({id:e.id,fecha:ah})}b++}
+      b+=pasarAlMovido(c.id,ah);
       cxEst(c.id,{ok:ah,n:L.length})}catch(err){if(err.freno){const k=Math.min(4,((est.frenos||0)+1));cxEst(c.id,{...est,err:err.message,t:ah,frenos:k,pausa:Date.now()+k*45*60000});if(manual)aviso("⏳ "+c.nombre+": "+err.message);continue}
         errores.push(c.nombre+": "+err.message);cxEst(c.id,{err:err.message,t:ah})}}}
   finally{CX.ocupado=false}

@@ -76,7 +76,7 @@ async function llavesVapid(env) {
   const kp = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
   v = { priv: await crypto.subtle.exportKey("jwk", kp.privateKey), pub: b64u(await crypto.subtle.exportKey("raw", kp.publicKey)) }; await env.AVISOS.put("vapid", JSON.stringify(v)); return v }
 async function jwtVapid(v, aud) {
-  const h = b64u(txtB(JSON.stringify({ typ: "JWT", alg: "ES256" }))), c = b64u(txtB(JSON.stringify({ aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: "mailto:avisos@memphis.invalid" })));
+  const h = b64u(txtB(JSON.stringify({ typ: "JWT", alg: "ES256" }))), c = b64u(txtB(JSON.stringify({ aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: ORIGEN + "/finanzas-memphis/" })));
   const k = await crypto.subtle.importKey("jwk", v.priv, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
   const f = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, k, txtB(h + "." + c)); return h + "." + c + "." + b64u(f) }
 async function cifrarPush(sub, texto) {
