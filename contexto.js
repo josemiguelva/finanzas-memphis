@@ -101,7 +101,7 @@ function accionesDe(it){switch(it.k){case"d":return accionesD(it.o);case"t":retu
 const tituloDe=it=>it.k==="d"?primeraLinea(it.o):it.k==="t"?it.o.titulo:it.k==="tk"?"☐ "+it.o.texto:it.k==="f"?it.o.nombre:it.k==="m"?[it.o.estab||it.o.concepto,fmt(it.o.valor)].join(" · "):it.k==="b"?it.o.titulo:it.k==="s"?(it.o.titulo||"Salud"):it.k==="p"?it.o.nombre:it.k==="est"?nomEst(it.o):it.k==="dia"?fechaLarga(it.id):"";
 // ---------------------------------------------------------------- el menú
 const MENU={x:0,y:0,items:[],sel:-1};
-function abrirMenu(items,x,y,titulo){cerrarMenu();MENU.items=items.filter(a=>a==="—"||Array.isArray(a));MENU.x=x;MENU.y=y;MENU.sel=-1;const m=document.createElement("div");m.id="ctxMenu";m.setAttribute("role","menu");
+function abrirMenu(items,x,y,titulo){cerrarMenu();MENU.t0=Date.now();MENU.items=items.filter(a=>a==="—"||Array.isArray(a));MENU.x=x;MENU.y=y;MENU.sel=-1;const m=document.createElement("div");m.id="ctxMenu";m.setAttribute("role","menu");
   const movil=innerWidth<760||matchMedia("(pointer:coarse)").matches;if(movil)m.className="hoja";
   m.innerHTML=(titulo?`<div class="ctt">${esc(String(titulo).slice(0,70))}</div>`:"")+MENU.items.map((a,i)=>a==="—"?'<div class="csep"></div>':`<div class="cit" role="menuitem" data-ci="${i}"><span class="cico">${esc(a[0])}</span><span>${esc(a[1])}</span></div>`).join("")+(movil?'<div class="cit ccan" data-cx="1">Cancelar</div>':"");
   (document.querySelector("dialog[open]:not(#ctxDlg)")||document.body).appendChild(m);
@@ -120,7 +120,7 @@ document.addEventListener("touchstart",ev=>{if(!S||ev.touches.length!==1||enEscr
 document.addEventListener("touchmove",ev=>{const t=ev.touches[0];if(t&&Math.hypot(t.clientX-LP.x,t.clientY-LP.y)>10)clearTimeout(LP.t)},{passive:true});
 document.addEventListener("touchend",()=>clearTimeout(LP.t),{passive:true});
 document.addEventListener("click",ev=>{if(Date.now()-LP.ult<700&&!ev.target.closest("#ctxMenu,#selBar,#ctxDlg")){ev.preventDefault();ev.stopPropagation()}},true);
-addEventListener("scroll",()=>{if($("#ctxMenu")&&!$("#ctxMenu").classList.contains("hoja"))cerrarMenu()},true);addEventListener("resize",cerrarMenu);
+addEventListener("scroll",ev=>{const m=$("#ctxMenu");if(!m||m.classList.contains("hoja"))return;const t=ev.target;if(t&&t.nodeType===1&&(t===m||m.contains(t)))return;if(Date.now()-(MENU.t0||0)<250)return;cerrarMenu()},true);addEventListener("resize",cerrarMenu); /* desplazar dentro del menú (rueda o flechas) no lo cierra */
 // ---------------------------------------------------------------- selección múltiple
 const SELM={k:"",ids:new Set()};
 const SELK={d:"diario",t:"ptar",m:"mov",b:"biblio",s:"salud",f:"fichas",est:"est"};

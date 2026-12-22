@@ -413,3 +413,4 @@ body.nuArr #nuS [data-ns="lib"],body.nuArr #nuS [data-ns="sinlib"]{outline:1px d
 .nuV .vcode pre{background:var(--chip);border-radius:8px;padding:8px;margin:4px 0;white-space:pre-wrap}.nuV mark{background:color-mix(in srgb,#ffd43b 60%,transparent);color:inherit}
 @media (max-width:800px){.nuVT{top:44px}}
 @media (max-width:800px){.nuLb{display:none}.nuEh .b{white-space:nowrap;min-width:36px}#nuSt{font-size:11px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+#ctxMenu{overscroll-behavior:contain}
