@@ -1,6 +1,6 @@
 // =====================================================================================================
 // Intermediario de Memphis para Cloudflare Workers (gratis). Pegar tal cual en el editor del Worker.
-// Versión 10 (búsqueda por significado; leer recibos con IA; sacar tareas de una nota y resumir con IA; transcribir notas de voz con Whisper de Cloudflare; notificaciones de Memphis en el teléfono con botones «Hecha» y «Posponer 1 h»; selector de archivos de Dropbox y Google Drive; vista previa de X, Instagram, Facebook, Threads y TikTok; una lista de avisos por persona: varios perfiles, cada uno con su chat de Telegram). Solo trabaja para tu Memphis y exige la cabecera X-Memphis-Clave = variable secreta MEMPHIS_CLAVE.
+// Versión 11 (enlaces cortos de mapas; búsqueda por significado; leer recibos con IA; sacar tareas de una nota y resumir con IA; transcribir notas de voz con Whisper de Cloudflare; notificaciones de Memphis en el teléfono con botones «Hecha» y «Posponer 1 h»; selector de archivos de Dropbox y Google Drive; vista previa de X, Instagram, Facebook, Threads y TikTok; una lista de avisos por persona: varios perfiles, cada uno con su chat de Telegram). Solo trabaja para tu Memphis y exige la cabecera X-Memphis-Clave = variable secreta MEMPHIS_CLAVE.
 //   GET  /ics?u=<dirección secreta iCal>   → trae tu calendario (Google, Outlook o iCloud)
 //   GET  /tg/<ruta del archivo>            → trae un adjunto de tu bot de Telegram
 //   GET  /meta?u=<enlace>                  → título, descripción e imagen de una página (vista previa)
@@ -12,6 +12,7 @@
 //   POST /avisos/accion                    → botón «Hecha» / «Posponer 1 h» de una notificación (firmado; sin la clave)
 //   GET  /avisos/acciones · POST /avisos/acciones/ok → Memphis recoge las tareas marcadas desde la notificación
 //   POST /ia {tarea:"extraer"|"resumir"|"recibo"|"vectores", texto|imagen|textos} → saca tareas/eventos/gastos de un texto o lo resume (Workers AI). No se guarda.
+//   GET  /geo/resolver?u=<enlace corto de mapas> → enlace largo y coordenadas
 //   POST /transcribir?lang=es              → convierte una nota de voz en texto (Whisper de Workers AI; necesita la vinculación «AI»). El audio no se guarda.
 //   (programado cada 5 minutos)            → envía por Telegram y/o como notificación los recordatorios que ya tocan
 // No registra el contenido. Los recordatorios quedan en TU espacio KV de Cloudflare hasta que pasan.
@@ -170,6 +171,13 @@ export default {
       await env.AVISOS.put(k, JSON.stringify(c)); return json({ ok: true }) }
     if (!igual(req.headers.get("X-Memphis-Clave") || "", env.MEMPHIS_CLAVE)) return no(403, "Clave incorrecta");
     const u = new URL(req.url);
+    if (u.pathname === "/geo/resolver") { // enlace corto de mapas (maps.app.goo.gl, goo.gl/maps, waze) → enlace largo con coordenadas
+      let url = u.searchParams.get("u") || ""; const ok = h => /(^|\.)(goo\.gl|google\.[a-z.]+|waze\.com|apple\.com)$/i.test(h);
+      for (let i = 0; i < 6; i++) { let x; try { x = new URL(url) } catch (e) { return no(400, "Enlace no válido") } if (!ok(x.hostname)) return no(400, "Solo enlaces de Google Maps, Waze o Apple Maps");
+        const r = await fetch(url, { redirect: "manual", headers: { "User-Agent": "Mozilla/5.0 (Memphis)" } }); const loc = r.headers.get("location"); if (r.status >= 300 && r.status < 400 && loc) { url = new URL(loc, url).toString(); continue }
+        if (r.ok) { const t = (await r.text()).slice(0, 300000); const m = t.match(/@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/) || t.match(/center=(-?\d{1,2}\.\d+)%2C(-?\d{1,3}\.\d+)/) || t.match(/\[null,null,(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)\]/); return json({ url, lat: m ? +m[1] : null, lon: m ? +m[2] : null }) }
+        break }
+      return json({ url }) }
     if (req.method === "POST" && u.pathname === "/ia") {
       if (!env.AI) return no(501, "Falta la vinculación «AI» (Workers AI) en el Worker");
       let b; try { b = await req.json() } catch (e) { return no(400, "JSON no válido") }
@@ -251,7 +259,7 @@ export default {
       const ruta = u.pathname.slice(4);
       if (!/^[\w./-]{1,300}$/.test(ruta) || ruta.includes("..")) return no(400, "Ruta no válida");
       destino = new URL(`https://api.telegram.org/file/bot${bot}/${ruta}`);
-    } else if (u.pathname === "/version") return json({ v: 10, avisos: !!env.AVISOS, push: true, ai: !!env.AI, ia: true });
+    } else if (u.pathname === "/version") return json({ v: 11, avisos: !!env.AVISOS, push: true, ai: !!env.AI, ia: true });
     else return no(404, "No existe");
     const r = await fetch(destino.href, { headers: { "User-Agent": "Memphis" }, redirect: "follow", cf: { cacheTtl: 0 } });
     const h = new Headers(cors);

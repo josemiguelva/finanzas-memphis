@@ -136,3 +136,13 @@ html[data-icocolor="c"] #mods button:not(.on) .mi{background:color-mix(in srgb,v
 .ic.t-evento{--tc:var(--c-evento)}.ic.t-tarea{--tc:var(--c-tarea)}.ic.t-fin{--tc:var(--c-fin)}.ic.t-sal{--tc:var(--c-sal)}.ic.t-nota{--tc:var(--c-nota)}.ic.t-bib{--tc:var(--c-bib)}
 .ic.t-aviso{--tc:var(--c-aviso)}.ic.t-ven{--tc:var(--c-ven)}.ic.t-cumple{--tc:var(--c-cumple)}.ic.t-cur{--tc:var(--c-cur)}.ic.t-hog{--tc:var(--c-hog)}
 html:not([data-icocolor="n"]) :is(.it,.mini,.fchip,.vrow,.nuTg,.dblq,.kpi) .icow .ic[class*=" t-"]{color:color-mix(in srgb,var(--tc) 85%,var(--mut))}
+
+/* ---------- 🗺️ mapa ---------- */
+.mapaBar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:8px 0}
+.mpRap,.mpTipos{display:flex;gap:6px;flex-wrap:wrap}
+#mapaW{border:1px solid var(--line);border-radius:var(--r-card);overflow:hidden}
+#mapaL{height:62vh;min-height:320px;background:var(--chip)}
+.mpFoto .mpFi{display:block;width:42px;height:42px;border-radius:10px;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);background:#ccc center/cover}
+.mpPop{min-width:160px;max-width:240px}.mpPop img{width:100%;border-radius:8px;margin-bottom:6px;display:block}.mpPa{display:flex;gap:6px;margin-top:6px}.mpPa .b{text-decoration:none}
+#mapaTira{display:flex;gap:6px;overflow-x:auto;padding:8px 0}.mpT{flex:0 0 64px;height:64px;border-radius:10px;border:1px solid var(--line);background:#ccc center/cover;cursor:pointer}
+.mapaAcc{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
