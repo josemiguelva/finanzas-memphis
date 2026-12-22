@@ -7,7 +7,7 @@
 //  · [[Otra nota]] con sugerencias al escribir; abajo: enlaces de la nota y «Mencionada en».
 // =====================================================================================================
 const NU_TIPOS=new Set(["nota","idea","cita","clase"]);const NU_PLANT="Plantillas";
-const NU={sec:"todas",lib:"",etq:"",q:"",id:null,ses:null,t:null,leer:false,orden:"editado"};
+const NU={sec:"todas",lib:"",etq:"",q:"",id:null,ses:null,t:null,leer:false,orden:"editado",vis:true};
 const nuAhora=()=>new Date().toISOString();
 const nuFecha=x=>{const t=x.editado||x.creado||"";if(!t)return"";const d=new Date(t);if(isNaN(d))return"";const f=d.toLocaleDateString("sv");return f===hoyISO()?d.toTimeString().slice(0,5):fechaCorta(f)+(f.slice(0,4)!==hoyISO().slice(0,4)?" "+f.slice(2,4):"")};
 const nuLibNorm=s=>String(s||"").split("/").map(p=>p.trim()).filter(Boolean).join("/").slice(0,120);
@@ -66,7 +66,7 @@ function bindNU(){bindLatNU();bindFilasNU();let tq=null;
   $("#nuN").onclick=()=>nuevaNU();if($("#nuNP"))$("#nuNP").onclick=elegirPlantillaNU;
   $("#nuSel").onchange=e=>{const [s,...v]=e.target.value.split("|");irSecNU(s,v.join("|"))};if($("#nuOrd"))$("#nuOrd").onchange=e=>{NU.orden=e.target.value;try{localStorage.setItem("memphisNuOrd",NU.orden)}catch(_){}refrescarListaNU()}}
 function nuevaNU(base){vaciarNU();const lib=NU.sec==="lib"&&NU.lib!==NU_PLANT?NU.lib:"";const x={id:uid(),tipo:"nota",titulo:"",texto:"",url:"",doi:"",autores:[],anio:"",revista:"",vol:"",num:"",pags:"",editorial:"",etiquetas:NU.sec==="etq"?[NU.etq]:[],coleccion:lib,estado:"",vence:"",fijado:false,adjuntos:[],creado:nuAhora(),editado:"",versiones:[],...(base||{})};
-  NU.id=x.id;NU.ses={id:x.id,obj:x,ver:false};const n=$("#nu");if(n)n.dataset.panel="ed";document.querySelectorAll("#nuLs .nuR.on").forEach(r=>r.classList.remove("on"));pintarEdNU();setTimeout(()=>{const t=base&&base.texto?$("#nuX"):$("#nuT");if(t)t.focus()},30)}
+  NU.id=x.id;NU.ses={id:x.id,obj:x,ver:false};const n=$("#nu");if(n)n.dataset.panel="ed";document.querySelectorAll("#nuLs .nuR.on").forEach(r=>r.classList.remove("on"));pintarEdNU();setTimeout(()=>{const t=base&&base.texto?(NU.vis&&$("#nuVW")&&!$("#nuVW").hidden?$("#nuV"):$("#nuX")):$("#nuT");if(t)t.focus()},30)}
 function elegirPlantillaNU(){const P=notasU().filter(x=>x.coleccion===NU_PLANT&&!x.priv).sort((a,b)=>a.titulo.localeCompare(b.titulo));const f=hoyISO();
   dlg("📋 Nueva desde plantilla",`<p class="small muted">Las plantillas son las notas de la libreta «${NU_PLANT}». {{fecha}} se cambia por la de hoy.</p>${P.map(x=>`<button class="b" style="display:block;width:100%;text-align:left;margin:4px 0" data-npl="${esc(x.id)}">📋 ${esc(x.titulo||"Sin título")}</button>`).join("")}`,[["Cancelar","",cerrar]]);
   document.querySelectorAll("[data-npl]").forEach(b=>b.onclick=()=>{const p=P.find(x=>x.id===b.dataset.npl);cerrar();const r=s=>String(s||"").replace(/\{\{\s*fecha\s*\}\}/gi,f);nuevaNU({titulo:r(p.titulo).replace(/^plantilla:?\s*/i,""),texto:r(p.texto),etiquetas:(p.etiquetas||[]).slice()})})}
@@ -76,12 +76,13 @@ function abrirNU(id){if(NU.id===id&&$("#nuX")){const n=$("#nu");if(n)n.dataset.p
 function pintarEdNU(){const E=$("#nuE");if(!E)return;const x=NU.ses&&((S.biblio||[]).find(y=>y.id===NU.ses.id)||NU.ses.obj);
   if(!x){E.innerHTML=`<div class="nuVac"><div style="font-size:42px">🗒️</div><p class="muted">Elige una nota o crea una nueva.</p><button class="b p" id="nuN2">＋ Nota</button></div>`;$("#nuN2").onclick=()=>nuevaNU();return}
   const libs=libretasU().map(l=>l.k);
-  E.innerHTML=`<div class="nuEh"><button class="b s" id="nuBack">← Notas</button><span id="nuSt" class="small muted">${x.editado?"Guardado "+esc(nuFecha(x)):"Nueva"}</span><span class="sp"></span>
-     <button class="b s" id="nuLeer" title="Alternar lectura y edición">${NU.leer?"✎ Editar":"👁 Leer"}</button><button class="b s${x.fijado?" p":""}" id="nuPin" title="Fijar arriba">📌</button><button class="b s" id="nuMas" title="Más opciones">⋯</button></div>
+  E.innerHTML=`<div class="nuEh"><button class="b s" id="nuBack">←<span class="nuLb"> Notas</span></button><span id="nuSt" class="small muted">${x.editado?"Guardado "+esc(nuFecha(x)):"Nueva"}</span><span class="sp"></span>
+     <button class="b s" id="nuVis" title="Formato visible o texto con símbolos">${NU.vis?'Aa<span class="nuLb"> Visual</span>':'#<span class="nuLb"> Texto</span>'}</button><button class="b s" id="nuLeer" title="Alternar lectura y edición">${NU.leer?'✎<span class="nuLb"> Editar</span>':'👁<span class="nuLb"> Leer</span>'}</button><button class="b s${x.fijado?" p":""}" id="nuPin" title="Fijar arriba">📌</button><button class="b s" id="nuMas" title="Más opciones">⋯</button></div>
    <input id="nuT" class="nuT" placeholder="Título" value="${esc(x.titulo)}" autocomplete="off">
    <div class="nuMeta"><input id="nuLib" list="nuLibL" placeholder="📓 Libreta (Trabajo/UNAL = sublibreta)" value="${esc(x.coleccion||"")}"><datalist id="nuLibL">${libs.map(l=>`<option value="${esc(l)}">`).join("")}</datalist>
      <input id="nuEt" placeholder="🏷️ Etiquetas, separadas por coma" value="${esc((x.etiquetas||[]).join(", "))}"></div>
    <textarea id="nuX" ${NU.leer?"hidden":""} placeholder="Escribe… #etiqueta · @persona · [[otra nota]] · «/» para títulos, listas y tareas (- [ ] tarea mañana 9:00)">${esc(x.texto||"")}</textarea>
+   <div id="nuVW" hidden>${barraV()}<div id="nuV" class="nuV mdv" contenteditable="true" spellcheck="true"></div></div><p id="nuVno" class="small muted" hidden>Esta nota tiene un formato que el editor visual aún no maneja exactamente; se edita como texto para no cambiarla.</p>
    <div id="nuLeerV" class="mdv nuLeerV" ${NU.leer?"":"hidden"}></div><div id="nuTar" class="nuTar"></div>
    <div id="nuAdj" class="nuAdj"></div><div id="nuWkP" class="nuWkP" hidden></div><div id="nuWk" class="nuWk"></div><div id="nuRelW"></div>`;
   if(NU.ses&&!NU.ses.orig)NU.ses.orig=new Set(String(x.texto||"").split("\n"));
@@ -89,7 +90,11 @@ function pintarEdNU(){const E=$("#nuE");if(!E)return;const x=NU.ses&&((S.biblio|
   $("#nuLib").addEventListener("change",()=>{guardarNU();refrescarListaNU()});
   $("#nuBack").onclick=()=>{vaciarNU();const n=$("#nu");if(n)n.dataset.panel="lista";refrescarListaNU()};
   $("#nuPin").onclick=()=>{const y=asegurarNU();if(!y)return;y.fijado=!y.fijado;y.editado=nuAhora();changed();$("#nuPin").classList.toggle("p",y.fijado);refrescarListaNU()};
-  $("#nuMas").onclick=()=>masNU();$("#nuLeer").onclick=()=>{vaciarNU();NU.leer=!NU.leer;$("#nuX").hidden=NU.leer;$("#nuLeerV").hidden=!NU.leer;$("#nuLeer").textContent=NU.leer?"✎ Editar":"👁 Leer";pintarLeerNU();if(!NU.leer){$("#nuX").focus();autoAltoNU()}};
+  $("#nuMas").onclick=()=>masNU();$("#nuLeer").onclick=()=>{vaciarNU();NU.leer=!NU.leer;$("#nuLeerV").hidden=!NU.leer;$("#nuLeer").innerHTML=NU.leer?'✎<span class="nuLb"> Editar</span>':'👁<span class="nuLb"> Leer</span>';pintarLeerNU();modoEdNU(true)};
+  $("#nuVis").onclick=()=>{vaciarNU();NU.vis=!NU.vis;try{localStorage.setItem("memphisNuVis",NU.vis?"1":"0")}catch(e){}$("#nuVis").innerHTML=NU.vis?'Aa<span class="nuLb"> Visual</span>':'#<span class="nuLb"> Texto</span>';modoEdNU(true)};
+  $("#nuVT").addEventListener("mousedown",e=>{const b=e.target.closest("[data-vf]");if(!b)return;e.preventDefault();vFormato($("#nuV"),b.dataset.vf)});
+  $("#nuV").addEventListener("blur",()=>{setTimeout(()=>{if(document.activeElement!==$("#nuV")){fijarFechasNU();vRefrescarDesdeTexto()}},0)});
+  modoEdNU(false);
   autoAltoNU();pintarWkNU();pintarRelNU();pintarTarNU();pintarLeerNU();pintarAdjNU()}
 // «mañana 9:00» en una tarea nueva se fija como fecha (23/12 9:00): así no cambia si editas la nota otro día
 const RE_REL_NU=/(^|\s)(pasado\s+ma[ñn]ana|ma[ñn]ana|hoy|(?:el\s+)?(?:pr[oó]ximo\s+)?(?:lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)|en\s+\d{1,3}\s+(?:d[ií]as?|semanas?|mes(?:es)?))(?=\s|$|[,.;:])/i;
@@ -108,12 +113,17 @@ function pintarAdjNU(){const W=$("#nuAdj");if(!W)return;const x=NU.ses&&(S.bibli
   W.querySelectorAll("[data-nai]").forEach(b=>b.onclick=()=>{const a=A[+b.dataset.nai];if(a)abrirAdj(a)});
   W.querySelectorAll("[data-nimg]").forEach(async im=>{try{im.src=await urlAdj(A[+im.dataset.nimg])}catch(e){im.replaceWith(document.createTextNode("🖼️"))}});
   $("#nuAdjAdd").onclick=()=>{vaciarNU();const y=asegurarNU();if(!y){aviso("Escribe algo primero");return}editarB(y.id);$("#dlg").addEventListener("close",()=>{if(TB.vista==="notas"&&MOD==="bib"){NU.ses={id:y.id,obj:null,ver:false};vNotasU()}},{once:true});setTimeout(()=>{const z=document.querySelector("#adjF,#adjAdd,#adjU");if(z&&z.scrollIntoView)z.scrollIntoView({block:"center"})},150)}}
+// visual / texto / lectura
+function modoEdNU(foco){const X=$("#nuX"),W=$("#nuVW"),V=$("#nuV"),no=$("#nuVno");if(!X||!W)return;no.hidden=true;
+  if(NU.leer){X.hidden=true;W.hidden=true;return}
+  if(NU.vis&&typeof vCargar==="function"){const ok=vCargar(V,X,()=>programarNU());if(ok){X.hidden=true;W.hidden=false;if(foco){V.focus();const n=V.children.length;vPonerCursor(V,n-1,1e9)}return}no.hidden=false}
+  W.hidden=true;X.hidden=false;if(foco){X.focus();autoAltoNU()}}
 // lectura: casillas que se marcan con un toque y enlaces activos
 function pintarLeerNU(){const V=$("#nuLeerV");if(!V||V.hidden)return;const tx=$("#nuX").value;V.innerHTML=tx.trim()?mdB(tx):'<p class="muted">Nota vacía. Toca «✎ Editar».</p>';
   V.querySelectorAll("[data-tarea]").forEach(c=>c.onchange=()=>{const X=$("#nuX"),L=X.value.split("\n"),i=+c.dataset.tarea;if(!RE_TAREA.test(L[i]||""))return;L[i]=L[i].replace(RE_TAREA,(_,a,b,cc,d)=>a+(c.checked?"x":" ")+cc+d);X.value=L.join("\n");guardarNU();pintarTarNU()});
   V.querySelectorAll("[data-wiki]").forEach(a=>a.onclick=e=>{e.preventDefault();const y=bPorTitulo(a.dataset.wiki);if(y)abrirNU(y.id);else nuevaNU({titulo:a.dataset.wiki})})}
 // tareas de esta nota, con su fecha y aviso
-function pintarTarNU(){const W=$("#nuTar");if(!W)return;const tx=($("#nuX")||{}).value||"",hoy=hoyISO(),T=[];tx.split("\n").forEach((l,i)=>{const m=l.match(RE_TAREA);if(!m||!m[4].trim())return;const t=m[4].trim(),r=typeof leerCuando==="function"?leerCuando(t,hoy,{modo:"futuro"}):{};
+function pintarTarNU(){try{if(NU.vis&&!NU.leer&&$("#nuVW")&&!$("#nuVW").hidden)vRefrescarDesdeTexto()}catch(e){}const W=$("#nuTar");if(!W)return;const tx=($("#nuX")||{}).value||"",hoy=hoyISO(),T=[];tx.split("\n").forEach((l,i)=>{const m=l.match(RE_TAREA);if(!m||!m[4].trim())return;const t=m[4].trim(),r=typeof leerCuando==="function"?leerCuando(t,hoy,{modo:"futuro"}):{};
     T.push({i,t,h:m[2]!==" ",f:r.fecha&&/\d|hoy|manana|mañana|lunes|martes|miercoles|miércoles|jueves|viernes|sabado|sábado|domingo|semana|mes|dias|días/i.test(t)?r.fecha:"",hr:r.hora||""})});
   if(!T.length||!NU.leer&&T.length<1){W.innerHTML="";return}const n=T.filter(t=>t.h).length;
   W.innerHTML=`<div class="nuTarH">☑️ Tareas de esta nota <span class="muted">${n}/${T.length}</span></div>${T.map(t=>`<label class="nuTarI${t.h?" hecha":""}"><input type="checkbox" data-nti="${t.i}" ${t.h?"checked":""}><span>${mdInline(t.t)}</span>${t.f?`<span class="chip ${!t.h&&t.f<hoy?"bad":""}">${t.f===hoy?"hoy":esc(fechaCorta(t.f))}${t.hr?" "+esc(t.hr)+" 🔔":""}</span>`:""}</label>`).join("")}`;
@@ -186,7 +196,7 @@ function notaDesdeTg(it,lib){const t=String(it.texto||"").trim(),L=t.split("\n")
 CAMPOS_ESC.push("nuX");
 window.addEventListener("load",()=>{
   const nav=$("#tabsB");if(nav&&!nav.querySelector('[data-tb="notas"]'))nav.insertAdjacentHTML("afterbegin",'<button data-tb="notas">🗒️ Notas</button>');
-  if(typeof TB!=="undefined"&&TB.vista==="todo")TB.vista="notas";try{NU.orden=localStorage.getItem("memphisNuOrd")||"editado"}catch(e){}
+  if(typeof TB!=="undefined"&&TB.vista==="todo")TB.vista="notas";try{NU.orden=localStorage.getItem("memphisNuOrd")||"editado";NU.vis=localStorage.getItem("memphisNuVis")!=="0"}catch(e){}
   const vb=window.vBiblio;if(typeof vb==="function")window.vBiblio=function(){if(TB.vista!=="notas"){vaciarNU();return vb.apply(this,arguments)}syncTabsB();
     // si estás escribiendo, no se redibuja el editor (no pierdes el cursor): solo la lista
     const X=$("#nuX");if(X&&document.activeElement&&$("#nu")&&($("#nu").contains(document.activeElement))){refrescarListaNU();return}vNotasU()};
