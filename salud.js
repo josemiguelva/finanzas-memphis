@@ -129,7 +129,7 @@ function saludDeFicha(f){const L=(S.salud||[]).filter(r=>esDe(r,f.nombre)).sort(
 
 // ---------------------------------------------------------------- vista principal
 function vSalud(){if(!S.sintomas)S.sintomas=SINT_DEF.slice();
-  let h=`<div class="cap card"><div class="caprow"><input id="sq" placeholder="«Sofi fiebre 38.5 y tos» · «mañana 7 am cita pediatra Tomás» · «amoxicilina cada 8 horas por 7 días para Ana»" autocomplete="off"><button class="b p" id="sqG">Guardar</button></div>
+  let h=`<div class="cap card"><div class="caprow"><input id="sq" placeholder="«Sofi fiebre 38.5 y tos» · «mañana 7 am cita pediatra Tomás» · «amoxicilina cada 8 horas por 7 días para Ana»" autocomplete="off"><button class="b p bico" id="sqG" title="Guardar (Enter)" aria-label="Guardar">${typeof svgI==="function"?svgI("guardar"):"Guardar"}</button></div>
     <div id="sqP" class="small muted"></div><div class="filters" style="margin:6px 0 0">${Object.entries(STIPOS).map(([k,[i,l]])=>`<button class="b s" data-snuevo="${k}">${i} ${l.split(" /")[0]}</button>`).join("")}</div></div>`;
   h+=TS.vista==="historial"?vHistS():TS.vista==="perfiles"?vPerfilesS():TS.vista==="perfil"?vPerfilS():TS.vista==="sintomas"?vSintomasS():vResumenS();
   $("#view").innerHTML=h;bindSalud();previewQS()}

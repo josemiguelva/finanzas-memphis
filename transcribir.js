@@ -25,12 +25,12 @@ function dictar(el,btn){if(VOZ.rec){pararDictado();return}
   R.onerror=ev=>{const m={"not-allowed":"No hay permiso para usar el micrófono.","service-not-allowed":esBrave()?"Brave no permite el dictado. Ábrelo en Chrome, o graba y transcribe.":"El navegador no permite el dictado aquí.","network":esBrave()?"Brave no permite el dictado (necesita los servidores de Google). Usa Chrome, o graba y transcribe.":"Sin conexión para dictar.","no-speech":"No te escuché. Intenta de nuevo.","audio-capture":"No encuentro el micrófono."}[ev.error];if(m)aviso("🎙️ "+m);pararDictado()};
   R.onend=()=>{if(VOZ.rec===R){try{R.start()}catch(e){pararDictado()}}}; // Android corta tras un silencio: sigue hasta que toques «Parar»
   try{R.start()}catch(e){aviso("No se pudo iniciar el dictado");VOZ.rec=null;return}
-  document.querySelectorAll(".btnDictar").forEach(b=>{if(b===btn){b.classList.add("on");b.innerHTML='<span class="rojo">●</span> Parar'}})}
+  document.querySelectorAll(".btnDictar").forEach(b=>{if(b===btn){b.classList.add("on");b.innerHTML=(typeof svgI==="function"?svgI("stop"):"●")+'<span class="nuLb"> Parar</span>'}})}
 // «punto», «coma», «nueva línea»… dichos en voz alta
 function puntuar(t){t=" "+String(t||"").trim()+" ";const R=[[/\s+punto y aparte\s+/gi,".\n"],[/\s+(nueva l[ií]nea|punto y aparte|salto de l[ií]nea)\s+/gi,"\n"],[/\s+punto y coma\s+/gi,"; "],[/\s+dos puntos\s+/gi,": "],[/\s+coma\s+/gi,", "],[/\s+punto\s+/gi,". "],[/\s+signo de interrogaci[oó]n\s+/gi,"? "],[/\s+(abre|cierra) par[eé]ntesis\s+/gi,m=>/abre/i.test(m)?" (":") "]];
   for(const [r,s] of R)t=t.replace(r,s);t=t.replace(/[ \t]+/g," ").replace(/ ([.,;:?)])/g,"$1").trim();return t.replace(/(^|[.?!]\s+|\n)([a-záéíóúñ])/g,(m,a,b)=>a+b.toUpperCase())}
 function botonDictar(ancla,el,donde){if(!ancla||!el||ancla.parentElement&&ancla.parentElement.querySelector(".btnDictar"))return;if(!dictadoSoportado()&&!esBrave())return;
-  const b=document.createElement("button");b.type="button";b.className="b s btnDictar";b.dataset.txt="🎙️<span class=\"nuLb\"> Dictar</span>";b.innerHTML=b.dataset.txt;b.title="Dictar: hablas y se escribe (di «punto», «coma», «nueva línea»)";
+  const b=document.createElement("button");b.type="button";b.className="b s btnDictar";b.dataset.txt=(typeof svgI==="function"?svgI("mic"):"🎙️")+(el&&/#(iq|qc|sq)\b/.test(String(el))?"":"<span class=\"nuLb\"> Dictar</span>");b.classList.add("bico");b.setAttribute("aria-label","Dictar");b.innerHTML=b.dataset.txt;b.title="Dictar: hablas y se escribe (di «punto», «coma», «nueva línea»)";
   b.onclick=ev=>{ev.preventDefault();dictar(typeof el==="function"?el():el,b)};ancla[donde||"before"](b)}
 
 // ---------------------------------------------------------------- transcribir un audio guardado
@@ -62,7 +62,7 @@ function decorarAudios(raiz){(raiz||document).querySelectorAll("audio[data-mini]
 window.addEventListener("load",()=>{
   new MutationObserver(M=>{for(const m of M)for(const n of m.addedNodes){if(n.nodeType!==1)continue;if(n.tagName==="AUDIO"||n.querySelector&&n.querySelector("audio[data-mini]"))decorarAudios(n.tagName==="AUDIO"?n.parentElement:n)}
     const nx=$("#nuX"),eh=document.querySelector("#nuE .nuEh #nuLeer");if(nx&&eh)botonDictar(eh,()=>$("#nuX"));const da=$("#deAu");if(da&&$("#deX"))botonDictar(da,()=>$("#deX"),"after");
-    const iq=$("#iqG")||document.querySelector(".iqbox button.p");if(iq&&$("#iq"))botonDictar(iq,()=>$("#iq"))}).observe(document.body,{childList:true,subtree:true});
+    const iq=$("#iqG")||document.querySelector(".iqbox button.p");if(iq&&$("#iq"))botonDictar(iq,()=>$("#iq"));const qg=$("#qcG");if(qg&&$("#qc"))botonDictar(qg,()=>$("#qc"))}).observe(document.body,{childList:true,subtree:true});
   document.addEventListener("close",ev=>{if(ev.target&&ev.target.id==="dlg")pararDictado()},true);
   // después de grabar en el editor: transcribe solo (si el intermediario lo permite)
   const ad=window.adjuntarArchivos;if(typeof ad==="function")window.adjuntarArchivos=async function(files){const antes=new Set((typeof ADJ!=="undefined"?ADJ:[]).map(a=>a.sha));const r=await ad.apply(this,arguments);
