@@ -54,3 +54,16 @@ window.addEventListener("load",()=>{
   const ra=window.reorganizarAjustes;if(typeof ra==="function")window.reorganizarAjustes=function(){const r=ra.apply(this,arguments);try{const s=$("#ajs-datos");if(s&&!$("#ajHis")){const n=(S.historial||[]).filter(h=>h.acc==="borró"&&Date.now()-Date.parse(h.t)<7*864e5).length;
       s.insertAdjacentHTML("afterbegin",`<div class="card" id="ajHis"><h2>🕘 Historial de borrados</h2><p class="small">Qué se borró, cuándo, desde qué dispositivo y quién; con ↩ Restaurar (hasta 30 días).${n?` Esta semana: <b>${n}</b>.`:""}</p><div class="filters"><button class="b p" id="hisVer">🕘 Ver historial</button><button class="b s" id="hisPap">🗑 Papelera</button></div></div>`);
       $("#hisVer").onclick=verHistorial;$("#hisPap").onclick=vPapelera}}catch(e){}return r}});
+// ---------------------------------------------------------------- 🗑 UNA SOLA PAPELERA en pantalla
+// Ajustes › Papelera mostraba solo S.papelera; lo borrado en Hogar, Casa, Espacios… queda en S.papelera2.
+// La vista ahora lista y restaura de las dos. Los dos almacenes siguen igual por dentro (sin migrar datos).
+function restaurarPap2(i){const p=(S.papelera2||[])[i];if(!p)return;HIS.restaurando=true;try{const y=structuredClone(p.obj);y.id=uid();y.editado=new Date().toISOString();(S[p.tipo]=S[p.tipo]||[]).push(y);S.papelera2.splice(i,1);
+    const t=tituloHis(p.tipo,p.obj);(S.historial=S.historial||[]).push({id:"h"+uid(),t:new Date().toISOString(),acc:"restauró",tipo:p.tipo,titulo:t,quien:quienSoy(),disp:dispSoy(),ref:p.id||p.tipo+"|"+p.obj.id});changed();HIS.prev=fotoListas();aviso("↩ Restaurado: "+t.slice(0,60))}finally{HIS.restaurando=false}}
+window.addEventListener("load",()=>{const vp=window.vPapelera;if(typeof vp!=="function")return;
+  vPapelera=function(){const r=vp.apply(this,arguments);try{const P2=(S.papelera2||[]).map((p,i)=>({p,i})).sort((a,b)=>String(b.p.fecha).localeCompare(String(a.p.fecha)));if(!P2.length)return r;const B=$("#dlgB");if(!B)return r;
+      const filas=P2.map(({p,i})=>`<tr><td class="small">${esc(String(p.fecha).slice(0,16).replace("T"," "))}</td><td>${esc(HIS_NOM[p.tipo]||p.tipo)}: ${esc(tituloHis(p.tipo,p.obj))}</td><td><button class="b s" data-pp2="${i}">Recuperar</button></td></tr>`).join("");
+      const tb=B.querySelector(".tw table");if(tb)tb.insertAdjacentHTML("beforeend",filas);else B.innerHTML=`<div class="tw"><table><tr><th>Borrado</th><th>Qué</th><th></th></tr>${filas}</table></div>`;
+      B.querySelectorAll("[data-pp2]").forEach(b=>b.onclick=()=>{restaurarPap2(+b.dataset.pp2);vPapelera()});
+      const F=$("#dlgF"),vac=F&&[...F.querySelectorAll("button")].find(b=>/Vaciar papelera/.test(b.textContent));
+      const vaciarTodo=()=>{if(!confirm("¿Vaciar la papelera? No se puede deshacer."))return;S.papelera=[];S.papelera2=[];changed();cerrar()};
+      if(vac){const n=vac.cloneNode(true);vac.replaceWith(n);n.onclick=vaciarTodo}else if(F){F.insertAdjacentHTML("afterbegin",'<button class="b" type="button" id="pp2Vac">Vaciar papelera</button>');$("#pp2Vac").onclick=vaciarTodo}}catch(e){console.warn(e)}return r}});
