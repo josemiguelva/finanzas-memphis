@@ -66,3 +66,16 @@ body[data-mod="ini"] .iacc.vl-tiles>.b{display:inline-flex;flex-direction:column
 body[data-mod="ini"] #iqX{flex:0 0 auto;width:44px;min-width:44px;height:44px;padding:0;font-size:18px;display:inline-grid;place-items:center;border-radius:12px}
 body[data-mod="ini"] .iqbox.busca .caprow #iq{flex:1 1 auto;min-width:0}
 @media (max-width:520px){body[data-mod="ini"] .iqlupa{display:none}}
+/* Salud: tipo de registro en una fila compacta y deslizable; «¿De quién?» con chips pequeños */
+#dlg .seg.vl-tipos{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto;gap:6px;padding:2px 2px 6px;margin:0 0 4px;background:none!important;border:0!important;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}
+#dlg .seg.vl-tipos::-webkit-scrollbar{display:none}
+#dlg .seg.vl-tipos>button{flex:0 0 auto!important;display:inline-flex!important;flex-direction:row!important;align-items:center;gap:6px;min-height:36px!important;height:auto!important;padding:4px 12px!important;border-radius:999px!important;font-size:13.5px!important;border:1px solid var(--line)!important;background:var(--card)!important;color:var(--ink)!important;white-space:nowrap;width:auto!important}
+#dlg .seg.vl-tipos>button.on{background:var(--mod,var(--pri))!important;border-color:var(--mod,var(--pri))!important;color:#fff!important}
+#dlg .seg.vl-tipos>button .icow,#dlg .seg.vl-tipos>button svg{width:16px!important;height:16px!important;margin:0!important}
+#dlg .vl-dequien{margin:6px 0 2px}#dlg .vl-dequien>label{font-size:12.5px;margin-bottom:2px}
+#dlg .vl-dequien .chips{display:flex;flex-wrap:wrap;gap:6px}
+#dlg .vl-dequien .fchip{font-size:13px!important;padding:3px 10px!important;min-height:30px!important}
+#dlg .vl-dequien .fchip .av,#dlg .vl-dequien .fchip svg{transform:scale(.85)}
+#dlg .seg.vl-tipos>button.on svg,#dlg .seg.vl-tipos>button.on .icow{color:#fff!important;stroke:#fff!important}
+#dlg .vl-off{display:none!important}
+#dlg .vl-hasta{min-height:34px;padding:4px 10px;font-size:13px}

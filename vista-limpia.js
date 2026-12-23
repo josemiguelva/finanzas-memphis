@@ -156,6 +156,11 @@ function vlHijo(B,sel){const inc=sel.endsWith("<")?"<":sel.endsWith(">")?">":"",
 function vlArmarMod(){const B=$("#dlgB");if(!B||!$("#dlg").open||!VL.activa()||B.dataset.vl||B.dataset.fx)return;const M=VL_MAPAS.find(m=>B.querySelector(m.ancla));if(!M)return;
   if(typeof fxHora24==="function")["seH","seHF","hoH"].forEach(i=>fxHora24(document.getElementById(i)));
   {const c=document.getElementById("pjC"),p=c&&c.closest(".g2c")&&c.closest(".g2c").nextElementSibling;if(p&&p.tagName==="P"&&/nombre corto/i.test(p.textContent)){c.title=p.textContent.trim();p.classList.add("fx-oculto")}}
+  // Salud: tipo en una fila compacta (deslizable) y «¿De quién?» después de título y fecha, como en los demás formularios
+  if(M.clave==="salud"){const tp=B.querySelector(":scope>.seg [data-stp]");const seg=tp&&tp.parentElement;if(seg)seg.classList.add("vl-tipos");
+    const ff=$("#seFF"),hs=ff&&ff.previousElementSibling;if(ff&&hs&&!ff.value&&!$("#vlHasta")){const ch=document.createElement("button");ch.type="button";ch.id="vlHasta";ch.className="b s vl-hasta";ch.textContent="＋ Hasta qué día";ch.dataset.para=ff.dataset.para||"";ch.hidden=ff.hidden;
+      ff.classList.add("vl-off");hs.classList.add("vl-off");hs.before(ch);ch.onclick=()=>{ff.classList.remove("vl-off");hs.classList.remove("vl-off");ch.remove();ff.focus()}}
+    const per=$("#sePer"),lab=per&&per.previousElementSibling,fe=$("#seF")&&vlHijo(B,"#seF")[0];if(per&&fe&&per.parentElement===B){const w=document.createElement("div");w.className="vl-dequien";if(lab&&lab.tagName==="LABEL")w.appendChild(lab);w.appendChild(per);fe.after(w)}}
   const tras=vlHijo(B,M.tras)[0];if(!tras)return;B.dataset.vl=M.clave;$("#dlg").classList.add("fx","vl-mod");
   const cont=document.createElement("div");cont.className="fx-secs vl-secs";tras.after(cont);const secs=[];
   for(const [id,ico,nombre,sels,res,pri] of M.grupos){const nodos=[...new Set(sels.flatMap(x=>vlHijo(B,x)))].filter(n=>n!==cont&&!n.contains(cont)&&!n.classList.contains("fx-sec"));if(!nodos.length)continue;

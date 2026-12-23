@@ -39,3 +39,9 @@ Pedido: vista limpia y fácil, con lo avanzado en plegables, sin quitar nada (id
 ## 2026.12.23-inicio5 (rama perf/personas) — Personas y Lugares rápidos
 - personas.js: la lista calculaba usosFicha() por cada ficha (recorre todas las notas y movimientos y resuelve cada mención): crecía con fichas × registros × fichas. Ahora un índice de usos con una pasada por las notas y un índice de palabras para movimientos, en caché hasta el siguiente cambio (GEN); y solo se arma la pestaña visible. Con 600 fichas, 3000 notas y 6000 movimientos sintéticos: de 39–77 s a 0,2–0,35 s. Los conteos coinciden con usosFicha() (prueba).
 - Pruebas: nueva t_personas_rapido.py; t_lote1, t_sugper, t_notas2, t_compat OK.
+
+## 2026.12.23-inicio6 (rama perf/personas)
+- diario.js: sin la caja «Escribe algo…» en el Diario; la agenda empieza con la fecha. En la barra de fecha: ＋ (nota completa) y ⋯ (foto, audio, traer de Google .ics, importar de Diarium). Mensaje de día vacío actualizado.
+- salud.js: la escritura rápida solo en Resumen (no en Historial, Perfiles ni Síntomas).
+- vista-limpia.js/.css: editor de Salud con el tipo en una fila compacta deslizable (los 8 tipos), «¿De quién?» después de título y fecha con chips pequeños, y «＋ Hasta qué día» plegado cuando está vacío.
+- Pruebas: t_diabuscar y t_vista ampliadas; t_iconos actualizada (la caja ya no existe). Suite completa OK.
