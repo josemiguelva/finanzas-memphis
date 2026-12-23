@@ -56,3 +56,15 @@ Pedido: vista limpia y fácil, con lo avanzado en plegables, sin quitar nada (id
 - vista-limpia.js/.css: al sacar una foto o subir un archivo aparece una tarjeta (no bloquea): en Finanzas «¿Qué es?» (Factura, Comprobante, Foto del producto, Garantía, Manual…) y en todos los módulos renombrar cuando el nombre es genérico (sugiere el título de la nota). Solo cambia a.nombre y a.tipoDoc (campos existentes); el archivo cifrado no se toca. En Finanzas se abre la pestaña Soportes para mostrarla.
 - app.js: DOCT añade «Foto del producto» y «Manual» (tipoDoc es texto libre; sin cambio de modelo).
 - Pruebas: nueva t_adjnombre.py; t_fxfin, t_fin, t_pegar, t_notas, t_notas2, t_compat, t_voz, t_recibo, t_vista, t_fxdiario, t_dia, t_smoke, t_lote1 OK.
+
+## 2026.12.23-viajes1 — Viajes: mejoras sin cambios de datos
+- `viajes3.js` (nuevo, cargado tras `viajes2.js`; en `index.html` y `FILES` de `sw.js`):
+  - Modo solo (plan sin personas): la pestaña Saldos pasa a «📊 Presupuesto» (asignado, gastado, te queda, aviso ≥80 %, promedio diario y cuánto puedes gastar por día). Quita «Te deben/Tu parte».
+  - Saldos con personas: «📊 Por persona y categoría» plegado (categoría tomada del movimiento de Finanzas ligado).
+  - Botón ⋯ del plan: copiar resumen para WhatsApp, exportar CSV (Excel), descargar fotos del plan en .zip (carpetas por día, sin compresión), enlace de álbum (Google Fotos/OneDrive/iCloud: se guarda como nota del Diario con adjunto tipo enlace), agregar el plan a la agenda, compartir, editar.
+  - Plan: 📅 por actividad abre el evento del Diario prellenado (✓ si ya existe); «☑️ A mis tareas» crea/actualiza la nota «🎒 Pendientes: …» con casillas; tarjeta «📍 Lugares» (lugar del plan, de las notas y de la ubicación de las fotos) con enlace al mapa y «añadir lugar por visitar» (ítem del plan con 📍).
+  - Editor del Diario: ⋯ › «Crear plan de gastos con esta actividad» (nombre, fechas y lugar).
+- `formularios-mapas.js`: `fxOpcionesVista` acepta extensiones vía `window.FXMX` (sin cambiar lo existente).
+- `vista-limpia.css`: estilos de barras y plegables (`.v3b`, `.v3det`).
+- Datos: no se añaden campos ni se cambia el modelo; solo se crean notas/eventos/ítems con los campos existentes.
+- Pruebas: nueva `t_viajes3.py` (412/1280) TODO OK; t_viajes, t_viajes_personas, t_compartir, t_vista, t_smoke, t_fxfin, t_lote1, t_compat: TODO OK.

@@ -229,7 +229,8 @@ window.addEventListener("load",()=>{
 
 // Menú ⋯: expandir o plegar las secciones opcionales (idea de la revisión de ChatGPT). Nunca pliega una sección con el foco,
 // con un campo inválido o mientras se graba audio.
-function fxOpcionesVista(raiz){raiz=raiz||document.querySelector("#dlgB");if(!raiz)return[];const secs=()=>[...raiz.querySelectorAll("details.fx-sec,details.vl-det")].filter(s=>!s.hidden&&!s.closest("[data-e5p][hidden]"));
+function fxOpcionesVista(raiz){raiz=raiz||document.querySelector("#dlgB");if(!raiz)return[];const ext=(window.FXMX||[]).flatMap(f=>{try{return f()||[]}catch(e){return[]}});if(ext.length)return[...ext,...fxOpcionesVista2(raiz)];return fxOpcionesVista2(raiz)}
+function fxOpcionesVista2(raiz){const secs=()=>[...raiz.querySelectorAll("details.fx-sec,details.vl-det")].filter(s=>!s.hidden&&!s.closest("[data-e5p][hidden]"));
   if(!secs().length)return[];
   return[["＋","Expandir todas las secciones",()=>secs().forEach(s=>s.open=true)],
     ["−","Plegar las secciones opcionales",()=>secs().forEach(s=>{if(!s.contains(document.activeElement)&&!s.querySelector(':invalid,[aria-invalid="true"]')&&!(typeof GRAB!=="undefined"&&GRAB&&s.querySelector("#deAu")))s.open=false})],"—"]}
