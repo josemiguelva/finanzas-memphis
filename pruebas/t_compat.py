@@ -17,7 +17,7 @@ async def c(pg,W):
   check(same,f'[{W}] los datos existentes no cambian')
   # 3) editar un movimiento con un campo nuevo no lo borra
   await pg.evaluate('()=>{S.mov[0].campoFuturo="guardar"}'); await pg.evaluate('()=>{irModulo("fin");editar(S.mov[0].id)}'); await pg.wait_for_timeout(700)
-  await pg.click('[data-e5="ban"]'); await pg.fill('#eN','nota x'); await pg.click('#dlgF button.p'); await pg.wait_for_timeout(500)
+  await pg.click('[data-e5="esen"]'); await pg.fill('#eN','nota x'); await pg.click('#dlgF button.p'); await pg.wait_for_timeout(500)
   check(await pg.evaluate('S.mov[0].campoFuturo==="guardar"'),f'[{W}] editar y guardar un movimiento conserva el campo nuevo')
   await pg.evaluate('()=>{S.diario.push({id:"dCF",tipo:"nota",titulo:"Con campo futuro",texto:"x",fecha:"2026-12-01",hora:"",adjuntos:[],enlaces:[],alertas:[],creado:new Date().toISOString(),editado:"",versiones:[],campoFuturoD:7});changed();editarD("dCF")}'); await pg.wait_for_timeout(700); idd=await pg.evaluate('ED.id')
   await pg.fill('#deX','texto cambiado'); await pg.click('#dlgF button.p'); await pg.wait_for_timeout(500)

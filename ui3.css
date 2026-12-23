@@ -414,3 +414,13 @@ body.nuArr #nuS [data-ns="lib"],body.nuArr #nuS [data-ns="sinlib"]{outline:1px d
 @media (max-width:800px){.nuVT{top:44px}}
 @media (max-width:800px){.nuLb{display:none}.nuEh .b{white-space:nowrap;min-width:36px}#nuSt{font-size:11px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
 #ctxMenu{overscroll-behavior:contain}
+#viMap,#viAlb,#viDia{display:none!important}
+/* Personas · Lugares · Temas en pestañas (al buscar se ven todos) */
+.pv-per [data-pvk]:not([data-pvk="per"]),.pv-lug [data-pvk]:not([data-pvk="lug"]),.pv-tem [data-pvk]:not([data-pvk="tem"]){display:none!important}
+.pv:not(.pv-todo) .g2{display:block}
+.pv-lug .pgrp[data-pg="lugares"],.pv-tem .pgrp[data-pg="temas"]{border:0}
+.ps4 .ps4q{padding:4px 8px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit}
+.ps4 .ps4s:empty{display:none}
+/* Notas: lateral con scroll propio, secciones plegables y filtro */
+.nu{grid-template-rows:minmax(0,1fr)}.nuS{min-height:0;overscroll-behavior:contain}
+.nuPl{border:0;background:none;color:inherit;font:inherit;cursor:pointer;padding:0;display:flex;gap:6px;align-items:center}.nuPl i{font-style:normal;color:var(--mut);font-size:12px}

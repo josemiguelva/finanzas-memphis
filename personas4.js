@@ -12,14 +12,29 @@ function grupoPer(){const L=fichasPer(),fam=L.filter(f=>typeof esFamP==="functio
   if(typeof gradoFam==="function")fam.sort((a,b)=>(gradoFam(a)||9)-(gradoFam(b)||9)||a.nombre.localeCompare(b.nombre,"es"));return{fam,otros}}
 // id: identificador del bloque; sel: Set de ids de fichas; cambio(id, on): avisa cada toque
 function filaPersonas(id,sel,cambio,titulo){PS4[id]={sel:new Set(sel),cambio,otros:false,titulo:titulo||"👥 ¿Con quién?"};return`<div class="ps4" id="${id}"></div>`}
-function pintarPS4(id){const box=$("#"+id),E=PS4[id];if(!box||!E)return;const {fam,otros}=grupoPer(),selOt=otros.filter(f=>E.sel.has(f.id)),resto=otros.filter(f=>!E.sel.has(f.id));
-  const chip=f=>`<button type="button" class="fchip ps4c ${E.sel.has(f.id)?"on":""}" data-ps="${esc(f.id)}" aria-pressed="${E.sel.has(f.id)}">${typeof avatarN==="function"?avatarN(f.nombre,18)+" ":""}${esc(f.nombre)}</button>`;
-  box.innerHTML=`<div class="ps4t">${E.titulo}${E.sel.size?` <span class="small muted">· ${E.sel.size}</span>`:""}</div><div class="ps4f">${fam.map(chip).join("")}${selOt.map(chip).join("")}${resto.length?`<button type="button" class="fchip ps4m" data-psm>${E.otros?"− Ocultar":"➕ Otras ("+resto.length+")"}</button>`:""}<button type="button" class="fchip ps4m" data-psn>＋ Nueva</button></div>${E.otros&&resto.length?`<div class="ps4f ps4o">${resto.slice(0,60).map(chip).join("")}</div>`:""}`;
-  box.querySelectorAll("[data-ps]").forEach(b=>b.onclick=()=>{const fid=b.dataset.ps,on=!E.sel.has(fid);on?E.sel.add(fid):E.sel.delete(fid);try{E.cambio&&E.cambio(fid,on)}catch(e){console.warn(e)}pintarPS4(id)});
-  const m=box.querySelector("[data-psm]");if(m)m.onclick=()=>{E.otros=!E.otros;pintarPS4(id)};
-  box.querySelector("[data-psn]").onclick=()=>{const n=(prompt("Nombre de la persona")||"").trim();if(!n)return;let f=typeof fichaDe==="function"?fichaDe(n,"persona"):null;
+// Dic 2026: en vez de muchas burbujas, un campo de búsqueda con sugerencias. Se ven las personas elegidas (✕ para quitar)
+// y, como atajo, solo las 2 usadas más recientemente. Escribe para buscar por nombre o apodo; Enter elige la primera o crea una nueva.
+function recientesPer(n){const P=new Set(fichasPer().map(f=>f.id)),out=[];const V=[...(S.vinculos||[])].filter(v=>!v.no).sort((a,b)=>String(b.creado||"").localeCompare(String(a.creado||"")));
+  for(const v of V){for(const k of [v.a,v.b]){const id=String(k||"").startsWith("f:")?String(k).slice(2):"";if(id&&P.has(id)&&!out.includes(id))out.push(id)}if(out.length>=n)break}
+  if(out.length<n){const {fam}=grupoPer();for(const f of fam){if(out.length>=n)break;if(!out.includes(f.id))out.push(f.id)}}return out.slice(0,n)}
+function pintarPS4(id){const box=$("#"+id),E=PS4[id];if(!box||!E)return;const L=fichasPer(),porId=new Map(L.map(f=>[f.id,f]));E.q=E.q||"";
+  const chip=(f,on)=>`<button type="button" class="fchip ps4c ${on?"on":""}" data-ps="${esc(f.id)}" aria-pressed="${on}" ${on?'title="Quitar"':""}>${typeof avatarN==="function"?avatarN(f.nombre,18)+" ":""}${esc(f.nombre)}${on?" ✕":""}</button>`;
+  const sel=[...E.sel].map(x=>porId.get(x)).filter(Boolean),rec=recientesPer(2).filter(x=>!E.sel.has(x)).map(x=>porId.get(x)).filter(Boolean);
+  box.innerHTML=`<div class="ps4t">${E.titulo}${E.sel.size?` <span class="small muted">· ${E.sel.size}</span>`:""}</div><div class="ps4f">${sel.map(f=>chip(f,true)).join("")}${rec.map(f=>chip(f,false)).join("")}<input class="ps4q" type="search" placeholder="🔎 Buscar o añadir persona…" autocomplete="off" value="${esc(E.q)}" style="flex:1;min-width:150px"></div><div class="ps4f ps4o ps4s"></div>`;
+  const q=box.querySelector(".ps4q"),S2=box.querySelector(".ps4s");
+  const toca=(fid,on)=>{on?E.sel.add(fid):E.sel.delete(fid);try{E.cambio&&E.cambio(fid,on)}catch(e){console.warn(e)}};
+  const nueva=n=>{n=n.trim();if(!n)return;let f=typeof fichaDe==="function"?fichaDe(n,"persona"):null;
     if(!f){f={id:uid(),nombre:n,tipo:"persona",alias:[],nota:"",creado:new Date().toISOString(),editado:"",datos:normDatosP({})};(S.fichas=S.fichas||[]).push(f);changed()}
-    E.sel.add(f.id);try{E.cambio&&E.cambio(f.id,true)}catch(e){}pintarPS4(id)}}
+    if(!E.sel.has(f.id))toca(f.id,true);E.q="";pintarPS4(id);const q2=$("#"+id+" .ps4q");if(q2)q2.focus()};
+  const sug=()=>{const t=normK(q.value.trim());E.q=q.value;if(!t){S2.innerHTML="";return[]}
+    const M=L.filter(f=>!E.sel.has(f.id)).map(f=>{const ns=[f.nombre,...(f.alias||[])].map(normK);return[f,ns.some(x=>x.startsWith(t))?0:ns.some(x=>x.split(/\s+/).some(w=>w.startsWith(t)))?1:ns.some(x=>x.includes(t))?2:9]}).filter(x=>x[1]<9).sort((a,b)=>a[1]-b[1]||a[0].nombre.localeCompare(b[0].nombre,"es")).slice(0,6).map(x=>x[0]);
+    const exacto=L.some(f=>normK(f.nombre)===t);
+    S2.innerHTML=M.map(f=>chip(f,false)).join("")+(exacto?"":`<button type="button" class="fchip ps4m" data-psn>＋ Crear «${esc(q.value.trim())}»</button>`);
+    S2.querySelectorAll("[data-ps]").forEach(b=>b.onclick=()=>{toca(b.dataset.ps,true);E.q="";pintarPS4(id);const q2=$("#"+id+" .ps4q");if(q2)q2.focus()});
+    const n=S2.querySelector("[data-psn]");if(n)n.onclick=()=>nueva(q.value);return M};
+  q.oninput=sug;q.onkeydown=ev=>{if(ev.key!=="Enter")return;ev.preventDefault();const M=sug();if(M.length){toca(M[0].id,true);E.q="";pintarPS4(id);const q2=$("#"+id+" .ps4q");if(q2)q2.focus()}else nueva(q.value)};
+  box.querySelectorAll(".ps4f:not(.ps4s) [data-ps]").forEach(b=>b.onclick=()=>{const fid=b.dataset.ps;toca(fid,!E.sel.has(fid));pintarPS4(id)});
+  if(E.q)sug()}
 const ligadasPer=key=>key&&typeof ligados==="function"?(ligados(key)||[]).map(x=>String(x.key||"")).filter(k=>k.startsWith("f:")).map(k=>k.slice(2)).filter(id=>(S.fichas||[]).some(f=>f.id===id&&f.tipo==="persona")):[];
 
 // gastos: igual que el lugar, si el movimiento es nuevo se liga al guardar

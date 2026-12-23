@@ -7,7 +7,7 @@ async def c(pg,W):
   check(await pg.locator('#nuPer').count()==1 and await pg.locator('#nuRelW #relBox').count()==1,f'[{W}] personas y relacionado en la nota')
   await pg.click('#nuPer [data-ps="fp1"]') if await pg.locator('#nuPer [data-ps="fp1"]').count() else None
   if not await pg.evaluate('ligados("b:b3").some(v=>v.key==="f:fp1")'):
-    await pg.click('#nuPer [data-psm]'); await pg.wait_for_timeout(100); await pg.click('#nuPer [data-ps="fp1"]')
+    await pg.fill('#nuPer .ps4q','Ana'); await pg.wait_for_timeout(150); await pg.click('#nuPer .ps4s [data-ps="fp1"]')
   await pg.wait_for_timeout(200)
   check(await pg.evaluate('ligados("b:b3").some(v=>v.key==="f:fp1")'),f'[{W}] persona ligada a la nota')
   check('Ana Prueba' in await pg.inner_text('#nuRelW #relBox'),f'[{W}] aparece en Relacionado')

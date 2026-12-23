@@ -9,7 +9,7 @@
 const RE_COMI=/([@#])["“]([^"”\n]{1,80})["”]/g;
 const sinComillas=t=>String(t||"").replace(RE_COMI,"$1[$2]");
 MIGRAR_EXTRA.push(st=>{for(const e of st.diario||[])for(const k of ["texto","titulo"])if(typeof e[k]==="string"&&e[k].includes("@")||typeof e[k]==="string"&&e[k].includes("#")){const v=sinComillas(e[k]);if(v!==e[k])e[k]=v}});
-const CAMPOS_ESC=["deX","deT","bX","seX","qc","iq","bq0","fiNo","etDe"];
+const CAMPOS_ESC=["deX","deT","bX","seX","qc","iq","bq0","fiNo","etDe","eN"];
 document.addEventListener("input",ev=>{const X=ev.target;if(!X||!CAMPOS_ESC.includes(X.id))return;const v=X.value;if(!/[@#]["“][^"”\n]{1,80}["”]/.test(v))return;
   const p=X.selectionStart,antes=sinComillas(v.slice(0,p));X.value=antes+sinComillas(v.slice(p));X.setSelectionRange(antes.length,antes.length)},true);
 // ---------------------------------------------------------------- lugares: «su oficina» no es tu oficina
@@ -89,7 +89,7 @@ window.addEventListener("load",()=>{
 // ---------------------------------------------------------------- Editor de notas y actividades
 const ED={recs:[],lig:new Set(),lugar:null,id:"",creado:""};
 function pintaRecsEd(){const box=$("#edRec");if(!box)return;const X=$("#deX"),hay=X?sacarRecordatorio(X.value):null,ya=hay&&ED.recs.some(r=>r.fecha===hay.fecha&&(r.hora||"")===(hay.hora||""));
-  box.innerHTML=`<div class="edlbl">⏰ Recordatorios <span class="small muted">— te avisan por Telegram (sin hora: 8:00 a. m.)</span></div>
+  box.innerHTML=`<div class="edlbl">⏰ Recordatorios <span class="small muted">— llegan como notificación de Memphis en tu teléfono y/o por Telegram, según lo que tengas activado (sin hora: 08:00)</span></div>
    <div class="dchips">${ED.recs.map((r,i)=>`<span class="dchip rec ${r.hecho?"off":""}">⏰ ${esc(fechaBonitaE(r.fecha,r.hora))}${r.txt?" · "+esc(r.txt.slice(0,50)):""}<a href="#" data-rx="${i}" title="Quitar">✕</a></span>`).join("")}
     ${hay&&!ya?`<span class="dchip rec off">¿${esc(fechaBonitaE(hay.fecha,hay.hora||"08:00"))} · «${esc(hay.txt.slice(0,40))}»? <a href="#" id="edRecSi">Sí, crear</a></span>`:""}
     <button class="b s" id="edRecN" type="button">＋ Recordatorio</button></div>
@@ -186,7 +186,7 @@ function evaluarAt(el){if(!el||!CAMPOS_ESC.includes(el.id)){cerrarAt();return}co
 function reemplazarToken(el,txt){const v=el.value,fin=el.selectionStart;el.value=v.slice(0,AT.ini)+txt+v.slice(fin);const c=AT.ini+txt.length;el.setSelectionRange(c,c);el.dispatchEvent(new Event("input",{bubbles:true}));el.focus()}
 function enLinea(el,pref){const v=el.value,p=el.selectionStart,i=v.lastIndexOf("\n",p-1)+1;el.value=v.slice(0,i)+pref+v.slice(i);el.setSelectionRange(p+pref.length,p+pref.length);el.dispatchEvent(new Event("input",{bubbles:true}));el.focus()}
 function envolverSel(el,a,b,ph){const s=el.selectionStart,e=el.selectionEnd,sel=el.value.slice(s,e)||ph;el.value=el.value.slice(0,s)+a+sel+b+el.value.slice(e);el.setSelectionRange(s+a.length,s+a.length+sel.length);el.dispatchEvent(new Event("input",{bubbles:true}));el.focus()}
-function pendienteLigar(el,x){if(!x.key)return;if(el.id==="deX"||el.id==="deT"){if(x.proy&&$("#deProy")){$("#deProy").value=x.proy;return}if(x.lugar){ED.lugar=x.lugar;if($("#deL"))$("#deL").value=x.lugar}else if(!x.key.startsWith("f:"))ED.lig.add(x.key);pintaRelEd()}
+function pendienteLigar(el,x){if(!x.key)return;if(el.id==="eN"){ligarDesdeNotaMov(x);return}if(el.id==="deX"||el.id==="deT"){if(x.proy&&$("#deProy")){$("#deProy").value=x.proy;return}if(x.lugar){ED.lugar=x.lugar;if($("#deL"))$("#deL").value=x.lugar}else if(!x.key.startsWith("f:"))ED.lig.add(x.key);pintaRelEd()}
   else if(el.id==="qc"){if(!x.key.startsWith("f:"))QCS.st.lig.add(x.key)}else if(el.id==="iq"){if(!x.key.startsWith("f:"))INI2.st.lig.add(x.key)}}
 function elegirAt(i){const x=AT.items[i],el=AT.el;if(!x||!el)return;const solo=AT.solo;AT.solo="";
   if(x.cmd){const [k,,,mk,modo]=x.cmd;reemplazarToken(el,"");cerrarAt();
@@ -227,3 +227,9 @@ function ayudaAtajos(){const f=(k,d)=>`<tr><td><code>${k}</code></td><td>${d}</t
    <h3>Las tres horas de una nota</h3><p class="small">✍️ <b>Escrita</b>: cuándo la anotaste (al pie, se puede cambiar). 🕑 <b>Cuándo pasó o cuándo es</b>: la fecha y hora del hecho («hoy a las 2 pm»). ⏰ <b>Recordatorios</b>: los que tú pongas; puedes tener varios en una misma nota o actividad. Una nota <b>no avisa</b> si no tiene ⏰.</p>`;
   if($("#dlg").open){let d=$("#ayAt");if(!d){d=document.createElement("dialog");d.id="ayAt";document.body.appendChild(d)}d.innerHTML=`<h2>⌨ Atajos de escritura</h2>${html}<div class="filters"><button class="b p" id="ayAtC">Entendido</button></div>`;d.showModal();$("#ayAtC").onclick=()=>d.close()}
   else dlg("⌨ Atajos de escritura",html,[["Entendido","p",cerrar]])}
+
+// 💬 nota del movimiento: @persona la marca en «¿Para quién o con quién?», @lugar liga el lugar y lo demás se liga como relacionado
+function ligarDesdeNotaMov(x){try{const k=String(x.key||"");if(!k)return;const f=k.startsWith("f:")?(S.fichas||[]).find(y=>y.id===k.slice(2)):null;
+  if(f&&f.tipo==="lugar"&&typeof ligarLugarMov==="function"){ligarLugarMov(f);return}
+  if(f&&f.tipo==="persona"&&typeof PS4!=="undefined"&&PS4.ps4M){const E=PS4.ps4M;if(!E.sel.has(f.id)){E.sel.add(f.id);try{E.cambio&&E.cambio(f.id,true)}catch(e){}if(typeof pintarPS4==="function")pintarPS4("ps4M")}return}
+  const id=typeof PS4M!=="undefined"&&PS4M.id;if(id&&(S.mov||[]).some(m=>m.id===id)&&typeof ligar==="function")ligar("m:"+id,k)}catch(e){console.warn("nota del movimiento",e)}}

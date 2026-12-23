@@ -50,7 +50,6 @@ async def c2(pg,W):
   P=await pg.evaluate('S.grupos[0].plan'); check(len(P)==2 and P[0]['hora']=='15:00' and P[1]['tipo']=='llevar',f'[{W}] itinerario y lista para llevar')
   await pg.check(f'[data-plh="{P[1]["id"]}"]'); await pg.wait_for_timeout(300); check(await pg.evaluate('S.grupos[0].plan[1].hecho'),f'[{W}] marcar ítem de la lista')
   await pg.click('[data-vsub="crono"]'); await pg.wait_for_timeout(300); check('Check-in hotel' in await pg.inner_text('#view'),f'[{W}] lo planeado aparece en la cronología')
-  await pg.click('#viAlb'); await pg.wait_for_timeout(600)
-  ok=await pg.evaluate('MOD==="dia"&&TD.vista==="mapa"&&MAPA.desde==="2026-12-20"&&MAPA.hasta==="2026-12-22"&&MAPA.modo==="album"')
-  check(ok,f'[{W}] «Álbum en el mapa» abre el mapa con las fechas del viaje')
+  # el mapa de Memphis se quitó (dic 2026): sus botones no se muestran
+  check(not await pg.locator('#viAlb').is_visible() and not await pg.locator('#viDia').is_visible(),f'[{W}] sin botones de mapa en el viaje')
 correr(8865,c2,(1280,412))

@@ -154,3 +154,6 @@
 #dlg.fx-d{--fx-acc:#b8740e}
 :root[data-tema="oscuro"] #dlg.fx-d{--fx-acc:#f0b54a}
 @media (prefers-color-scheme:dark){:root:not([data-tema="claro"]):not([data-tema="suave"]):not([data-tema="rosa"]) #dlg.fx-d{--fx-acc:#f0b54a}}
+/* 💬 nota del movimiento en la primera pestaña */
+#dlg.fx-f .fx-nota{margin:8px 0 2px}#dlg.fx-f .fx-nota input{width:100%}
+#dlg.fx-f .fx-nacc{display:flex;gap:6px;margin-top:4px}

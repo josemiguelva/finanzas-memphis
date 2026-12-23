@@ -20,7 +20,7 @@ function evolucionS(id,evoId){const r=(S.salud||[]).find(x=>x.id===id);if(!r)ret
   const volver=!!($("#dlg").open&&$("#evoBox,#dlgB .mdv")),e0=evoId?r.evo.find(e=>e.id===evoId):null,eid=e0?e0.id:uid();const fin=()=>{if(volver)verS(r.id);else{cerrar();render()}};
   let F=e0?(r.adjuntos||[]).filter(a=>a.evo===eid).map(a=>({...a})):[],tocoHora=!!e0;
   dlg(e0?"✏️ Editar anotación":"✍️ ¿Cómo sigue?",`<div class="small muted">${esc(limpiaMen(r.titulo)||sNom(r.tipo))} · ${r.personas.map(esc).join(", ")}</div>
-    <div class="filters"><input type="date" id="evF" value="${e0?e0.f:hoyISO()}"><input type="time" id="evH" value="${e0?e0.h:ahoraHM()}"><input id="evT" placeholder="🌡 temp." style="width:80px" value="${e0&&e0.temp?e0.temp:""}"></div>
+    <div class="filters"><input type="date" id="evF" value="${e0?e0.f:hoyISO()}"><input type="time" id="evH" value="${e0?e0.h:ahoraHM()}"><input id="evT" placeholder="🌡 temp." style="width:80px" value="${e0&&e0.temp?e0.temp:""}"><input id="evL" list="evLl" placeholder="📍 Lugar (opcional)" style="flex:1;min-width:140px" value="${esc(e0&&e0.lug||"")}"><datalist id="evLl">${(S.fichas||[]).filter(f=>f.tipo==="lugar").map(f=>`<option value="${esc(f.nombre)}">`).join("")}</datalist></div>
     <textarea id="evX" rows="4" style="width:100%" placeholder="Ej.: menos hinchado; ya apoyo el pie; me puse hielo a las 8">${esc(e0?e0.t:"")}</textarea>
     <div class="filters"><label class="b s" style="cursor:pointer">📷 Tomar foto<input type="file" id="evCam" accept="image/*" capture="environment" hidden></label><label class="b s" style="cursor:pointer">🖼 Elegir fotos<input type="file" id="evGal" accept="image/*" multiple hidden></label></div>
     <div id="evFotos" class="gal"></div><div id="evNota" class="small muted"></div>
@@ -29,7 +29,7 @@ function evolucionS(id,evoId){const r=(S.salud||[]).find(x=>x.id===id);if(!r)ret
       if(typeof deshacer==="function")deshacer("Anotación borrada",()=>{Object.assign(r,antes);changed();verS(r.id)})}]]:[]),
     ["Cancelar","",cerrar],[e0?"Guardar":"Anotar","p",()=>{const f=$("#evF").value||hoyISO(),h=$("#evH").value,t=$("#evX").value.trim(),tp=parseFloat(String($("#evT").value).replace(",","."));
       if(!t&&!tp&&!F.length){alert("Escribe algo o agrega una foto");return}const ah=new Date().toISOString();
-      const e={id:eid,f,h,t,creado:e0?e0.creado:ah};if(tp>=30&&tp<=45)e.temp=tp;if(e0&&e0.sig)e.sig=true;
+      const e={id:eid,f,h,t,creado:e0?e0.creado:ah};const lg=($("#evL")&&$("#evL").value||"").trim();if(lg)e.lug=lg.slice(0,300);if(tp>=30&&tp<=45)e.temp=tp;if(e0&&e0.sig)e.sig=true;
       if(e0)r.evo[r.evo.indexOf(e0)]=e;else{if($("#evS")&&$("#evS").checked){e.sig=true;if((!r.fechaFin||r.fechaFin<f)&&f>=r.fecha)r.fechaFin=f}r.evo.push(e)}
       r.adjuntos=[...(r.adjuntos||[]).filter(a=>a.evo!==eid),...F.map(a=>({...a,evo:eid}))];
       if(tp>=35&&tp<=43&&(!r.medidas.temp||tp>r.medidas.temp))r.medidas.temp=tp;
@@ -46,7 +46,7 @@ const fotosR=r=>(r.adjuntos||[]).filter(a=>a.tipo!=="enlace"&&esImg(a)).map(a=>{
 const cuandoEvo=c=>`${fechaCorta(c.slice(0,10))}${c.slice(11,16)&&c.slice(11,16)!=="00:00"?" · "+c.slice(11,16):""}`;
 function lineaEvoS(r){const E=[...(r.evo||[])].sort((a,b)=>(a.f+(a.h||"")).localeCompare(b.f+(b.h||"")));if(!E.length)return"";const nf=fotosR(r).length;
   const fila=e=>{const F=(r.adjuntos||[]).filter(a=>a.evo===e.id&&a.tipo!=="enlace");return`<div class="evoit" style="border-left:3px solid var(--acc,#888);padding:2px 0 6px 10px;margin:6px 0">
-      <div class="small"><b>${esc(fechaCorta(e.f))}${e.h?" · "+esc(e.h):""}</b>${e.temp?" · 🌡 "+e.temp+" °C":""}${e.sig?" · <span class='muted'>"+esc(sigueTxt(r))+"</span>":""} <a href="#" data-evoe="${esc(e.id)}" title="Editar" style="text-decoration:none">✏️</a></div>
+      <div class="small"><b>${esc(fechaCorta(e.f))}${e.h?" · "+esc(e.h):""}</b>${e.temp?" · 🌡 "+e.temp+" °C":""}${e.lug?" · 📍 "+esc(e.lug):""}${e.sig?" · <span class='muted'>"+esc(sigueTxt(r))+"</span>":""} <a href="#" data-evoe="${esc(e.id)}" title="Editar" style="text-decoration:none">✏️</a></div>
       ${e.t?`<div class="mdv">${mdF(e.t,e.f)}</div>`:""}
       ${F.filter(esImg).length?`<div class="gal">${F.filter(esImg).map(a=>`<span style="position:relative;display:inline-block"><img data-mini="${a.sha}" data-ver="${a.sha}" alt="foto" loading="lazy">${a.tom?`<span class="small" style="position:absolute;left:2px;bottom:2px;background:#000a;color:#fff;padding:0 4px;border-radius:4px">${esc(hmE(a.tom))}</span>`:""}</span>`).join("")}</div>`:""}</div>`};
   return`<div class="card" id="evoBox" style="margin-top:8px"><div class="filters" style="justify-content:space-between;align-items:center"><b>🕒 Cómo ha seguido (${E.length})</b>
@@ -65,3 +65,16 @@ function bindEvoS(r){const B=$("#evoBox");if(!B)return;
   B.querySelectorAll("[data-evon]").forEach(b=>b.onclick=()=>evolucionS(r.id));
   if($("#evoCmp"))$("#evoCmp").onclick=()=>compararFotosS(r)}
 window.addEventListener("load",()=>{const v0=verS;verS=function(id){v0(id);const r=(S.salud||[]).find(x=>x.id===id);if(r)bindEvoS(r)}});
+
+// ---------------------------------------------------------------- sincronización: no perder anotaciones de «Cómo sigue»
+// Si el mismo registro se editó en dos equipos a la vez, la fusión elegía la versión entera de uno y perdía las
+// anotaciones nuevas del otro. Ahora, en ese caso (conflicto real), se unen las anotaciones y sus fotos por id.
+window.addEventListener("load",()=>{const fu=window.fusionar;if(typeof fu!=="function")return;
+  window.fusionar=function(R){let conf=[];try{const base=S._baseS||{},L=new Map((S.salud||[]).map(x=>[x.id,x])),RM=new Map(((R&&R.salud)||[]).map(x=>[x.id,x]));
+      for(const [id,l] of L){const r=RM.get(id);if(!r)continue;const hl=huellaS(l),hr=huellaS(r),b=base[id];if(hl!==hr&&hl!==b&&hr!==b)conf.push({id,l:structuredClone(l),r:structuredClone(r)})}}catch(e){conf=[]}
+    const res=fu.apply(this,arguments);
+    try{for(const {id,l,r} of conf){const x=(S.salud||[]).find(y=>y.id===id);if(!x)continue;const otro=x.editado===l.editado&&JSON.stringify(x.evo||[])===JSON.stringify(l.evo||[])?r:l;
+        const ids=new Set((x.evo||[]).map(e=>e.id));const nuevos=(otro.evo||[]).filter(e=>!ids.has(e.id));if(!nuevos.length)continue;
+        x.evo=[...(x.evo||[]),...nuevos].sort((a,b)=>(a.f+(a.h||"")).localeCompare(b.f+(b.h||"")));const nid=new Set(nuevos.map(e=>e.id)),sh=new Set((x.adjuntos||[]).map(a=>a.sha||a.url));
+        x.adjuntos=[...(x.adjuntos||[]),...(otro.adjuntos||[]).filter(a=>a.evo&&nid.has(a.evo)&&!sh.has(a.sha||a.url))];if(res&&typeof res==="object")res.cambioLocal=true}}catch(e){console.warn("fusión de seguimiento",e)}
+    return res}});

@@ -53,7 +53,9 @@ function pegarUbicacion(cb){dlgLugar("📍 Pegar o buscar una ubicación",`<p cl
 function fichaLugar(nombre){nombre=String(nombre||"").trim();if(!nombre)return null;const n=nombre.toLowerCase();return(S.fichas||[]).find(f=>f.tipo==="lugar"&&f.datos&&f.datos.geo&&(f.nombre.toLowerCase()===n||(f.alias||[]).some(a=>String(a).toLowerCase()===n)))||null}
 function geoDe(o,tipo){if(!o)return null;try{if(tipo==="m"){const f=typeof lugarDeMov==="function"?lugarDeMov(o.id):null;if(f&&f.datos&&f.datos.geo)return{...f.datos.geo,nombre:f.nombre}}
   if(tipo==="f"&&o.datos&&o.datos.geo)return{...o.datos.geo,nombre:o.nombre};const f=fichaLugar(o.lugar);if(f)return{...f.datos.geo,nombre:f.nombre};const a=(o.adjuntos||[]).find(x=>x.geo);if(a)return{...a.geo,nombre:"foto"};const p=o.lugar&&leerUbicacion(o.lugar);if(p&&p.lat!=null)return p}catch(e){}return null}
-function accionesGeo(g){return g?["—",["🗺️","Ver en el mapa de Memphis",()=>{MAPA.foco=g;TD.vista="mapa";if(MOD!=="dia")irModulo("dia");else render()}],["📍","Abrir en Google Maps",()=>window.open(urlGoogle(g),"_blank","noopener")],["🧭","Cómo llegar (Google Maps)",()=>window.open(urlRuta(g),"_blank","noopener")],["🚗","Cómo llegar (Waze)",()=>window.open(urlWaze(g),"_blank","noopener")]]:[]}
+const urlApple=g=>`https://maps.apple.com/?q=${g.lat},${g.lon}&ll=${g.lat},${g.lon}`,urlOSM=g=>`https://www.openstreetmap.org/?mlat=${g.lat}&mlon=${g.lon}#map=17/${g.lat}/${g.lon}`;
+// Dic 2026: la vista 🗺️ Mapa dentro de Memphis se quitó (llegó a bloquear la app). Los lugares se abren en la app de mapas que prefieras.
+function accionesGeo(g){return g?["—",["🍎","Abrir en Apple Maps",()=>window.open(urlApple(g),"_blank","noopener")],["🗺️","Abrir en OpenStreetMap",()=>window.open(urlOSM(g),"_blank","noopener")],["📍","Abrir en Google Maps",()=>window.open(urlGoogle(g),"_blank","noopener")],["🧭","Cómo llegar (Google Maps)",()=>window.open(urlRuta(g),"_blank","noopener")],["🚗","Cómo llegar (Waze)",()=>window.open(urlWaze(g),"_blank","noopener")]]:[]}
 
 // ---------------------------------------------------------------- fotos: ubicación al subir y en las ya guardadas
 const GEO_PEND=new WeakMap();let GEO_COLA=[],GEO_T=0;
@@ -114,10 +116,10 @@ function bindMapa(){const V=$("#view");V.querySelectorAll("[data-mmodo]").forEac
 
 window.addEventListener("load",()=>{
   // pestaña 🗺️ Mapa en la Agenda
-  const tD=$("#tabsD");if(tD&&!tD.querySelector('[data-tv="mapa"]')){const b=document.createElement("button");b.dataset.tv="mapa";b.textContent="🗺️ Mapa";const ref=tD.querySelector('[data-tv="fichas"]');ref?ref.before(b):tD.append(b)}
-  const vd=window.vDiario;if(typeof vd==="function")window.vDiario=function(){if(TD.vista==="mapa"){$("#view").innerHTML=vMapa();bindMapa();return}if(MAPA.mapa){try{MAPA.mapa.remove()}catch(e){}MAPA.mapa=null}return vd.apply(this,arguments)};
+  // (quitada) pestaña 🗺️ Mapa: si alguna vista vieja la pide, se vuelve a la lista
+  const vd=window.vDiario;if(typeof vd==="function")window.vDiario=function(){if(TD.vista==="mapa")TD.vista="dia";return vd.apply(this,arguments)};
   // «🔎» junto a cada «📍 Aquí»: pegar o buscar
-  const pb=window.ponerBotonAqui;if(typeof pb==="function")window.ponerBotonAqui=function(sel,id){const r=pb.apply(this,arguments);try{const a=$("#"+id);if(a&&!$("#"+id+"P")){a.insertAdjacentHTML("afterend",`<button type="button" class="b s lgAqui" id="${id}P" title="Pegar un enlace de Google Maps, coordenadas o buscar una dirección">🔎</button>`);$("#"+id+"P").onclick=()=>pegarUbicacion(f=>ponerLugarEnForm(f))}}catch(e){}return r};
+  const pb=window.ponerBotonAqui;if(typeof pb==="function")window.ponerBotonAqui=function(sel,id){const r=pb.apply(this,arguments);try{const a=$("#"+id);if(a&&!$("#"+id+"P")){a.insertAdjacentHTML("afterend",`<button type="button" class="b s lgAqui" id="${id}P" title="Buscar una dirección o un sitio (OpenStreetMap), o pegar un enlace de mapas, coordenadas o Plus Code">🔎 Buscar</button>`);$("#"+id+"P").onclick=()=>pegarUbicacion(f=>ponerLugarEnForm(f))}}catch(e){}return r};
   // menús: abrir en mapas
   for(const [fn,t] of [["accionesD","d"],["accionesM","m"],["accionesS","s"],["accionesHo","h"],["accionesF","f"]]){const o=window[fn];if(typeof o==="function")window[fn]=function(x){const A=o.apply(this,arguments);try{const g=geoDe(x,t);if(g)A.push(...accionesGeo(g))}catch(e){}return A}}
   // fotos con GPS al subirlas (editor de la Agenda/Salud/Finanzas y el resto de caminos que usan adjDeArchivo)
