@@ -3,7 +3,7 @@ from base import *
 
 async def c(pg, W):
   # Navegar todos los módulos sin cambiar sus rutas ni el contexto.
-  for mod in ("ini", "fin", "dia", "sal", "bib", "hog", "proy", "cur"):
+  for mod in ("ini", "fin", "dia", "sal", "bib", "hog", "proy", "cur", "via"):
     await pg.evaluate("m=>irModulo(m)", mod)
     await pg.wait_for_timeout(250)
     check(await pg.evaluate("MOD") == mod, f"[{W}] módulo {mod}")
@@ -19,7 +19,8 @@ async def c(pg, W):
   check(await pg.locator('#deFi').is_visible(), f"[{W}] adjuntos disponibles")
   await toggle.click()
   check(not await pg.locator('#deFi').is_visible(), f"[{W}] se pueden plegar")
-  await pg.get_by_role('button', name='Mostrar todas las opciones', exact=True).click()
+  await pg.locator("#dlgH").get_by_role("button",name="Más opciones",exact=True).click()
+  await pg.get_by_text("Expandir secciones",exact=True).click()
   check(await pg.locator('#deFi').is_visible(), f"[{W}] mostrar todas")
   check(await pg.evaluate('''()=>window._m6test===document.querySelector("#deX") && document.querySelector("#deX").value=== "Texto de demostración"''') and before == 'Texto de demostración', f"[{W}] se conserva nodo y contenido")
   await pg.locator('#dlgF button.p').click()

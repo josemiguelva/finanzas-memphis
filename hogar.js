@@ -41,7 +41,7 @@ const fISOok=f=>/^\d{4}-\d\d-\d\d$/.test(String(f||""))?f:"";
 function normHo(x){return{id:txtHo(x.id||uid(),40),inv:txtHo(x.inv,40),act:txtHo(x.act,40),tipo:txtHo(x.tipo||"t_otro",40),titulo:txtHo(x.titulo,300),nota:txtHo(x.nota,20000),fecha:fISOok(x.fecha),hora:/^\d\d:\d\d$/.test(x.hora||"")?x.hora:"",franja:/^(madrugada|manana|mediodia|tarde|noche)$/.test(x.franja||"")?x.franja:"",
   hecho:!!x.hecho,hechoEn:txtHo(x.hechoEn,30),resp:listaHo(x.resp,10),personas:listaHo(x.personas,30),lugar:txtHo(x.lugar,200),
   subs:(Array.isArray(x.subs)?x.subs:[]).slice(0,60).map(s=>({id:txtHo(s.id||uid(),40),t:txtHo(s.t,200),ok:!!s.ok,resp:txtHo(s.resp,60)})).filter(s=>s.t),
-  avisar:listaHo(x.avisar,6),avisoMin:Number.isFinite(+x.avisoMin)&&x.avisoMin!==""&&x.avisoMin!=null?Math.max(0,Math.min(43200,Math.round(+x.avisoMin))):-1,rep:repHo(x.rep),
+  avisar:listaHo(x.avisar,6),avisoMin:Number.isFinite(+x.avisoMin)&&x.avisoMin!==""&&x.avisoMin!=null&&+x.avisoMin>=0?Math.min(43200,Math.round(+x.avisoMin)):-1,rep:repHo(x.rep),
   costo:Math.max(0,Math.round(+x.costo||0)),movId:txtHo(x.movId,40),adjuntos:Array.isArray(x.adjuntos)?x.adjuntos.slice(0,60):[],priv:!!x.priv,por:txtHo(x.por,4),quien:txtHo(x.quien,40),
   sig:txtHo(x.sig,40),creado:txtHo(x.creado||new Date().toISOString(),30),editado:txtHo(x.editado,30)}}
 function normHc(x){return{id:txtHo(x.id||uid(),40),t:txtHo(x.t,200),cant:txtHo(x.cant,40),ok:!!x.ok,priv:!!x.priv,por:txtHo(x.por,4),quien:txtHo(x.quien,40),creado:txtHo(x.creado||new Date().toISOString(),30),editado:txtHo(x.editado,30)}}

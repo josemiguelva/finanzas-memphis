@@ -154,3 +154,28 @@
 #dlg.fx-d{--fx-acc:#b8740e}
 :root[data-tema="oscuro"] #dlg.fx-d{--fx-acc:#f0b54a}
 @media (prefers-color-scheme:dark){:root:not([data-tema="claro"]):not([data-tema="suave"]):not([data-tema="rosa"]) #dlg.fx-d{--fx-acc:#f0b54a}}
+/* 💬 nota del movimiento en la primera pestaña */
+#dlg.fx-f .fx-nota{margin:8px 0 2px}#dlg.fx-f .fx-nota input{width:100%}
+#dlg.fx-f .fx-nacc{display:flex;gap:6px;margin-top:4px}
+
+/* Integración de módulos · mismos componentes, sin una segunda capa de formularios. */
+#dlgB.fx-integrado {display:flex;flex-direction:column;gap:8px;min-width:0}
+#dlgB.fx-integrado>* {flex-shrink:0;min-width:0}
+#dlgB.fx-integrado .fx-sec {border-top:1px solid var(--line);border-bottom:0}
+#dlgB.fx-integrado .fx-cuerpo>*+* {margin-top:8px}
+#dlgB.fx-integrado :is(#bT,#seT,#hoTit,#pjN,#cuN,#vgN) {font-size:1.13em;font-weight:650}
+#dlgB.fx-integrado :is(#bX,#seX,#hoNota,#pjD,#vgX) {line-height:1.6;min-height:100px}
+#dlgB.fx-integrado :is(#bX,#seX) {border-top-left-radius:0;border-top-right-radius:0}
+#dlgB.fx-integrado .tb {display:flex;flex-wrap:wrap;gap:4px;margin:0;padding:4px;border:1px solid var(--line);border-bottom:0;border-radius:var(--fx-r) var(--fx-r) 0 0;background:var(--card)}
+#dlgB.fx-integrado .tb .b {min-height:36px;min-width:36px}
+#dlgB.fx-integrado .grid2>*,#dlgB.fx-integrado .g2c>* {min-width:0}
+#dlgB.fx-integrado input[type=file] {max-width:100%}
+#dlgB.fx-integrado [hidden] {display:none!important}
+#dlgH .fx-vista {margin-left:auto;white-space:nowrap}
+body.ui4 #view :is(.card,.kpi) {border-radius:12px}
+body.ui4 #view .kpi .v {font-variant-numeric:tabular-nums}
+body.ui4 #view .filters {gap:8px}
+body.ui4 #nuT {font-weight:650}
+body.ui4 #nuX {line-height:1.6}
+@media (max-width:500px){#dlgB.fx-integrado .fx-sec>summary{gap:8px}}
+@media (prefers-reduced-motion:reduce){.fx-sec .fx-chev{transition:none}}

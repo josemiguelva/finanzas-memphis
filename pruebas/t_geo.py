@@ -38,11 +38,11 @@ async def c(pg,W):
   await pg.evaluate('()=>{if($("#lugDlg")&&$("#lugDlg").open)$("#lugDlg").close()}')
   await pg.locator('#dlg button.p',has_text='Guardar').last.click(); await pg.wait_for_timeout(500)
   if await pg.evaluate('$("#dlg").open'): await pg.evaluate('cerrar()')
-  # vista mapa
-  await pg.evaluate('()=>{TD.vista="mapa";irModulo("dia");render()}'); await pg.wait_for_timeout(2500)
-  n=await pg.evaluate('document.querySelectorAll("#mapaL .leaflet-interactive, #mapaL .mpFoto").length')
-  check(await pg.locator('#mapaL.leaflet-container').count()==1 and n>=2,f'[{W}] la pestaña 🗺️ Mapa muestra los puntos ({n})')
-  await pg.click('[data-mmodo="album"]'); await pg.wait_for_timeout(2000)
-  f=await pg.evaluate('document.querySelectorAll("#mapaL .mpFoto").length'); t=await pg.evaluate('document.querySelectorAll("#mapaTira .mpT").length')
-  check(f>=1 and t>=1,f'[{W}] modo 📷 Álbum: fotos en el mapa y en la tira ({f},{t})')
+  # vista mapa: quitada a pedido (dic 2026, llegó a bloquear la app). No debe aparecer y una vista vieja «mapa» vuelve al día.
+  await pg.evaluate('()=>{irModulo("dia");render()}'); await pg.wait_for_timeout(500)
+  check(await pg.locator('#tabsD [data-tv="mapa"]').count()==0,f'[{W}] ya no hay pestaña 🗺️ Mapa')
+  await pg.evaluate('()=>{TD.vista="mapa";render()}'); await pg.wait_for_timeout(500)
+  check(await pg.evaluate('TD.vista')!="mapa" and await pg.locator('#mapaL').count()==0,f'[{W}] una vista vieja «mapa» vuelve al día sin cargar el mapa')
+  A=await pg.evaluate('accionesGeo({lat:4.6,lon:-74.08}).filter(Array.isArray).map(a=>a[1]).join("|")')
+  check(all(x in A for x in ["Apple Maps","OpenStreetMap","Google Maps","Waze"]) and "mapa de Memphis" not in A,f'[{W}] un lugar se abre en Apple Maps, OSM, Google Maps y Waze ({A})')
 correr(8861,c,(1280,412))

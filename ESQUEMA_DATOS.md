@@ -83,3 +83,6 @@ Inicio (inicio.js) es una vista agregada de otros módulos; no introducir copias
 
 ## Mantenimiento del diccionario
 Cualquier cambio de esquema aprobado debe actualizar esta guía, el normalizador correspondiente, las pruebas en ambas direcciones y su propuesta de migración. Los campos especializados anteriores se indexan por archivo; esta guía no pretende sustituir el código ni constituye un contrato de validación exhaustivo para todas las configuraciones internas.
+
+## Actualización Claude (main 625973a)
+La versión de referencia actual incorpora compatVer y compat.js según PROPUESTA-compatibilidad.md; en Salud añade lug a cada anotación evo (límite 300) y fusión de anotaciones por id para conflictos. Hogar conserva avisoMin=-1. Consultar CAMBIOS-claude.md. La capa UX integrada no añade campos.

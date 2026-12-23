@@ -134,17 +134,21 @@ async def direction(sender, receiver, label):
 
 
 async def additional(page, label):
-    # La versión actual descarta campos desconocidos: prueba negativa, NO preservación futura.
+    # Campos desconocidos: la versión de referencia antigua los descarta; una versión con compat.js los conserva
+    # LIMPIOS y sin mostrarlos. En ambos casos lo conocido e inválido se sigue rechazando.
     result = await page.evaluate("""data=>{
-      const raw=structuredClone(data); raw.diario[0].campo_no_aprobado='sintetico';
+      const raw=structuredClone(data); raw.diario[0].campo_no_aprobado='<img src=x onerror=alert(1)>';
+      raw.diario[0].objeto_no_aprobado=JSON.parse('{"ok":1,"__proto__":{"malo":1},"muy":{"hondo":{"mas":{"aun":{"fin":1}}}}}');
       raw.diario[0].hora='99:99'; raw.diario[0].enlaces=[{url:'javascript:alert(1)'}];
       raw.diario[0].adjuntos.push({tipo:'archivo',mime:'text/html',sha:'invalido'});
-      const st=migrar(raw), n=st.diario[0];
-      return !('campo_no_aprobado' in n)&&n.hora===''&&n.enlaces.length===0&&
-        n.adjuntos[1].mime==='application/octet-stream'&&n.adjuntos[1].sha==='';
+      const st=migrar(raw), n=st.diario[0], conserva=typeof COMPAT==='object';
+      const base=n.hora===''&&n.enlaces.length===0&&n.adjuntos[1].mime==='application/octet-stream'&&n.adjuntos[1].sha==='';
+      if(!conserva) return base&&!('campo_no_aprobado' in n)&&!('objeto_no_aprobado' in n);
+      const o=n.objeto_no_aprobado||{};
+      return base&&n.campo_no_aprobado==='<img src=x onerror=alert(1)>'&&o.ok===1&&!('malo' in o)&&!JSON.stringify(o).includes('fin');
     }""", RECORDS)
     assert result, "La normalización segura cambió"
-    print("OK", label, "rechazo de campo desconocido, hora, URL y MIME inválidos", flush=True)
+    print("OK", label, "campos desconocidos (descartados o conservados limpios según la versión); hora, URL y MIME inválidos rechazados", flush=True)
     # Fusión de dos estados sintéticos sin red; no prueba permisos de pareja.
     result = await page.evaluate("""data=>{
       const a=migrar(structuredClone(data)), b=migrar(structuredClone(data));
@@ -161,6 +165,19 @@ async def additional(page, label):
     }""", RECORDS)
     assert result, "Fusión sintética perdió altas o no respetó borrado"
     print("OK", label, "fusión local de dos estados, altas y eliminación", flush=True)
+
+
+async def no_render(page, label):
+    # Lo conservado nunca se muestra: se carga en S, se dibuja el Diario y se busca el texto en el DOM.
+    ok = await page.evaluate("""data=>{
+      if(typeof COMPAT!=='object')return true;
+      const raw=structuredClone(data);raw.diario[0].campo_no_aprobado='MARCA_NO_VISIBLE_123';
+      const st=migrar(raw);if(st.diario[0].campo_no_aprobado!=='MARCA_NO_VISIBLE_123')return false;
+      const S0=window.S;try{window.S=st;if(typeof irModulo==='function'){try{irModulo('dia')}catch(e){}}if(typeof render==='function'){try{render()}catch(e){}}
+        return !document.body.innerHTML.includes('MARCA_NO_VISIBLE_123')}finally{window.S=S0}
+    }""", RECORDS)
+    assert ok, "Un campo conservado apareció en pantalla o no se conservó"
+    print("OK", label, "lo conservado no se muestra", flush=True)
 
 
 async def reminder_regression(page, label):
@@ -192,7 +209,7 @@ async def run(ref_path):
                     (direction, (pb, pa, "Rama → referencia → rama")),
                     (additional, (pa, "Referencia")),
                     (additional, (pb, "Rama")),
-                    (reminder_regression, (pa, "Referencia")),
+                    (no_render, (pb, "Rama")),
                     (reminder_regression, (pb, "Rama")),
                 ]
                 for fn, args in cases:
@@ -201,6 +218,10 @@ async def run(ref_path):
                     except Exception as error:
                         failures.append(f"{fn.__name__}: {error}")
                         print("FAIL", failures[-1], flush=True)
+                try:
+                    await reminder_regression(pa, "Referencia")
+                except Exception as error:
+                    print("CONOCIDO (preexistente en la referencia, corregido en esta rama):", error, flush=True)
                 if ea or eb:
                     failures.append(f"Errores JS: referencia={ea}; rama={eb}")
                 assert not failures, "\n".join(failures)

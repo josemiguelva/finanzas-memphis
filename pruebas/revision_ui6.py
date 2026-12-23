@@ -11,7 +11,7 @@ OUT = Path(os.environ.get("MEMPHIS_REVIEW_DIR", "/tmp/memphis-review"))
 PORT = int(os.environ.get("MEMPHIS_REVIEW_PORT", "8831"))
 BASE = f"http://127.0.0.1:{PORT}"
 PASS = "demostracion visual libreta ejemplo 2026"
-MODS = ("ini", "fin", "dia", "sal", "bib", "hog", "proy", "cur")
+MODS = ("ini", "fin", "dia", "sal", "bib", "hog", "proy", "cur", "via")
 
 async def settle(page):
     await page.wait_for_timeout(250)
@@ -58,7 +58,6 @@ async def run_case(browser, width, theme):
         await page.fill("#deT","Ideas de demostración")
         await page.fill("#deX","Texto de ejemplo para la revisión.")
         await page.wait_for_selector("#dlgB .fx-sec[data-fx=adjuntos] summary")
-        await page.wait_for_selector("#dlgB .m6-options")
         await page.evaluate('()=>window.__testEditor=document.querySelector("#deX")')
         toggle=page.locator("#dlgB .fx-sec[data-fx=adjuntos] summary")
         await toggle.click()
@@ -67,12 +66,12 @@ async def run_case(browser, width, theme):
         assert not await page.locator("#deFi").is_visible(), "No se plegaron adjuntos"
         assert await page.evaluate('()=>window.__testEditor===document.querySelector("#deX")'), "Se recreó el editor"
         # Preferencias no modifican contenidos ni controles originales.
-        await page.locator("#dlgB .m6-options summary").click()
-        await page.locator("#dlgB [data-m6-mode=completo]").click()
-        assert await page.locator("#deFi").is_visible(), "Completo no despliega adjuntos"
-        await page.locator("#dlgB [data-m6-mode=rapido]").click()
-        assert not await page.locator("#deFi").is_visible(), "Rápido no restaura los pliegues"
-        await page.locator("#dlgB .m6-options summary").click()
+        await page.locator("#dlgH").get_by_role("button",name="Más opciones",exact=True).click()
+        await page.get_by_text("Expandir secciones",exact=True).click()
+        assert await page.locator("#deFi").is_visible(), "Expandir no despliega adjuntos"
+        await page.locator("#dlgH").get_by_role("button",name="Más opciones",exact=True).click()
+        await page.get_by_text("Plegar secciones opcionales",exact=True).click()
+        assert not await page.locator("#deFi").is_visible(), "Plegar no restaura los pliegues"
         assert await page.input_value("#deX")=="Texto de ejemplo para la revisión.", "Preferencias cambiaron texto"
         # Hora de 24 h y estado fijado (la lógica y validación de main se conservan).
         await page.locator('.fx-sec[data-fx=fecha] summary').click()
@@ -139,6 +138,12 @@ async def run_case(browser, width, theme):
                 await page.fill("#hoTit","Actividad ficticia")
             elif mod=="proy":
                 await page.fill("#pjN","Proyecto ficticio")
+            group=page.locator("#dlgB details[data-fx-integrado]").first
+            await group.wait_for()
+            before=await page.locator(selector).evaluate("(e)=>{window.__editor=e;return e.value}")
+            await group.locator("summary").click()
+            assert await page.locator(selector).evaluate("(e)=> e===window.__editor && !e.closest('details.fx-sec')")
+            assert await page.locator(selector).input_value()==before
             await shot(page,folder,name)
             if mod in ("bib","hog","proy"):
                 await page.locator("#dlgF button.p").last.click()
@@ -148,7 +153,17 @@ async def run_case(browser, width, theme):
         await page.evaluate('()=>irModulo("cur")')
         await page.wait_for_selector("#cNuevo",timeout=30000)
         await open_form(page,'()=>editarCurso(null)',"#cuN")
+        await page.locator("#dlgB details[data-fx=codocentes] summary").click()
+        await page.fill("#cuD","Codocente ficticio")
+        await page.locator("#dlgB details[data-fx=codocentes] summary").click()
+        assert await page.input_value("#cuD")=="Codocente ficticio"
         await shot(page,folder,"19-cursos-editor")
+        await open_form(page,'()=>{irModulo("via");editarGrupo(null)}',"#vgN")
+        await page.locator("#dlgB details[data-fx=presupuesto] summary").click()
+        await page.fill("#vgB","10000")
+        await page.locator("#dlgB details[data-fx=presupuesto] summary").click()
+        assert await page.input_value("#vgB")=="10000"
+        await shot(page,folder,"20-viajes-editor")
         # Verificación de navegación: todos los módulos y su vista real.
         await close(page)
         # Papelera unificada de main: recuperar un registro de Hogar sin tocar la nota borrada.
@@ -165,7 +180,7 @@ async def run_case(browser, width, theme):
             assert await page.locator("#view").is_visible(), f"Vista no visible {mod}"
             await shot(page,folder,f"{i:02d}-{mod}")
         assert not errors, "Errores de JavaScript: "+str(errors)
-        print(f"OK {width}px {theme}: navegación 8 módulos, edición/guardado nota, evento, 3 pestañas de finanzas y editores",flush=True)
+        print(f"OK {width}px {theme}: navegación 9 módulos, edición/guardado nota, evento, 3 pestañas de finanzas y editores",flush=True)
     finally:
         await context.close()
 

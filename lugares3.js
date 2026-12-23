@@ -99,7 +99,7 @@ window.addEventListener("load",()=>{
   // gastos
   const em=window.editar;if(typeof em==="function")window.editar=function(id){LUGM.dlg=false;LUGM.pend=null;LUGM.id=id||null;LUGM.antes=new Set((S.mov||[]).map(m=>m.id));const r=em.apply(this,arguments);
     setTimeout(()=>{const e=$("#eE");if(!e||$("#lgMovB"))return;LUGM.dlg=true;e.insertAdjacentHTML("afterend",`<div class="filters" style="margin:4px 0">${btnAqui("lgMovB")}<span id="lgMov"></span></div>`);
-      $("#lgMovB").onclick=()=>estoyAqui(f=>ligarLugarMov(f));e.addEventListener("change",pintarLugarMov);pintarLugarMov()},0);return r};
+      $("#lgMovB").onclick=()=>estoyAqui(f=>ligarLugarMov(f));if(typeof pegarUbicacion==="function"&&!$("#lgMovP")){$("#lgMovB").insertAdjacentHTML("afterend",`<button type="button" class="b s lgAqui" id="lgMovP" title="Buscar una dirección o un sitio, o pegar un enlace de mapas, coordenadas o Plus Code">🔎 Buscar</button>`);$("#lgMovP").onclick=()=>pegarUbicacion(f=>ligarLugarMov(f))}e.addEventListener("change",pintarLugarMov);pintarLugarMov()},0);return r};
   const ch=window.changed;if(typeof ch==="function")window.changed=function(){const r=ch.apply(this,arguments);if(LUGM.pend&&LUGM.antes){const nuevos=(S.mov||[]).filter(m=>!LUGM.antes.has(m.id));
       if(nuevos.length){const fid=LUGM.pend;LUGM.pend=null;for(const m of nuevos.slice(0,1))ligar("m:"+m.id,"f:"+fid)}}return r};
   // fotos adjuntas: ubicación de los metadatos

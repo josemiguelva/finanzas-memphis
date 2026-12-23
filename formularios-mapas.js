@@ -70,7 +70,7 @@ function fxCabeceraD(){const H=$("#dlgH");if(!H||$("#fxHd"))return;const pri=$("
   const bp=tg(pri,"candado","Privada: pide tu PIN (toca para quitar)","Hacerla privada (pide PIN)"),bf=tg(pin,"pin","Fijada (toca para quitar)","Fijar");
   const mas=document.createElement("button");mas.type="button";mas.className="fx-ib";mas.innerHTML=FX.ico("mas");mas.title="Más opciones";mas.setAttribute("aria-label","Más opciones");
   fxMenuBoton(mas,()=>{const nu=$("#deNU"),F=$("#dlgF"),bor=F&&[...F.querySelectorAll("button")].find(b=>/^Borrar/.test(b.textContent.trim())),e=ED&&ED.id&&(S.diario||[]).find(x=>x.id===ED.id);
-    return[nu?["🗒️","Abrir en Notas",()=>nu.click()]:null,e&&(e.versiones||[]).length&&typeof historialD==="function"?["🕘",`Historial (${e.versiones.length} versiones)`,()=>historialD(e)]:null,bor?"—":null,bor?["🗑","Borrar entrada…",()=>bor.click()]:null]},"Entrada");
+    return[...fxOpcionesVista(),nu?["🗒️","Abrir en Notas",()=>nu.click()]:null,e&&(e.versiones||[]).length&&typeof historialD==="function"?["🕘",`Historial (${e.versiones.length} versiones)`,()=>historialD(e)]:null,bor?"—":null,bor?["🗑","Borrar entrada…",()=>bor.click()]:null]},"Entrada");
   for(const b of [bp,bf,mas])if(b)w.appendChild(b);const amp=$("#dlgAmp");if(amp)H.insertBefore(w,amp);else H.appendChild(w);
   // las casillas originales siguen en el formulario (las leen guardarD y privadas.js), pero ya no se muestran como texto
   for(const c of [pri,pin])if(c){const l=c.closest("label");if(l)l.classList.add("fx-oculto")}
@@ -120,7 +120,7 @@ function fxResumenD(){const B=$("#dlgB");if(!B||B.dataset.fx!=="diario")return;c
   const pr=$("#deProy"),prn=pr&&pr.value?pr.options[pr.selectedIndex].text:"",lu=val("deL");let per=[];try{const P=PS4&&PS4.ps4D;if(P)per=[...P.sel].map(id=>((S.fichas||[]).find(x=>x.id===id)||{}).nombre).filter(Boolean)}catch(e){}
   const cx=[prn&&"🎯 "+prn,lu&&"📍 "+lu,per.length&&"👤 "+per.slice(0,3).join(", ")+(per.length>3?"…":"")].filter(Boolean);FX.resumen(sec("contexto"),priv?"Privada":cx.join(" · ")||"Proyecto · Lugar · Personas",!priv&&cx.length?`<span class="fx-cnt">${(prn?1:0)+(lu?1:0)+per.length}</span>`:"");
   // recordatorios
-  const nr=(typeof ED!=="undefined"&&ED.recs?ED.recs.length:0);FX.resumen(sec("recordatorios"),nr?`${nr} recordatorio${nr===1?"":"s"} por Telegram`:"Sin recordatorios",nr?`<span class="fx-cnt">${nr}</span>`:"");
+  const nr=(typeof ED!=="undefined"&&ED.recs?ED.recs.length:0);FX.resumen(sec("recordatorios"),nr?`${nr} recordatorio${nr===1?"":"s"}`:"Sin recordatorios",nr?`<span class="fx-cnt">${nr}</span>`:"");
   // relaciones
   let nl=0;try{nl=(ED.lig?[...ED.lig].filter(k=>!k.startsWith("f:")).length:0)+(ED.id&&typeof ligados==="function"?ligados("d:"+ED.id).filter(k=>!String(k).startsWith("f:")).length:0)}catch(e){}
   const pa=$("#dePadre"),pan=pa&&pa.value?pa.options[pa.selectedIndex].text:"";FX.resumen(sec("relacionar"),priv?"Privada":[nl?`${nl} relaci${nl===1?"ón":"ones"}`:"Sin relaciones",pan&&"parte de "+pan].filter(Boolean).join(" · "),!priv&&nl?`<span class="fx-cnt">${nl}</span>`:"");
@@ -143,8 +143,8 @@ window.addEventListener("load",()=>{const dl=window.dlg;if(typeof dl==="function
 // =============================================================== FINANZAS (editar · pestañas de fin5.js)
 // Mapa EXPLÍCITO de pestañas: cada campo conocido declara la suya. Lo no declarado sigue la regla anterior de fin5.js
 // (respaldo) y la prueba t_fxfin.py avisa si aparece un id que no está aquí.
-const FXF_MAPA={esen:["eF","eH","eHo","eV","eC","lCu","eP","eT","eE","lEs","eK","lCa","eTC","eQn","eQm","eQi","eQa","eQo","eDv","eMon","eMonO","eMonV","eMonX","eTasa","eTasaI","eMonR","lgMovB","lgMov","ps4M","eRecW","eRec","eRecSi","relBox","vMas","vPick","vQ","vRes"],
-  ban:["eCo","eD","eN","eRt","eR"],sop:["adjL","adjT","adjF","adjC","adjU","adjAdd","ocrB","eVenc","eVAdd","v6Add"]};
+const FXF_MAPA={esen:["eF","eH","eHo","eV","eC","lCu","eP","eT","eE","lEs","eK","lCa","eTC","eQn","eQm","eQi","eQa","eQo","eDv","eMon","eMonO","eMonV","eMonX","eTasa","eTasaI","eMonR","lgMovB","lgMovP","lgMov","eN","ps4M","eRecW","eRec","eRecSi","relBox","vMas","vPick","vQ","vRes"],
+  ban:["eCo","eD","eRt","eR"],sop:["adjL","adjT","adjF","adjC","adjU","adjAdd","ocrB","eVenc","eVAdd","v6Add"]};
 const FXF_TAB={};for(const [t,L] of Object.entries(FXF_MAPA))for(const i of L)FXF_TAB[i]=t;
 const FXF={obs:null,t:null};
 function fxCampoF(id){const e=$("#"+id);if(!e)return null;const g=e.closest("#dlgB .grid2>div");return g||e}
@@ -159,15 +159,20 @@ function fxArmarF(){const B=$("#dlgB");if(!B||!$("#eT")||!$("#ed5T")||B.querySel
   const g=document.createElement("div");g.className="fx-campos dos fx-esen";(dv||val).after(g);
   for(const id of ["eT","eC","eE","eK","eF","eH"]){const c=fxCampoF(id);if(c)g.appendChild(c)}
   // ---- secciones
-  const secs=document.createElement("div");secs.className="fx-secs";g.after(secs);
+  // ---- 💬 nota en la primera pestaña (dic 2026): admite @persona, @lugar y #tema; al elegirlos se ligan al movimiento
+  const nI=$("#eN");let wNota=null;if(nI){const l=nI.previousElementSibling&&nI.previousElementSibling.tagName==="LABEL"?nI.previousElementSibling:null;wNota=document.createElement("div");wNota.className="fx-campo fx-nota";
+    if(l){l.textContent="💬 Nota";l.setAttribute("for","eN");wNota.appendChild(l)}wNota.appendChild(nI);nI.placeholder="Ej.: regalo para @Ana, comprado en @[CC Olimpiada] · factura 123";nI.setAttribute("autocomplete","off");g.after(wNota);
+    if($("#adjC")){const r=document.createElement("div");r.className="fx-nacc";r.innerHTML=`<button type="button" class="b s" id="fxNFoto" title="Foto del producto o de la factura (queda en Soportes)">📷 Foto</button><button type="button" class="b s" id="fxNLink" title="Enlace del producto, manual o garantía (en Soportes)">🔗 Enlace</button>`;wNota.appendChild(r);
+      $("#fxNFoto").onclick=()=>$("#adjC").click();$("#fxNLink").onclick=()=>{const t=$('#ed5T [data-e5="sop"]');if(t)t.click();setTimeout(()=>{const u=$("#adjU");if(u){u.scrollIntoView({block:"center"});u.focus()}},60)}}}
+  const secs=document.createElement("div");secs.className="fx-secs";(wNota||g).after(secs);
   const mk=(id,ico,nom)=>{const s=FX.seccion({id,ico,nombre:nom});secs.appendChild(s);return s.querySelector(".fx-cuerpo")};
   const cTC=mk("financiacion","tarjeta","Financiación"),cPer=mk("personas","personas","Personas y titularidad"),cUb=mk("ubicacion","ctx","Ubicación"),cRec=mk("recurrente","repetir","Pago recurrente"),cRel=mk("relacionado","rel","Relacionado");
   fxColocarF();
   const grid=esen.querySelector(":scope>.grid2");if(grid&&!grid.querySelector("input,select"))grid.classList.add("fx-oculto");
   // ---- Banco
   const par=id=>{const i=$("#"+id);if(!i)return null;const l=i.previousElementSibling&&i.previousElementSibling.tagName==="LABEL"?i.previousElementSibling:null;const w=document.createElement("div");w.className="fx-campo";i.before(w);if(l)w.appendChild(l);w.appendChild(i);return w};
-  const wCo=par("eCo"),wD=par("eD"),wN=par("eN"),wRt=par("eRt"),wR=par("eR");const bs=document.createElement("div");bs.className="fx-secs";(wN||ban.lastElementChild).after(bs);
-  const sTr=FX.seccion({id:"tributaria",ico:"banco",nombre:"Información tributaria"}),sRv=FX.seccion({id:"revision",ico:"revisar",nombre:"Revisión"});bs.append(sTr,sRv);
+  const wCo=par("eCo"),wD=par("eD"),wRt=par("eRt"),wR=par("eR");const bs=document.createElement("div");bs.className="fx-secs";(wD||wCo||ban.lastElementChild).after(bs);
+  const sTr=wRt?FX.seccion({id:"tributaria",ico:"banco",nombre:"Información tributaria"}):null,sRv=FX.seccion({id:"revision",ico:"revisar",nombre:"Revisión"});if(sTr)bs.append(sTr);bs.append(sRv);
   if(wRt)FX.mover([wRt],sTr.querySelector(".fx-cuerpo"));if(wR)FX.mover([wR],sRv.querySelector(".fx-cuerpo"));
   const org=ban.querySelector(".small.muted");if(org){org.classList.add("fx-origen");ban.appendChild(org)}
   // ---- Soportes: dos grupos
@@ -195,7 +200,7 @@ function fxColocarF(){const B=$("#dlgB");if(!B||B.dataset.fx!=="fin")return;cons
 function fxCabeceraF(){const H=$("#dlgH"),F=$("#dlgF");if(!H||$("#fxHdF"))return;const el=F&&[...F.querySelectorAll("button")].find(b=>/^Eliminar/.test(b.textContent.trim()));if(el)el.classList.add("fx-oculto");
   const w=document.createElement("span");w.id="fxHdF";w.className="fx-hdb";const mas=document.createElement("button");mas.type="button";mas.className="fx-ib";mas.innerHTML=FX.ico("mas");mas.title="Más opciones";mas.setAttribute("aria-label","Más opciones");w.appendChild(mas);
   const amp=$("#dlgAmp");if(amp)H.insertBefore(w,amp);else H.appendChild(w);
-  fxMenuBoton(mas,()=>{const id=typeof ED5!=="undefined"&&ED5.id,m=id&&(S.mov||[]).find(x=>x.id===id);return[m&&typeof compartirMov==="function"?["👥","Compartir este gasto…",()=>compartirMov(m)]:null,el?"—":null,el?["🗑","Eliminar movimiento…",()=>el.click()]:null]},"Movimiento")}
+  fxMenuBoton(mas,()=>{const id=typeof ED5!=="undefined"&&ED5.id,m=id&&(S.mov||[]).find(x=>x.id===id);return[...fxOpcionesVista(),m&&typeof compartirMov==="function"?["👥","Compartir este gasto…",()=>compartirMov(m)]:null,el?"—":null,el?["🗑","Eliminar movimiento…",()=>el.click()]:null]},"Movimiento")}
 // rótulos según el tipo (solo texto; la lógica no cambia)
 function fxRotulosF(){const t=$("#eT"),e=$("#eE");if(!t||!e)return;const lab=e.closest(".grid2>div,.fx-campos>div");const l=lab&&lab.querySelector("label");if(!l)return;
   if(!l.dataset.fxOrig)l.dataset.fxOrig=l.textContent;const inf=typeof tipoInfo==="function"?tipoInfo(t.value):{};l.textContent=inf.ingreso>0?"De quién viene":l.dataset.fxOrig;
@@ -207,7 +212,7 @@ function fxResumenF(){const B=$("#dlgB");if(!B||B.dataset.fx!=="fin")return;fxRo
   const n=+val("eQn")||1,m=$("#eQm");FX.resumen(s("financiacion"),n>1?`${n} cuotas · ${m?m.options[m.selectedIndex].text.toLowerCase():""}`:"1 cuota");
   const rw=$("#eRecW");if(rw)FX.resumen(s("recurrente"),(typeof ED5!=="undefined"&&ED5.rec)?"Vinculado a un recurrente":"No es un recurrente");
   const rb=$("#relBox");if(rb){const k=rb.querySelectorAll("[data-desl],.relit,.vit").length;FX.resumen(s("relacionado"),k?`${k} relacionado${k===1?"":"s"}`:"Nada aún",k?`<span class="fx-cnt">${k}</span>`:"")}
-  const rt=$("#eRt");FX.resumen(s("tributaria"),rt&&rt.value?"Soporte: "+rt.options[rt.selectedIndex].text.replace(/\s*\(sugerido\)/,""):"Sin clasificación");
+  const rt=$("#eRt");if(rt&&s("tributaria"))FX.resumen(s("tributaria"),rt&&rt.value?"Soporte: "+rt.options[rt.selectedIndex].text.replace(/\s*\(sugerido\)/,""):"Sin clasificación");
   const rv=val("eR");FX.resumen(s("revision"),rv||"Sin observaciones",rv?'<span class="fx-dot rev"></span>':"");
   const A=(typeof ADJ!=="undefined"?ADJ:[]);FX.resumen(s("documentos"),A.length?`${A.length} documento${A.length===1?"":"s"}`:"Sin documentos",A.length?`<span class="fx-cnt">${A.length}</span>`:"");
   const nv=$("#eVenc")?$("#eVenc").querySelectorAll("[data-v6],[data-ve]").length:0;FX.resumen(s("garantias"),nv?`${nv} registrada${nv===1?"":"s"}`:"Ninguna",nv?`<span class="fx-cnt">${nv}</span>`:"")}
@@ -217,3 +222,75 @@ window.addEventListener("load",()=>{
     for(const i of ids)if(FXF_TAB[i])return FXF_TAB[i];if(el.tagName==="LABEL"&&!el.querySelector("input,select,textarea")){const nx=el.nextElementSibling;if(nx&&FXF_TAB[nx.id])return FXF_TAB[nx.id]}return sec.apply(this,arguments)};
   if(typeof ED5T!=="undefined"&&ED5T[0]){ED5T[0][1]="Movimiento";ED5T[1][1]="Banco";ED5T[2][1]="Soportes"}
   const em=window.editar;if(typeof em==="function")window.editar=function(){const r=em.apply(this,arguments);try{if(FX.activa())setTimeout(()=>{try{fxArmarF()}catch(e){console.warn("fx finanzas",e)}},30)}catch(e){}return r}});
+
+// =============================================================== EXTENSIÓN VISUAL COMÚN
+// Mapa conservador: solo bloques opcionales completos y contiguos.
+// No cambia atributos de validación, lógica de guardado ni visibilidad de tipos.
+function fxOpcionesVista(raiz=document.querySelector("#dlgB")){
+  const secs=()=>[...raiz.querySelectorAll("details.fx-sec")].filter(s=>!s.hidden&&!s.closest("[data-e5p][hidden]"));
+  return [["＋","Expandir secciones",()=>secs().forEach(s=>s.open=true)],
+    ["−","Plegar secciones opcionales",()=>secs().forEach(s=>{if(!s.contains(document.activeElement)&&!s.querySelector('[aria-invalid="true"],:invalid')&&!(typeof GRAB!=="undefined"&&GRAB&&s.querySelector("#deAu")))s.open=false})],
+    ["ⓘ","Cómo usar este formulario",()=>aviso("Pulsa el nombre de una sección para desplegar sus opciones. Los datos no se borran al plegarla. Puedes expandir todo desde este menú.")],"—"];
+}
+(()=> {
+  const q=(r,s)=>r.querySelector(s);
+  // Cada grupo incluye su etiqueta y todos sus botones auxiliares originales.
+  const MAP=[
+    {anchor:"#bX",key:"biblioteca",groups:[
+      ["organizacion","ctx","Organización y seguimiento",["#bE"],false,()=>{const e=q(document,"#bE"),c=q(document,"#bC");return [c?.value,e?.value&&"Etiquetas: "+e.value].filter(Boolean).join(" · ")||"Colección · etiquetas · estado"}],
+      ["adjuntos","clip","Adjuntos y multimedia",["#deFo","#adjT","#adjL","#deEnl"],true,()=>fxCuentaAdj()]]},
+    {anchor:"#seX",key:"salud",groups:[
+      ["adjuntos","clip","Adjuntos y multimedia",["#deFo","#adjT","#adjL","#deEnl"],true,()=>fxCuentaAdj()]]},
+    {anchor:"#hoTit",key:"hogar",groups:[
+      ["ubicacion","ctx","Ubicación",["#hoLugW"],false,()=>q(document,"#hoLug")?.value||"Añadir lugar"],
+      ["subactividades","revisar","Subactividades",["#hoSubs","#hoSubN"],true,()=> "Añadir o revisar pasos"],
+      ["recordatorios","campana","Recordatorio y repetición",["#hoAv","#hoAvP"],true,()=>{const el=q(document,"#hoAv");return el?.selectedOptions[0]?.textContent||"Sin aviso"}],
+      ["adjuntos","clip","Fotos y archivos",["#hoAdjL","#hoAdj"],true,()=> "Añadir o consultar archivos"]]},
+    {anchor:"#pjN",key:"proyectos",groups:[
+      ["tema","ctx","Tema para las notas",["#pjT"],false,()=>q(document,"#pjT")?.value||"Vincula las notas con el proyecto"]]},
+    {anchor:"#cuN",key:"cursos",groups:[
+      ["codocentes","personas","Codocentes",["#cuD"],false,()=>q(document,"#cuD")?.value?"Con codocentes":"Opcional"]]},
+    {anchor:"#vgN",key:"viajes",groups:[
+      ["presupuesto","tarjeta","Presupuesto y moneda",["#vgB"],false,()=>q(document,"#vgB")?.value?"Presupuesto indicado":"Opcional"]]}
+  ];
+  function fxCuentaAdj(){const a=typeof ADJ!=="undefined"?ADJ.length:0,e=typeof ENL!=="undefined"?ENL.length:0;return typeof GRAB!=="undefined"&&GRAB?"Grabando…":a+e? a+" archivo(s) · "+e+" enlace(s)":"Foto · archivo · audio"}
+  function direct(root,el){while(el&&el.parentElement!==root)el=el.parentElement;return el}
+  function group(root,g){
+    const [id,ico,nombre,sels,abierta,resumen]=g;
+    const nodes=[...new Set(sels.map(sel=>direct(root,q(root,sel))).filter(Boolean))];
+    if(nodes.length!==sels.length||nodes.some(n=>n.matches("details, .fx-sec")||n.querySelector("[required]")))return;
+    // Adjuntar una etiqueta suelta anterior, únicamente si no contiene controles.
+    const label=nodes[0].previousElementSibling;
+    if(label?.matches("label")&&!label.querySelector("input,select,textarea,button"))nodes.unshift(label);
+    if(nodes.some((n,i)=>i&&nodes[i-1].nextElementSibling!==n))return;
+    const sec=FX.seccion({id,ico,nombre,abierta,resumen:resumen()});sec.dataset.fxIntegrado="1";
+    nodes[0].before(sec);FX.mover(nodes,q(sec,".fx-cuerpo"));
+    // Si se está editando un campo, no ocultar el foco.
+    if(sec.contains(document.activeElement))sec.open=true;
+    sec.fxActualizar=()=>{const r=q(sec,".fx-sr"),v=resumen();if(r.textContent!==v)r.textContent=v;if(sec.querySelector("#deAu")&&typeof GRAB!=="undefined"&&GRAB)sec.open=true};
+  }
+  function actualizar(){
+    const dlg=q(document,"#dlg"),root=q(document,"#dlgB");
+    if(!dlg?.open||!root)return;
+    const map=MAP.find(m=>q(root,m.anchor));
+    if(!map||!FX.activa()){root.classList.remove("fx","fx-integrado");return}
+    if(!root.querySelector("[data-fx-integrado]")){
+      root.classList.add("fx","fx-integrado");
+      for(const g of map.groups)group(root,g);
+      const h=q(document,"#dlgH");
+      if(root.querySelector("[data-fx-integrado]")&&!q(h,".fx-vista")){
+        const b=document.createElement("button");b.type="button";b.className="b s fx-vista";b.textContent="Vista";b.title="Opciones de visualización y ayuda";b.setAttribute("aria-label","Vista y ayuda");
+        fxMenuBoton(b,()=>fxOpcionesVista(root),"Vista");h.append(b);
+      }
+    }
+    root.querySelectorAll("[data-fx-integrado]").forEach(s=>s.fxActualizar?.());
+  }
+  window.addEventListener("load",()=>{
+    const root=q(document,"#dlgB"),dlg=q(document,"#dlg");let timer;
+    const schedule=()=>{clearTimeout(timer);timer=setTimeout(actualizar,60)};
+    new MutationObserver(schedule).observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden"]});
+    new MutationObserver(schedule).observe(dlg,{attributes:true,attributeFilter:["open"]});
+    root.addEventListener("input",schedule);root.addEventListener("change",schedule);
+    root.addEventListener("invalid",e=>fxAbrirSec(e.target),true);
+  });
+})();

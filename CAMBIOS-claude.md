@@ -1,0 +1,24 @@
+# Cambios de Claude — rama datos/compatibilidad
+
+- `compat.js` (nuevo, después de `app.js`; también en `index.html` y `sw.js`): conserva campos desconocidos limpios y avisa de datos más nuevos. Detalle en PROPUESTA-compatibilidad.md. **Toca el modelo de carga de datos** (aprobado por el propietario, opción A).
+- `hogar.js`: «Sin aviso» (-1) ya no se convierte en 0 al recargar. **Cambio funcional** aprobado por el propietario.
+- `pruebas/t_compat.py` (nuevo) y `pruebas/t_compat_versiones.py` (traído de `rediseno-ui-ux`, ajustado a la opción A sin quitar comprobaciones).
+- AGENTS.md: sección 3 actualizada con el nuevo mecanismo.
+- Pruebas ejecutadas de verdad en este entorno: `t_compat.py` (todo OK), `t_compat_versiones.py` (todo OK en la rama; Hogar en la referencia informado como conocido), suite completa de `pruebas/` antes del arreglo de Hogar (todo OK salvo `t_hogmenu.py`, que ya fallaba en `main`).
+- No se tocó cifrado, sincronización (salvo no sincronizar con datos más nuevos), papelera, historial ni compartición.
+
+## 2026.12.23-lote1 (rama ux/lote-dic23)
+Pedido del dueño: menos sobrecarga visual sin perder funciones.
+- salud.js / salud4.js: «Cómo sigue» guarda también 📍 lugar (campo nuevo `lug` en cada anotación de `evo`, con validación ≤300 en `migrarSalud`; compat.js ya publicado lo conserva). **Arreglo**: si el mismo registro se editaba en dos equipos, la sincronización elegía una versión entera y perdía anotaciones; ahora se unen por id (con sus fotos).
+- salud.js: síntomas con un solo campo de búsqueda; sugiere parecidos (plural/singular, tildes, 1–2 letras) y no duplica; sin escribir solo muestra los 4 más usados.
+- personas.js + ui3.css: Personas · Lugares · Temas en pestañas (al buscar se ven todos).
+- personas4.js: «¿Con quién?/¿Para quién?»: campo de búsqueda + 2 atajos recientes en vez de todas las burbujas (aplica en notas, movimientos y Notas).
+- geo2.js / viajes (CSS): se quitó la vista 🗺️ Mapa (bloqueaba). Cada lugar se abre en Google Maps, Apple Maps, Waze u OpenStreetMap. El código del mapa queda en el archivo sin usarse.
+- lugares3.js: «🔎 Buscar» (dirección/OSM, enlaces, coordenadas, Plus Code) también en el lugar del movimiento; el botón dice «🔎 Buscar».
+- extras.js: tareas 🗄 Archivar (una o en bloque las antiguas): la línea pasa a «- [-] …», sale de la lista y el texto queda en su nota; sección «Archivadas» con ↩ Restaurar. Sin cambio de modelo. Se quitó de la vista lo de renta (campo y tarjeta); `S.renta` se conserva y sincroniza.
+- proyectos.js: Mis tareas con ＋ añadir (elige proyecto), ✏️ editar y 🗑 eliminar (con deshacer).
+- libretas.js: lateral de Notas con filtro, secciones plegables, todas las etiquetas (antes 25) y ✎ para renombrar/unir etiquetas; renombrar una libreta con el nombre de otra las une.
+- formularios-mapas.js / escritura.js: «💬 Nota» (`#eN`, mismo campo) en la primera pestaña del movimiento con @persona/@lugar (se ligan al elegirlos) y botones 📷 Foto / 🔗 Enlace hacia Soportes.
+- escritura.js: el texto de recordatorios ya no dice «solo Telegram» (llegan como notificación y/o Telegram).
+- Pruebas: nueva t_lote1.py (52 OK). Ajustadas por el cambio de ubicación/función pedido: t_fxfin (nota en 1.ª pestaña, sin renta), t_compat (nota en 1.ª pestaña, misma verificación), t_geo y t_viajes (mapa quitado), t_notas2 (persona por búsqueda). Suite completa: todo OK salvo t_hogmenu (falla previa en main, sin relación).
+- **Toca datos/guardado**: campo `lug` nuevo en `salud[].evo[]`; fusión de sincronización de Salud (unión de anotaciones solo cuando hay conflicto real).

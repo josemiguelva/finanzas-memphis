@@ -37,3 +37,7 @@ La reorganización profunda de formularios y navegación que figura en los proto
 ## Sincronización con main (0c00320)
 
 La rama de trabajo sigue siendo `rediseno-ui-ux`. Se incorpora el historial de main, incluida la Papelera unificada, el sistema FX, formatos de hora, barra compacta, mapa de campos y arreglo móvil de pestañas. FX es el único responsable de mover los nodos de Notas/Eventos y Finanzas; UI6 solo añade preferencias de apertura a sus secciones existentes. Para los otros editores, UI6 conserva los pliegues y estilos propios. Se conserva la estructura original de app.js y lugares3.js de main; no se añade ningún script externo ni se toca cifrado/sincronización. El caché de código incluye las dos capas.
+
+## Iteración integrada (base 625973a)
+La primera capa UI6 se retira del árbol final: no se cargan ui6.js ni ui6.css.
+Se reutilizan FX, sus mapas y sus secciones nativas. Menú de vista bajo demanda; secciones conservadoras para Biblioteca, Salud, Hogar, Proyectos, Cursos y Viajes. Inicio y libretas reciben coherencia de estilos, no un rediseño exhaustivo. No se cambia el modelo ni se guardan preferencias nuevas. Los editores especializados aún requieren revisión individual. Ver PREVIEW_LOCAL.md para la prueba privada.

@@ -35,7 +35,7 @@ function migrarSalud(st,{ISO,ID,normA}){
       enlaces:(Array.isArray(r.enlaces)?r.enlaces:[]).filter(l=>l&&/^https?:\/\//i.test(String(l.url))).map(l=>({url:s(l.url,2000),titulo:s(l.titulo,300),modo:l.modo==="completo"?"completo":"titulo",captura:/^[0-9a-f]{64}$/.test(String(l.captura||""))?String(l.captura):""})).slice(0,100),
       fuentes:(Array.isArray(r.fuentes)?r.fuentes:[]).filter(f=>f&&/^https:\/\//i.test(String(f.url))).map(f=>({de:["capacities","notion"].includes(f.de)?f.de:"otro",url:s(f.url,500),archivos:lst(f.archivos,200,30)})).slice(0,5),
       movs:(Array.isArray(r.movs)?r.movs:[]).map(String).filter(x=>ID.test(x)).slice(0,20),
-      evo:(Array.isArray(r.evo)?r.evo:[]).filter(e=>e&&typeof e==="object"&&ISO.test(String(e.f||""))).map(e=>{const o={id:/^[\w-]{3,40}$/.test(String(e.id||""))?String(e.id):uid(),f:String(e.f),h:hh(e.h),t:s(e.t,20000),creado:dt(e.creado)};const tp=num(e.temp,30,45);if(tp)o.temp=tp;if(e.sig)o.sig=true;return o}).slice(-500),
+      evo:(Array.isArray(r.evo)?r.evo:[]).filter(e=>e&&typeof e==="object"&&ISO.test(String(e.f||""))).map(e=>{const o={id:/^[\w-]{3,40}$/.test(String(e.id||""))?String(e.id):uid(),f:String(e.f),h:hh(e.h),t:s(e.t,20000),creado:dt(e.creado)};const tp=num(e.temp,30,45);if(tp)o.temp=tp;if(e.sig)o.sig=true;if(e.lug)o.lug=s(e.lug,300);return o}).slice(-500),
       creado:dt(r.creado)||new Date().toISOString(),editado:dt(r.editado),com:r.com==="si"||r.com==="no"?r.com:undefined,hito:/^(x|logro|momento|salud|casa|doc|viaje|familia)$/.test(String(r.hito||""))?r.hito:undefined,
       versiones:(Array.isArray(r.versiones)?r.versiones:[]).filter(v=>v&&RE_DT.test(String(v.t))).map(v=>({t:String(v.t),titulo:s(v.titulo,300),texto:s(v.texto,200000)})).slice(-30)};
     const md0=r.medidas&&typeof r.medidas==="object"?r.medidas:{};for(const [k,a,b] of [["temp",30,45],["peso",0.5,400],["talla",20,250],["fc",20,250]]){const x=num(md0[k],a,b);if(x)o.medidas[k]=x}if(md0.pa&&/^\d{2,3}\/\d{2,3}$/.test(String(md0.pa)))o.medidas.pa=String(md0.pa);
@@ -282,7 +282,7 @@ function editarS(id,pre){const r0=id?(S.salud||[]).find(x=>x.id===id):null;pre=p
     <input id="seT" placeholder="Título: «Gripe», «Cita pediatra», «Vacuna influenza»…" value="${esc(r.titulo)}" style="width:100%;margin-top:8px;font-weight:600">
     <div class="filters"><input type="date" id="seF" value="${r.fecha}" title="Fecha"><input type="time" id="seH" value="${r.hora}" title="Hora"><span data-para="${PARA.hf}">–</span><input type="time" id="seHF" value="${r.horaFin}" data-para="${PARA.hf}" title="Hasta">
      <span data-para="${PARA.fin}" class="small">hasta</span><input type="date" id="seFF" value="${r.fechaFin}" data-para="${PARA.fin}" title="Hasta qué día (déjalo vacío si sigue)"><input id="seW" placeholder="o escribe: ayer 3 pm" style="flex:1;min-width:120px"></div>
-    <div data-para="${PARA.sint}"><label>Síntomas</label><input id="seSb" placeholder="filtrar o escribir uno nuevo y Enter" style="width:100%"><div class="chips" id="seSin"></div></div>
+    <div data-para="${PARA.sint}"><label>Síntomas</label><input id="seSb" placeholder="🔎 Busca o escribe un síntoma (Enter para añadir)" autocomplete="off" style="width:100%"><div class="chips" id="seSin"></div></div>
     <div data-para="${PARA.cita}" class="filters"><input id="seEsp" placeholder="Especialidad (pediatría, odontología…)" value="${esc(r.esp)}" list="seEspL"><input id="seMed" placeholder="Médico/a" value="${esc(r.medico)}"><input id="seL" placeholder="📍 Lugar" value="${esc(r.lugar)}" style="flex:1;min-width:160px" list="seLL">
      <select id="seE">${SESTADOS.map(([k,l])=>`<option value="${k}" ${r.estado===k?"selected":""}>${k?l:"Estado"}</option>`).join("")}</select></div>
     <datalist id="seEspL">${[...new Set((S.salud||[]).map(x=>x.esp).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join("")}</datalist><datalist id="seLL">${[...new Set([...lugares().map(f=>f.nombre),...(S.salud||[]).map(x=>x.lugar).filter(Boolean)])].slice(0,80).map(x=>`<option value="${esc(x)}">`).join("")}</datalist>
@@ -303,9 +303,18 @@ function editarS(id,pre){const r0=id?(S.salud||[]).find(x=>x.id===id):null;pre=p
   const pintaPer=()=>document.querySelectorAll("[data-pp]").forEach(b=>b.className="fchip "+(SEL.per.some(p=>claveF(nomPer(p))===claveF(b.dataset.pp))?"on":"off"));
   document.querySelectorAll("[data-pp]").forEach(b=>b.onclick=()=>{const n=b.dataset.pp,i=SEL.per.findIndex(p=>claveF(nomPer(p))===claveF(n));if(i>=0)SEL.per.splice(i,1);else SEL.per.push(n);pintaPer();pintaVacs()});
   $("#sePerN").onclick=()=>{const n=(prompt("Nombre de la persona")||"").trim();if(!n)return;asegurarFichas("@["+n+"]");SEL.per.push(nomPer(n));const b=document.createElement("button");b.className="fchip on";b.dataset.pp=nomPer(n);b.textContent=nomPer(n);b.onclick=()=>{const i=SEL.per.indexOf(b.dataset.pp);if(i>=0)SEL.per.splice(i,1);else SEL.per.push(b.dataset.pp);pintaPer()};$("#sePerN").before(b)};
-  const pintaSin=()=>{const q=normK($("#seSb").value),L=[...new Set([...SEL.sin,...S.sintomas])];$("#seSin").innerHTML=L.filter(s=>SEL.sin.includes(s)||!q||normK(s).includes(q)).map(s=>`<button class="fchip ${SEL.sin.includes(s)?"on":"off"}" data-ss="${esc(s)}">${esc(s)}</button>`).join("");
-    $("#seSin").querySelectorAll("[data-ss]").forEach(b=>b.onclick=()=>{const s=b.dataset.ss,i=SEL.sin.indexOf(s);if(i>=0)SEL.sin.splice(i,1);else SEL.sin.push(s);pintaSin()})};
-  $("#seSb").oninput=pintaSin;$("#seSb").onkeydown=ev=>{if(ev.key!=="Enter")return;ev.preventDefault();const v=$("#seSb").value.trim();if(!v)return;const ex=S.sintomas.find(s=>normK(s)===normK(v))||(()=>{const n=v.charAt(0).toUpperCase()+v.slice(1);S.sintomas.push(n);return n})();if(!SEL.sin.includes(ex))SEL.sin.push(ex);$("#seSb").value="";pintaSin()};pintaSin();
+  // síntomas: un solo campo que busca y sugiere (singular/plural y errores de una o dos letras); se muestran los elegidos y,
+  // sin escribir nada, solo los 4 más usados. Enter añade el que coincide o uno nuevo, sin duplicar «pie» y «pies».
+  const pintaSin=()=>{const qv=$("#seSb").value.trim(),q=raizSin(qv),frec={};for(const x of S.salud||[])for(const y of x.sintomas||[])frec[y]=(frec[y]||0)+1;
+    const L=[...new Set(S.sintomas)].filter(x=>!SEL.sin.includes(x));let sug;
+    if(q)sug=L.map(x=>{const k=raizSin(x);return[x,k===q?0:k.startsWith(q)?1:k.includes(q)?2:levSin(k,q)<=(q.length>5?2:1)?3:9]}).filter(x=>x[1]<9).sort((a,b)=>a[1]-b[1]||(frec[b[0]]||0)-(frec[a[0]]||0)).slice(0,8).map(x=>x[0]);
+    else sug=L.sort((a,b)=>(frec[b]||0)-(frec[a]||0)).slice(0,4);
+    const exacto=q&&[...SEL.sin,...S.sintomas].some(x=>raizSin(x)===q);
+    $("#seSin").innerHTML=SEL.sin.map(x=>`<button class="fchip on" data-ss="${esc(x)}" title="Quitar">${esc(x)} ✕</button>`).join("")+sug.map(x=>`<button class="fchip off" data-ss="${esc(x)}">${esc(x)}</button>`).join("")+(q&&!exacto?`<button class="fchip off" data-ssn="1">+ Añadir «${esc(qv)}»</button>`:"");
+    $("#seSin").querySelectorAll("[data-ss]").forEach(b=>b.onclick=()=>{const x=b.dataset.ss,i=SEL.sin.indexOf(x);if(i>=0)SEL.sin.splice(i,1);else{SEL.sin.push(x);$("#seSb").value=""}pintaSin()});
+    const n=$("#seSin [data-ssn]");if(n)n.onclick=()=>addSin()};
+  const addSin=()=>{const v=$("#seSb").value.trim();if(!v)return;const q=raizSin(v);const ex=S.sintomas.find(x=>raizSin(x)===q)||(()=>{const n=v.charAt(0).toUpperCase()+v.slice(1);S.sintomas.push(n);return n})();if(!SEL.sin.includes(ex))SEL.sin.push(ex);$("#seSb").value="";pintaSin()};
+  $("#seSb").oninput=pintaSin;$("#seSb").onkeydown=ev=>{if(ev.key!=="Enter")return;ev.preventDefault();addSin()};pintaSin();
   $("#seMA").onclick=()=>{leerMeds();SEL.meds.push(medVacio());pintaMeds()};$("#seVA").onclick=()=>{leerVacs();SEL.vac.push({p:"",v:"",dosis:"",refuerzo:""});pintaVacs()};pintaMeds();pintaVacs();
   $("#seW").onchange=()=>{const w=$("#seW").value,x=leerCuando(w,hoyISO(),{modo:modoTexto(w,["cita","examen","vacuna"].includes(r.tipo)?"futuro":"pasado")});if(x.fechaFin&&$("#seFF"))$("#seFF").value=x.fechaFin;if(!x.encontrado){alert("No entendí la fecha u hora. Ej.: «ayer 3 pm», «el lunes a las 7 am».");return}if(x.fecha)$("#seF").value=x.fecha;if(x.hora)$("#seH").value=x.hora;if(x.horaFin)$("#seHF").value=x.horaFin;if(x.titulo&&!$("#seT").value)$("#seT").value=x.titulo;$("#seW").value=""};
   const X=$("#seX");document.querySelectorAll("#dlgB [data-mk]").forEach(b=>b.onclick=()=>marcar(X,b.dataset.mk));
@@ -378,3 +387,7 @@ function importarSaludPaquete(d){const t=migrar({mov:[],salud:d.registros||[],pe
     if(ex&&ex!==f)for(const a of [f.nombre,...f.alias])if(claveF(a)!==claveF(ex.nombre)&&!ex.alias.some(x=>claveF(x)===claveF(a))){ex.alias.push(a);ex.editado=ah}}
   for(const r of nr){r.personas=r.personas.map(nomPer);(S.salud=S.salud||[]).push(r)}for(const p of np){p.nombre=nomPer(p.nombre);(S.perfilesSalud=S.perfilesSalud||[]).push(p)}
   S.sintomas=[...(S.sintomas||SINT_DEF),...ns];changed();return true}
+
+// ---------------------------------------------------------------- síntomas: comparar sin importar plural, tildes ni mayúsculas
+function raizSin(t){return normK(String(t||"")).split(/\s+/).filter(Boolean).map(w=>{if(w.length>3)w=w.replace(/s$/,"");return w.length>=3?w.replace(/e$/,""):w}).join(" ")}
+function levSin(a,b){if(Math.abs(a.length-b.length)>2)return 9;const d=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[b.length]}

@@ -34,3 +34,6 @@ Ejecutar `python3 pruebas/t_compat_versiones.py` (Playwright + Chromium; Git deb
 
 ## Qué hacer ante incompatibilidad
 No integrar, no forzar push ni modificar el normalizador para ocultar el fallo. Conservar evidencias sintéticas y avisar al propietario. Si ya hubiese una versión incompatible en producción, no abrir datos reales con una versión anterior hasta evaluar la pérdida potencial; preservar copias cifradas y coordinar la recuperación. La publicación de main y la restauración de datos son operaciones diferentes y requieren autorización.
+
+## Actualización de referencia
+Para UX integrado, la referencia es `625973a391909e1d4fc89ef14a56c099bb097dc4` (main con compat.js y lote1 de Claude). Prevalecen AGENTS.md y PROPUESTA-compatibilidad.md actuales. El esquema anterior es un inventario histórico; no sustituye los cambios aprobados de Claude, en particular salud[].evo[].lug y compatVer. Ejecutar la versión de t_compat_versiones.py de main con --referencia explícita.

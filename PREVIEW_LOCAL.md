@@ -1,0 +1,13 @@
+# Memphis Preview: revisión privada, no producción
+**Candidato para revisión técnica de Claude. No importar datos reales antes de aprobar las pruebas y revisar el código.**
+Base: main 625973a391909e1d4fc89ef14a56c099bb097dc4. No se modifica main.
+
+1. En el Memphis estable, crea y verifica una copia cifrada desde Datos (FMX), todos los adjuntos FMA y la copia de Cursos FMC, si se necesitan. Si los adjuntos están solo en Dropbox, conserva una copia local cifrada de la carpeta completa antes de desconectarte. No modificar los archivos originales, ni usar la carpeta sincronizada.
+2. Descarga la rama aprobada por Claude como ZIP y extrae en una carpeta nueva. No introduzcas datos en esa carpeta de código. Instala Python 3.10+ si aún no lo tienes.
+3. Desconecta Internet (Wi-Fi y Ethernet; loopback sigue disponible) y usa un perfil de navegador nuevo, sin extensiones. No emplees la sesión ni el perfil de Memphis estable.
+4. Desde la carpeta extraída ejecuta `python3 tools/preview_local.py` (Windows: `py -3 tools/preview_local.py`). Abre únicamente http://127.0.0.1:8765/ en ese perfil. El servidor solo escucha en loopback, no recibe archivos, bloquea conexiones fetch/XHR externas por CSP y no sirve el service worker. La desconexión física de Internet es indispensable para evitar también enlaces, navegación externa y otras vías no cubiertas por connect-src.
+5. En la pantalla inicial selecciona «Abrir mi archivo de datos (.fmx)» y elige *la copia*, no los originales. Introduce la contraseña tú mismo. No compartir archivos ni clave con ninguna IA. No conectar Dropbox, Telegram, IA ni otros servicios, ni revocar tokens. Si el archivo lleva una conexión anterior, CSP y la desconexión de red impiden solicitudes. Las funciones dependientes de la red no podrán probarse.
+6. Para adjuntos locales y Cursos, usa solamente una copia separada de toda la carpeta de datos si la app lo requiere; no concedas acceso a la carpeta original ni a una carpeta compartida/sincronizada. Un FMX no contiene necesariamente todos los adjuntos ni el FMC. Verifica el alcance antes de hacer cambios.
+7. Cualquier guardado generado por Preview es desechable. No mezclarlo ni sincronizarlo con producción. Para regresar, cierra el servidor con Ctrl+C, cierra y elimina el perfil de prueba (solo el perfil nuevo), restaura Internet y abre Memphis estable. No se necesita restaurar la base ni el código en producción.
+
+No se publica Preview en GitHub Pages ni en otro alojamiento. No se debilitan las reglas de producción. Las pruebas del servidor pueden usar únicamente código y datos sintéticos. La revisión debe incluir también las operaciones de apertura cifrada en un perfil aislado antes de usar una copia real.
