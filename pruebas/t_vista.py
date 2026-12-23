@@ -11,6 +11,19 @@ async def c(pg,W):
   check(await pg.locator('details.vl-pad:has-text("Por atender")').count()==1 and not await pg.evaluate('$("details.vl-pad").open'),f'[{W}] Inicio: «Por atender» sigue, abajo y plegado')
   ib=await pg.evaluate('(()=>{const a=document.querySelector(".inig .card .ih h2"),b=document.querySelector("details.vl-pad");const A=a&&a.getBoundingClientRect(),B=b&&b.getBoundingClientRect();return A&&B?(A.top<=B.top+2||A.left<B.left-50):false})()')
   check(ib,f'[{W}] Inicio: «Hoy» va antes que «Por atender»')
+  # Mi agenda semanal: 7 días, tocar otro día muestra su agenda; plegar/desplegar
+  await pg.evaluate('()=>{const h=hoyISO(),ah=new Date().toISOString();S.diario.push({id:"evz2",tipo:"evento",titulo:"Evento mañana Z",texto:"",fecha:masDias(h,1),hora:"07:00",horaFin:"",fechaFin:"",todoDia:false,lugar:"",alertas:[],adjuntos:[],enlaces:[],creado:ah,editado:"",fijado:false,versiones:[]});VLA.dia="";render()}'); await pg.wait_for_timeout(400)
+  check(await pg.locator('.vl-semana [data-vld]').count()==7,f'[{W}] Inicio: franja de 7 días')
+  await pg.click(f'.vl-semana [data-vld="{await pg.evaluate("masDias(hoyISO(),1)")}"]') if await pg.evaluate('masDias(hoyISO(),1)<=(()=>{const h=hoyISO(),d=new Date(h+"T12:00:00");return masDias(h,6-((d.getDay()+6)%7))})()') else None
+  await pg.wait_for_timeout(200)
+  if await pg.evaluate('VLA.dia!==hoyISO()'):
+    check('Evento mañana Z' in await pg.inner_text('.vl-ago'),f'[{W}] Inicio: tocar mañana muestra su agenda')
+  await pg.click('.vl-agt'); await pg.wait_for_timeout(150)
+  check(not await pg.locator('.vl-semana').is_visible(),f'[{W}] Inicio: la agenda se pliega')
+  await pg.click('.vl-agt'); await pg.wait_for_timeout(150)
+  check(await pg.locator('.vl-semana').is_visible(),f'[{W}] Inicio: y se despliega')
+  if W<1000: check(await pg.locator('.vl-mods .vl-modb').count()>=5,f'[{W}] Inicio: «Mis módulos» en el teléfono')
+  else: check(not await pg.locator('.vl-mods').is_visible(),f'[{W}] Inicio: sin «Mis módulos» en PC (está la barra lateral)')
   # --- editor de notas: etiquetas de contexto que pulsan los botones originales
   await pg.evaluate('()=>{irModulo("dia");editarD(null)}'); await pg.wait_for_timeout(600)
   t=await pg.inner_text('#vlEst'); check('Personal' in t or 'Trabajo' in t,f'[{W}] editor: se ve si es Personal o Trabajo ({t})')

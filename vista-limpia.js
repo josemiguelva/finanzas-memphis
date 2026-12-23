@@ -27,8 +27,38 @@ function vlInicio(){const v=$("#view");if(!v||!VL.activa()||v.dataset.vl==="ini"
   // resúmenes por módulo en un plegable (abierto en PC, cerrado en el teléfono, y luego como lo dejes)
   const rcol=cols.find(c=>c.querySelector(".rsm"));if(rcol&&!rcol.querySelector(".vl-det")){const d=vlDetalles("iniRes","Resumen de mis módulos",innerWidth>=1000,"card vl-res");
     const cu=d.querySelector(".vl-cuerpo");[...rcol.childNodes].forEach(n=>cu.appendChild(n));rcol.appendChild(d);const fi=cu.querySelector('[data-imod="fin"]');const fc=fi&&(fi.parentElement===cu?fi:fi.closest(".vl-cuerpo>*"));const chk=cu.querySelector("label:has(#iPort)");if(fc)(chk?chk.before(fc):cu.appendChild(fc))}
+  vlAgenda(v);vlModulos(v,g);
+  if(!v.querySelector(".vl-pie")){const pie=document.createElement("div");pie.className="vl-pie small muted";pie.innerHTML='<span aria-hidden="true">🛡</span> Datos cifrados en tus equipos · Memphis';g.after(pie)}
+  const ac=v.querySelector(".iacc");if(ac)ac.classList.add("vl-tiles");
   // ocultar montos: solo el ícono (el texto queda como ayuda)
   const di=$("#iDisc");if(di&&!di.dataset.vl){di.dataset.vl="1";const t=di.textContent.trim();di.title=t;di.setAttribute("aria-label",t);di.textContent=t.split(" ")[0]}}
+
+// 📅 Mi agenda: la tarjeta «Hoy» con una franja de 7 días (lunes a domingo). Tocar un día muestra su agenda; hoy conserva
+// la vista original (agenda, tareas y notas). Plegable y recuerda su estado. Solo lectura: abrir un ítem usa los mismos manejadores.
+const VLA={dia:""};
+function vlAgenda(v){const a=$("#iVerDia");if(!a)return;const card=a.closest(".card");if(!card||card.dataset.vla)return;card.dataset.vla="1";card.classList.add("vl-agenda");
+  const hoy=hoyISO();if(!VLA.dia||VLA.dia<masDias(hoy,-6)||VLA.dia>masDias(hoy,13))VLA.dia=hoy;
+  const ih=card.querySelector(".ih"),h2=ih&&ih.querySelector("h2");if(h2)h2.innerHTML=h2.innerHTML.replace(/Hoy\s*$/,"Mi agenda");
+  const pleg=VL.pleg("iniAg")===false;const tg=document.createElement("button");tg.type="button";tg.className="vl-agt";tg.setAttribute("aria-expanded",String(!pleg));tg.title="Plegar o desplegar la agenda";
+  if(ih)ih.appendChild(tg);const cuerpo=document.createElement("div");cuerpo.className="vl-agc";[...card.childNodes].filter(n=>n!==ih).forEach(n=>cuerpo.appendChild(n));
+  const tira=document.createElement("div");tira.className="vl-semana";tira.setAttribute("role","tablist");card.append(tira,cuerpo);
+  const otro=document.createElement("div");otro.className="vl-ago";card.appendChild(otro);
+  const lun=(()=>{const d=new Date(hoy+"T12:00:00");const k=(d.getDay()+6)%7;return masDias(hoy,-k)})();const DL=["L","M","X","J","V","S","D"];
+  const pinta=()=>{const ab=tg.getAttribute("aria-expanded")==="true";tira.hidden=!ab;tg.textContent=(VLA.dia===hoy?"Hoy":fechaCorta(VLA.dia))+(ab?" ▴":" ▾");
+    tira.innerHTML=DL.map((l,i)=>{const f=masDias(lun,i),n=itemsDia(f).length;return`<button type="button" role="tab" data-vld="${f}" class="${f===VLA.dia?"on":""}${f===hoy?" hoy":""}" aria-selected="${f===VLA.dia}" title="${esc(fechaLarga(f))}"><span>${l}</span><b>${+f.slice(8)}</b>${n?'<i aria-hidden="true"></i>':""}</button>`}).join("");
+    tira.querySelectorAll("[data-vld]").forEach(b=>b.onclick=()=>{VLA.dia=b.dataset.vld;pinta()});
+    const esHoy=VLA.dia===hoy;cuerpo.hidden=!ab||!esHoy;otro.hidden=!ab||esHoy;
+    if(ab&&!esHoy){const L=itemsDia(VLA.dia);otro.innerHTML=`<div class="small muted" style="margin:6px 0">${esc(fechaLarga(VLA.dia))}</div>`+(L.length?L.map(tarjetaItem).join(""):'<p class="small muted">Nada agendado ese día.</p>')+`<a href="#" class="small" data-vlver>Abrir ese día en el Diario ›</a>`;
+      try{bindItems(otro)}catch(e){}const vv=otro.querySelector("[data-vlver]");if(vv)vv.onclick=e=>{e.preventDefault();TD.vista="dia";TD.fecha=VLA.dia;irModulo("dia")}}};
+  tg.onclick=()=>{const ab=tg.getAttribute("aria-expanded")!=="true";tg.setAttribute("aria-expanded",String(ab));VL.guarda("iniAg",ab);pinta()};pinta()}
+function itemsDia(f){try{return itemsRango(f,f).filter(x=>!(x.k==="d"&&x.e.oculto)&&["d","s","c","cl","pt"].includes(x.k)&&!(x.k==="d"&&x.e.tipo==="nota"))}catch(e){return[]}}
+// 🧭 Mis módulos (solo en teléfono y tableta; en PC está la barra lateral): delega en los botones de navegación existentes
+function vlModulos(v,g){if(v.querySelector(".vl-mods"))return;const nav=$("#mods");if(!nav)return;const B=["fin","dia","sal","bib","hog","proy","cur","via"].map(k=>nav.querySelector(`button[data-mod="${k}"]`)).filter(b=>b&&!b.hidden&&(typeof modoVe!=="function"||modoVe(b.dataset.mod)));
+  if(!B.length)return;const d=vlDetalles("iniMods","Mis módulos",true,"card vl-mods");const gr=document.createElement("div");gr.className="vl-modg";d.querySelector(".vl-cuerpo").appendChild(gr);
+  for(const o of B){const b=document.createElement("button");b.type="button";b.className="vl-modb";const ic=o.querySelector(".mi");const i=document.createElement("span");i.className="vl-modi";i.setAttribute("aria-hidden","true");
+    if(ic){for(const n of ic.childNodes)i.append(n.cloneNode(true));i.querySelectorAll("[id]").forEach(n=>n.removeAttribute("id"))}else i.textContent=(o.textContent.trim().split(" ")[0]||"");
+    const t=document.createElement("span");t.textContent=(o.querySelector(".ml")||o).textContent.trim().replace(/^[^\p{L}]+/u,"");b.append(i,t);b.onclick=()=>o.click();gr.appendChild(b)}
+  const res=v.querySelector(".vl-res");(res||g).before?(res?res.before(d):g.after(d)):g.after(d)}
 
 // 🎯 proyectos activos con lo que vence en los próximos 7 días (solo lectura; tocar abre la tarea o el proyecto)
 function vlProyectosHoy(){if(typeof modoVe==="function"&&!modoVe("proy"))return null;const hoy=hoyISO(),lim=masDias(hoy,7);

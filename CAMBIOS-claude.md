@@ -30,3 +30,8 @@ Pedido: vista limpia y fácil, con lo avanzado en plegables, sin quitar nada (id
 - proyectos.js: **arreglo** — «Nombre corto» y «Código» compartían el id `pjC`; el código se sobrescribía con el apodo. El código ahora es `pjCod`.
 - Pruebas: nueva t_vista.py (52 OK). t_hogmenu actualizada (el ícono reemplaza al emoji «✔»; sigue verificando que el ítem existe y funciona). Suite completa OK.
 - Sin cambios de modelo de datos, cifrado ni sincronización.
+
+## 2026.12.23-inicio1 (rama ux/inicio2) — Inicio ordenado (idea de la propuesta visual)
+- vista-limpia.js/.css: «Mi agenda» con franja de 7 días (L–D); tocar un día muestra su agenda y enlaza al Diario; hoy conserva agenda, tareas y notas; plegable con estado recordado. Accesos rápidos en mosaico (4 + «Más»). «Mis módulos» plegable solo en teléfono/tableta (en PC está la barra lateral). Pie «Datos cifrados». «Por atender» sigue abajo y plegado, como pidió el dueño.
+- Solo mueve/decora nodos existentes y usa itemsRango/tarjetaItem/bindItems; sin cambios de datos.
+- Pruebas: t_vista ampliada (agenda semanal, plegado, módulos). Relacionadas OK.

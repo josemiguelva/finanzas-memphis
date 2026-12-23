@@ -33,3 +33,24 @@ body.ui3 .ayudaP:not(.abierta)::before{content:"ⓘ Ver ejemplos de cómo escrib
 /* Inicio en PC: el día ocupa la columna ancha; proyectos, por atender y resumen a la derecha */
 @media (min-width:1000px){body[data-mod="ini"] .inig{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)!important;align-items:start}
   body[data-mod="ini"] .inig>:first-child{grid-row:1/span 2;grid-column:1}body[data-mod="ini"] .inig>:not(:first-child){grid-column:2}}
+/* ---- Inicio 2: agenda semanal, accesos en mosaico, módulos y pie ---- */
+.vl-agenda .ih{display:flex;align-items:center;gap:8px}
+.vl-agt{border:0;background:none;color:var(--mut);font:inherit;font-size:13.5px;cursor:pointer;padding:4px 6px;border-radius:8px;white-space:nowrap}
+.vl-agt:hover{background:var(--chip)}
+.vl-semana{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:10px 0 6px}
+.vl-semana>button{position:relative;border:0;background:var(--chip);color:var(--ink);border-radius:12px;padding:6px 0;font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:52px}
+.vl-semana>button span{font-size:11.5px;color:var(--mut)}.vl-semana>button b{font-size:17px;font-weight:600}
+.vl-semana>button.hoy b{color:var(--pri)}
+.vl-semana>button.on{background:var(--pri);color:#fff}.vl-semana>button.on span,.vl-semana>button.on b{color:#fff}
+.vl-semana>button i{position:absolute;bottom:5px;width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.55}
+.vl-semana>button:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+body[data-mod="ini"] .iacc.vl-tiles>.b{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:76px;min-height:64px;border-radius:14px}
+@media (max-width:640px){body[data-mod="ini"] .iacc.vl-tiles{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;overflow:visible!important;-webkit-mask-image:none!important;mask-image:none!important}
+  body[data-mod="ini"] .iacc.vl-tiles>.b{min-width:0;font-size:12.5px;padding:6px 2px}body[data-mod="ini"] .iacc.vl-tiles>.vl-mas{grid-column:1/-1;min-height:36px;flex-direction:row}
+  body[data-mod="ini"] .iacc.vl-tiles>.vl-otros:not([hidden]){display:contents}}
+.vl-modg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.vl-modb{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;min-height:72px;padding:8px 2px;font:inherit;font-size:12.5px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0}
+.vl-modb>span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vl-modi{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--chip)}.vl-modi svg{width:20px;height:20px}
+@media (min-width:1000px){.vl-mods{display:none}}
+.vl-pie{text-align:center;margin:14px 0 4px}
