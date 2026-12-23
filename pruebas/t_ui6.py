@@ -20,7 +20,7 @@ async def c(pg, W):
   await toggle.click()
   check(not await pg.locator('#deFi').is_visible(), f"[{W}] se pueden plegar")
   await pg.locator("#dlgH").get_by_role("button",name="Más opciones",exact=True).click()
-  await pg.get_by_text("Expandir secciones",exact=True).click()
+  await pg.get_by_text("Expandir todas las secciones",exact=True).click()
   check(await pg.locator('#deFi').is_visible(), f"[{W}] mostrar todas")
   check(await pg.evaluate('''()=>window._m6test===document.querySelector("#deX") && document.querySelector("#deX").value=== "Texto de demostración"''') and before == 'Texto de demostración', f"[{W}] se conserva nodo y contenido")
   await pg.locator('#dlgF button.p').click()

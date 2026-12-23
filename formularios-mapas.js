@@ -22,7 +22,7 @@ const FXD_SEC=[["fecha","cal","Fecha y hora"],["contexto","ctx","Contexto"],["re
 function fxTipoD(){const b=document.querySelector("#dlgB [data-tp].on");return b?b.dataset.tp:"nota"}
 function fxDestinoD(el){const id=el.id||"",has=s=>!!(el.matches&&el.matches(s))||!!el.querySelector(s);
   if(el.classList.contains("fx-zona")||el.classList.contains("fx-secs")||el.classList.contains("fx-pie2"))return null;
-  if(has("[data-tp]"))return"tipo";if(id==="deT")return"titulo";
+  if(has("[data-tp]"))return"tipo";if(id==="deT"||id==="vlEst")return"titulo";
   if(id==="deNU"||has("#deNU"))return"menu";
   if(el.classList.contains("edlbl")||has("#deF"))return"cuando";
   if(id==="deLargaBox")return"fecha";
@@ -109,7 +109,11 @@ function fxCuandoD(){fxHora24($("#deH"));fxHora24($("#deHF"));const ff=$("#deFF"
   const chip=document.createElement("button");chip.type="button";chip.className="fx-chip evo";chip.textContent="Varios días";chip.setAttribute("aria-pressed",ff.value?"true":"false");
   const pinta=()=>{const on=chip.getAttribute("aria-pressed")==="true";ff.classList.toggle("fx-oculto",!on);if(lab)lab.classList.toggle("fx-oculto",!on);chip.classList.toggle("on",on)};
   chip.onclick=()=>{const on=chip.getAttribute("aria-pressed")!=="true";chip.setAttribute("aria-pressed",String(on));pinta();if(on)ff.focus()};
-  ff.addEventListener("change",()=>{if(ff.value){chip.setAttribute("aria-pressed","true");pinta()}});(lab||ff).before(chip);pinta()}
+  ff.addEventListener("change",()=>{if(ff.value){chip.setAttribute("aria-pressed","true");pinta()}});(lab||ff).before(chip);pinta();
+  // evento: Inicio y Fin en dos filas claras (fecha · hora), «todo el día» y «Varios días» debajo (solo se reacomodan)
+  const box=ff.parentElement;if(box&&$("#deF")&&box.contains($("#deF"))&&!box.classList.contains("fx-cuando")){box.classList.add("fx-cuando");const sp=t=>{const e=document.createElement("span");e.className="fx-cl evo";e.textContent=t;e.hidden=!!($("#deHF")&&$("#deHF").hidden);return e};
+    box.prepend(sp("Inicio"));const li=box.firstChild;const lf=sp("Fin");$("#deH").after(lf);
+    [...box.querySelectorAll(":scope>span.evo:not(.fx-cl)")].forEach(x=>x.classList.add("fx-cl-x"));li.dataset.r="1";lf.dataset.r="2"}}
 // --------------------------------------------------------------- resúmenes de las secciones cerradas
 function fxResumenD(){const B=$("#dlgB");if(!B||B.dataset.fx!=="diario")return;const sec=k=>B.querySelector(`.fx-sec[data-fx="${k}"]`),val=id=>{const e=$("#"+id);return e?String(e.value||"").trim():""};
   const priv=$("#dePriv")&&$("#dePriv").checked;
@@ -223,74 +227,9 @@ window.addEventListener("load",()=>{
   if(typeof ED5T!=="undefined"&&ED5T[0]){ED5T[0][1]="Movimiento";ED5T[1][1]="Banco";ED5T[2][1]="Soportes"}
   const em=window.editar;if(typeof em==="function")window.editar=function(){const r=em.apply(this,arguments);try{if(FX.activa())setTimeout(()=>{try{fxArmarF()}catch(e){console.warn("fx finanzas",e)}},30)}catch(e){}return r}});
 
-// =============================================================== EXTENSIÓN VISUAL COMÚN
-// Mapa conservador: solo bloques opcionales completos y contiguos.
-// No cambia atributos de validación, lógica de guardado ni visibilidad de tipos.
-function fxOpcionesVista(raiz=document.querySelector("#dlgB")){
-  const secs=()=>[...raiz.querySelectorAll("details.fx-sec")].filter(s=>!s.hidden&&!s.closest("[data-e5p][hidden]"));
-  return [["＋","Expandir secciones",()=>secs().forEach(s=>s.open=true)],
-    ["−","Plegar secciones opcionales",()=>secs().forEach(s=>{if(!s.contains(document.activeElement)&&!s.querySelector('[aria-invalid="true"],:invalid')&&!(typeof GRAB!=="undefined"&&GRAB&&s.querySelector("#deAu")))s.open=false})],
-    ["ⓘ","Cómo usar este formulario",()=>aviso("Pulsa el nombre de una sección para desplegar sus opciones. Los datos no se borran al plegarla. Puedes expandir todo desde este menú.")],"—"];
-}
-(()=> {
-  const q=(r,s)=>r.querySelector(s);
-  // Cada grupo incluye su etiqueta y todos sus botones auxiliares originales.
-  const MAP=[
-    {anchor:"#bX",key:"biblioteca",groups:[
-      ["organizacion","ctx","Organización y seguimiento",["#bE"],false,()=>{const e=q(document,"#bE"),c=q(document,"#bC");return [c?.value,e?.value&&"Etiquetas: "+e.value].filter(Boolean).join(" · ")||"Colección · etiquetas · estado"}],
-      ["adjuntos","clip","Adjuntos y multimedia",["#deFo","#adjT","#adjL","#deEnl"],true,()=>fxCuentaAdj()]]},
-    {anchor:"#seX",key:"salud",groups:[
-      ["adjuntos","clip","Adjuntos y multimedia",["#deFo","#adjT","#adjL","#deEnl"],true,()=>fxCuentaAdj()]]},
-    {anchor:"#hoTit",key:"hogar",groups:[
-      ["ubicacion","ctx","Ubicación",["#hoLugW"],false,()=>q(document,"#hoLug")?.value||"Añadir lugar"],
-      ["subactividades","revisar","Subactividades",["#hoSubs","#hoSubN"],true,()=> "Añadir o revisar pasos"],
-      ["recordatorios","campana","Recordatorio y repetición",["#hoAv","#hoAvP"],true,()=>{const el=q(document,"#hoAv");return el?.selectedOptions[0]?.textContent||"Sin aviso"}],
-      ["adjuntos","clip","Fotos y archivos",["#hoAdjL","#hoAdj"],true,()=> "Añadir o consultar archivos"]]},
-    {anchor:"#pjN",key:"proyectos",groups:[
-      ["tema","ctx","Tema para las notas",["#pjT"],false,()=>q(document,"#pjT")?.value||"Vincula las notas con el proyecto"]]},
-    {anchor:"#cuN",key:"cursos",groups:[
-      ["codocentes","personas","Codocentes",["#cuD"],false,()=>q(document,"#cuD")?.value?"Con codocentes":"Opcional"]]},
-    {anchor:"#vgN",key:"viajes",groups:[
-      ["presupuesto","tarjeta","Presupuesto y moneda",["#vgB"],false,()=>q(document,"#vgB")?.value?"Presupuesto indicado":"Opcional"]]}
-  ];
-  function fxCuentaAdj(){const a=typeof ADJ!=="undefined"?ADJ.length:0,e=typeof ENL!=="undefined"?ENL.length:0;return typeof GRAB!=="undefined"&&GRAB?"Grabando…":a+e? a+" archivo(s) · "+e+" enlace(s)":"Foto · archivo · audio"}
-  function direct(root,el){while(el&&el.parentElement!==root)el=el.parentElement;return el}
-  function group(root,g){
-    const [id,ico,nombre,sels,abierta,resumen]=g;
-    const nodes=[...new Set(sels.map(sel=>direct(root,q(root,sel))).filter(Boolean))];
-    if(nodes.length!==sels.length||nodes.some(n=>n.matches("details, .fx-sec")||n.querySelector("[required]")))return;
-    // Adjuntar una etiqueta suelta anterior, únicamente si no contiene controles.
-    const label=nodes[0].previousElementSibling;
-    if(label?.matches("label")&&!label.querySelector("input,select,textarea,button"))nodes.unshift(label);
-    if(nodes.some((n,i)=>i&&nodes[i-1].nextElementSibling!==n))return;
-    const sec=FX.seccion({id,ico,nombre,abierta,resumen:resumen()});sec.dataset.fxIntegrado="1";
-    nodes[0].before(sec);FX.mover(nodes,q(sec,".fx-cuerpo"));
-    // Si se está editando un campo, no ocultar el foco.
-    if(sec.contains(document.activeElement))sec.open=true;
-    sec.fxActualizar=()=>{const r=q(sec,".fx-sr"),v=resumen();if(r.textContent!==v)r.textContent=v;if(sec.querySelector("#deAu")&&typeof GRAB!=="undefined"&&GRAB)sec.open=true};
-  }
-  function actualizar(){
-    const dlg=q(document,"#dlg"),root=q(document,"#dlgB");
-    if(!dlg?.open||!root)return;
-    const map=MAP.find(m=>q(root,m.anchor));
-    if(!map||!FX.activa()){root.classList.remove("fx","fx-integrado");return}
-    if(!root.querySelector("[data-fx-integrado]")){
-      root.classList.add("fx","fx-integrado");
-      for(const g of map.groups)group(root,g);
-      const h=q(document,"#dlgH");
-      if(root.querySelector("[data-fx-integrado]")&&!q(h,".fx-vista")){
-        const b=document.createElement("button");b.type="button";b.className="b s fx-vista";b.textContent="Vista";b.title="Opciones de visualización y ayuda";b.setAttribute("aria-label","Vista y ayuda");
-        fxMenuBoton(b,()=>fxOpcionesVista(root),"Vista");h.append(b);
-      }
-    }
-    root.querySelectorAll("[data-fx-integrado]").forEach(s=>s.fxActualizar?.());
-  }
-  window.addEventListener("load",()=>{
-    const root=q(document,"#dlgB"),dlg=q(document,"#dlg");let timer;
-    const schedule=()=>{clearTimeout(timer);timer=setTimeout(actualizar,60)};
-    new MutationObserver(schedule).observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden"]});
-    new MutationObserver(schedule).observe(dlg,{attributes:true,attributeFilter:["open"]});
-    root.addEventListener("input",schedule);root.addEventListener("change",schedule);
-    root.addEventListener("invalid",e=>fxAbrirSec(e.target),true);
-  });
-})();
+// Menú ⋯: expandir o plegar las secciones opcionales (idea de la revisión de ChatGPT). Nunca pliega una sección con el foco,
+// con un campo inválido o mientras se graba audio.
+function fxOpcionesVista(raiz){raiz=raiz||document.querySelector("#dlgB");if(!raiz)return[];const secs=()=>[...raiz.querySelectorAll("details.fx-sec,details.vl-det")].filter(s=>!s.hidden&&!s.closest("[data-e5p][hidden]"));
+  if(!secs().length)return[];
+  return[["＋","Expandir todas las secciones",()=>secs().forEach(s=>s.open=true)],
+    ["−","Plegar las secciones opcionales",()=>secs().forEach(s=>{if(!s.contains(document.activeElement)&&!s.querySelector(':invalid,[aria-invalid="true"]')&&!(typeof GRAB!=="undefined"&&GRAB&&s.querySelector("#deAu")))s.open=false})],["ⓘ","Cómo usar las secciones",()=>aviso("Toca el nombre de una sección para abrirla. Plegar no borra lo que has escrito. Los campos que no aplican al tipo seleccionado siguen ocultos.")],"—"]}

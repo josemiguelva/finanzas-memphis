@@ -29,13 +29,16 @@ async def c(pg,W):
   await pg.fill('#seSb','dedo frio'); await pg.press('#seSb','Enter'); await pg.wait_for_timeout(150)
   t=await pg.inner_text('#seSin'); check('Dedos fríos' in t and await pg.evaluate('S.sintomas.length')==3,f'[{W}] Enter elige el parecido, no crea uno nuevo')
   await pg.evaluate('cerrar()')
-  # --- Personas · Lugares · Temas separados
+  # --- Personas y Lugares: pestañas distintas del Diario; los temas no se mezclan
   await pg.evaluate('()=>{irModulo("dia");TD.vista="fichas";TD.ficha="";TP.q="";TP.v="per";render()}'); await pg.wait_for_timeout(500)
-  check(await pg.locator('#pV [data-pv]').count()==3,f'[{W}] pestañas Personas, Lugares y Temas')
-  check(not await pg.locator('[data-pg="lugares"]').is_visible() and await pg.locator('#fNP').is_visible(),f'[{W}] en Personas no se ven los lugares')
-  await pg.click('#pV [data-pv="lug"]'); await pg.wait_for_timeout(300)
-  check(await pg.locator('[data-pg="lugares"]').is_visible() and not await pg.locator('#fNP').is_visible() and await pg.locator('#fNL').is_visible(),f'[{W}] en Lugares solo lugares')
-  await pg.evaluate('()=>{TP.v="per";try{localStorage.setItem("memphisVistaP","per")}catch(e){}}')
+  check(await pg.locator('#tabsD button[data-pv="per"]').count()==1 and await pg.locator('#tabsD button[data-pv="lug"]').count()==1 and await pg.locator('#pV').count()==0,f'[{W}] pestañas Personas y Lugares en el Diario')
+  check(not await pg.locator('[data-pg="lugares"]').is_visible() and not await pg.locator('[data-pg="temas"]').is_visible() and await pg.locator('#fNP').is_visible(),f'[{W}] en Personas solo personas')
+  await pg.click('#tabsD button[data-pv="lug"]'); await pg.wait_for_timeout(400)
+  check(await pg.locator('[data-pg="lugares"]').is_visible() and not await pg.locator('#fNP').is_visible() and await pg.locator('#fNL').is_visible() and not await pg.locator('[data-pg="temas"]').is_visible(),f'[{W}] en Lugares solo lugares')
+  check(await pg.evaluate('$("#tabsD button[data-pv=lug]").classList.contains("on")&&!$("#tabsD button[data-pv=per]").classList.contains("on")'),f'[{W}] se marca la pestaña correcta')
+  await pg.fill('#pQ','Zoe'); await pg.wait_for_timeout(400)
+  check(not await pg.locator('text=Zoe Prueba').first.is_visible() if await pg.locator('text=Zoe Prueba').count() else True,f'[{W}] buscar en Lugares no trae personas')
+  await pg.evaluate('()=>{TP.v="per";TP.q="";try{localStorage.setItem("memphisVistaP","per")}catch(e){}}')
   # --- ¿Para quién o con quién?: buscar en vez de burbujas
   await pg.evaluate('()=>editar(null)'); await pg.wait_for_timeout(800)
   ch=await pg.evaluate('document.querySelectorAll("#ps4M .ps4f:not(.ps4s) [data-ps]").length')

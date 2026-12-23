@@ -1,6 +1,6 @@
 # Memphis Preview: revisión privada, no producción
 **Candidato para revisión técnica de Claude. No importar datos reales antes de aprobar las pruebas y revisar el código.**
-Base: main 625973a391909e1d4fc89ef14a56c099bb097dc4. No se modifica main.
+Base: main 09ccfd6757087127a13b47204990a5e566945148. No se modifica main.
 
 1. En el Memphis estable, crea y verifica una copia cifrada desde Datos (FMX), todos los adjuntos FMA y la copia de Cursos FMC, si se necesitan. Si los adjuntos están solo en Dropbox, conserva una copia local cifrada de la carpeta completa antes de desconectarte. No modificar los archivos originales, ni usar la carpeta sincronizada.
 2. Descarga la rama aprobada por Claude como ZIP y extrae en una carpeta nueva. No introduzcas datos en esa carpeta de código. Instala Python 3.10+ si aún no lo tienes.

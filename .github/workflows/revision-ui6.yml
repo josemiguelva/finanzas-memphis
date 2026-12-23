@@ -27,7 +27,7 @@ jobs:
           python -m pip install playwright
           python -m playwright install --with-deps chromium
       - name: Compatibilidad bidireccional con datos ficticios
-        run: python pruebas/t_compat_versiones.py --referencia 625973a391909e1d4fc89ef14a56c099bb097dc4
+        run: python pruebas/t_compat_versiones.py --referencia 09ccfd6757087127a13b47204990a5e566945148
       - name: Pruebas visuales con datos ficticios
         if: always() && !cancelled()
         env:
