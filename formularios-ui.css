@@ -90,3 +90,47 @@
 .fx-pie{position:sticky;bottom:0;display:flex;gap:8px;padding:12px 0 calc(12px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);margin-top:var(--fx-gap)}
 .fx-pie .fx-btn{flex:1;justify-content:center}
 .fx-pie .fx-btn.p{flex:1.6}
+
+/* =====================================================================================================
+   Formularios reales organizados por formularios-mapas.js (#dlg.fx)
+   ===================================================================================================== */
+.fx-oculto{display:none!important}
+#dlg.fx #dlgB{display:flex;flex-direction:column}
+#dlg.fx .fx-zona:empty{display:none}
+#dlg.fx .fx-zona{display:flex;flex-direction:column;gap:8px;margin-bottom:var(--fx-gap)}
+#dlg.fx .fx-zona[data-z="editor"]{gap:0}
+#dlg.fx .fx-zona[data-z="seguridad"]{margin:4px 0 0}
+#dlg.fx .fx-secs{margin-top:0}
+#dlg.fx .fx-sec .fx-cuerpo>*+*{margin-top:10px}
+#dlg.fx .fx-sec .edsec{border:0;padding:0;margin:0;background:none}
+#dlg.fx .filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0}
+#dlg.fx .filters>input,#dlg.fx .filters>select{width:auto;flex:1 1 130px;min-width:0}
+#dlg.fx .filters>input[type=date]{flex:1 1 150px}
+#dlg.fx .fx-zona[data-z="cuando"] #deW,#dlg.fx .fx-sec[data-fx="fecha"] #deW{flex:1 1 100%}
+#dlg.fx .edlbl{font-size:13px;color:var(--mut);margin:0}
+#dlg.fx #deT{font-size:18px;font-weight:650}
+/* selector Nota / Evento con el estilo segmentado */
+#dlg.fx .fx-zona[data-z="tipo"] .filters{justify-content:stretch}
+#dlg.fx .seg{display:flex;flex:1;gap:4px;padding:4px;border-radius:calc(var(--fx-r) + 4px);background:var(--chip)}
+#dlg.fx .seg button{flex:1;min-height:calc(var(--fx-h) - 6px);border:0;border-radius:var(--fx-r);background:transparent;color:var(--mut);font:inherit;font-size:14px;font-weight:600}
+#dlg.fx .seg button.on{background:var(--fx-acc);color:var(--onpri)}
+#dlg.fx-d{--fx-acc:var(--mod,var(--pri))}
+/* barra del editor */
+#dlg.fx .tb{display:flex;flex-wrap:nowrap;align-items:center;gap:2px;padding:4px;margin:0;border:1px solid var(--line);border-bottom:0;border-radius:var(--fx-r) var(--fx-r) 0 0;background:var(--card);overflow-x:auto}
+#dlg.fx .tb .b.s{min-width:36px;height:36px;border:0;background:transparent;border-radius:8px;padding:0 8px}
+#dlg.fx .tb .b.s:hover{background:var(--chip)}
+#dlg.fx .tb .fx-tbb svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#dlg.fx .tb .sp{flex:1}
+#dlg.fx #deX{border-radius:0 0 var(--fx-r) var(--fx-r);margin:0}
+#dlg.fx #deV{margin:8px 0 0}
+/* encabezado */
+#dlg.fx .fx-hdb{display:inline-flex;align-items:center;gap:2px;margin-left:auto}
+#dlg.fx #dlgH{display:flex;align-items:center;gap:4px;flex-wrap:nowrap;min-width:0}
+#dlg.fx #dlgH>*{flex:none}
+#dlg.fx #dlgH>:first-child{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#dlg.fx .fx-recchip{border-color:var(--bad);color:var(--bad);font-weight:600}
+/* errores */
+#dlg.fx input.fx-mal{border-color:var(--bad)!important}
+#dlg.fx .fx-msg{flex:1 1 100%}
+/* alertas del evento */
+#dlg.fx .fx-zona[data-z="alertas"] .evo{margin:0}
