@@ -133,6 +133,31 @@
     for(const [k,g] of ctx.groups)if(!ctx.seen.has(k)){g.nodes.forEach(n=>n.classList.remove("m6-folded"));g.btn.remove();ctx.groups.delete(k);}
     if(ctx.groups.size)bar(ctx);else {ctx.bar?.remove();ctx.bar=null;}
   }
+  // Cambia el orden de los bloques opcionales del Diario dentro del mismo diálogo;
+  // no cambia sus padres, identificadores ni listeners. Nunca mueve el control enfocado.
+  function arrangeDiary(ctx) {
+    const root=ctx.root, anchor=direct(root,q(root,"#deSug"));
+    if(!anchor)return;
+    const event=Boolean(q(root,'[data-tp="evento"].on'));
+    const keys=event?["proyecto","ubicacion","personas","recordatorios","padre"]:["fecha","proyecto","ubicacion","personas","recordatorios","padre"];
+    const nodes=keys.flatMap(k=>{const g=ctx.groups.get(k);return g?[g.btn,...g.nodes]:[];});
+    const rel=direct(root,q(root,"#edRel"));if(rel)nodes.push(rel);
+    if(nodes.some(n=>n.contains(document.activeElement)))return;
+    let after=anchor;
+    for(const n of [...new Set(nodes)]){
+      if(n.parentElement!==root||n===after)continue;
+      if(after.nextElementSibling!==n)after.after(n);
+      after=n;
+    }
+    // Si se cambia Nota → Evento, recuperar la fila de fechas anterior al cuerpo.
+    if(event){
+      const g=ctx.groups.get("fecha"),title=direct(root,q(root,"#deT"));
+      if(g&&title&&!g.nodes.some(n=>n.contains(document.activeElement))){
+        let at=title;
+        for(const n of [g.btn,...g.nodes]){if(at.nextElementSibling!==n)at.after(n);at=n;}
+      }
+    }
+  }
   function form(root){
     const selector="#deX,#bX,#seX,#hoTit,#pjN,#cuN,#eV,#vTi";
     root.classList.toggle("m6-editor",Boolean(q(root,selector)));
@@ -153,6 +178,7 @@
       group(ctx,"padre","Actividad relacionada",["#dePadreBox","#deLargaBox"],{keepValues:true});
       // Relacionar ya cuenta con su propio details dinámico; no duplicarlo ni ocultar resultados.
       attach(ctx);
+      arrangeDiary(ctx);
     });
     else if(q(root,"#bX"))decorate(root,"biblioteca-recurso","#bX",ctx=>{
       group(ctx,"organizacion","Organización",["#bE"],{keepValues:true});

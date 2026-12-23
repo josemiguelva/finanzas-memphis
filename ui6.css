@@ -225,3 +225,11 @@ body.ui4[data-mod="cur"] #view .ccur { margin-bottom:0; }
   body.ui4[data-mod="ini"] #view .iacc, body.ui4[data-mod="sal"] #view .cap > .filters { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 body.ui4 :is(#dlgB,#nuE) .m6-toggle[hidden] { display:none !important; }
+/* El primer pantallazo debe priorizar la escritura; la altura sigue siendo ampliable. */
+@media(max-width:767px){
+  body.ui4 #dlgB.m6-editor :is(#deX,#bX,#seX) { height:clamp(136px,25dvh,220px); min-height:136px; }
+  body.ui4 #dlgB.m6-editor :is(#deT,#bT,#seT) { margin-top:4px!important; }
+  body.ui4 #dlgB .m6-options { align-items:center; margin-bottom:4px; }
+  body.ui4 #dlgB .m6-options summary { padding-block:6px; }
+  body.ui4 #dlgB .m6-toggle { min-height:44px; margin-top:6px; }
+}

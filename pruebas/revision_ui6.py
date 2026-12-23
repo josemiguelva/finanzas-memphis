@@ -28,6 +28,7 @@ async def open_form(page, expression, selector):
 
 async def shot(page, folder, name):
     await settle(page)
+    await page.evaluate('()=>{const d=document.querySelector("#dlgB");if(document.querySelector("#dlg")?.open&&d)d.scrollTop=0;}')
     await page.screenshot(path=folder / f"{name}.png", full_page=False)
 
 async def run_case(browser, width, theme):
@@ -64,6 +65,14 @@ async def run_case(browser, width, theme):
         await toggle.click()
         assert not await page.locator("#deFi").is_visible(), "No se plegaron adjuntos"
         assert await page.evaluate('()=>window.__testEditor===document.querySelector("#deX")'), "Se recreó el editor"
+        # Preferencias no modifican contenidos ni controles originales.
+        await page.locator("#dlgB .m6-options summary").click()
+        await page.locator("#dlgB [data-m6-mode=completo]").click()
+        assert await page.locator("#deFi").is_visible(), "Completo no despliega adjuntos"
+        await page.locator("#dlgB [data-m6-mode=rapido]").click()
+        assert not await page.locator("#deFi").is_visible(), "Rápido no restaura los pliegues"
+        await page.locator("#dlgB .m6-options summary").click()
+        assert await page.input_value("#deX")=="Texto de ejemplo para la revisión.", "Preferencias cambiaron texto"
         await shot(page,folder,"09-nota")
         await page.locator("#dlgF button.p").click()
         await settle(page)
