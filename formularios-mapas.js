@@ -22,7 +22,7 @@ const FXD_SEC=[["fecha","cal","Fecha y hora"],["contexto","ctx","Contexto"],["re
 function fxTipoD(){const b=document.querySelector("#dlgB [data-tp].on");return b?b.dataset.tp:"nota"}
 function fxDestinoD(el){const id=el.id||"",has=s=>!!(el.matches&&el.matches(s))||!!el.querySelector(s);
   if(el.classList.contains("fx-zona")||el.classList.contains("fx-secs")||el.classList.contains("fx-pie2"))return null;
-  if(has("[data-tp]"))return"tipo";if(id==="deT")return"titulo";
+  if(has("[data-tp]"))return"tipo";if(id==="deT"||id==="vlEst")return"titulo";
   if(id==="deNU"||has("#deNU"))return"menu";
   if(el.classList.contains("edlbl")||has("#deF"))return"cuando";
   if(id==="deLargaBox")return"fecha";
@@ -70,7 +70,7 @@ function fxCabeceraD(){const H=$("#dlgH");if(!H||$("#fxHd"))return;const pri=$("
   const bp=tg(pri,"candado","Privada: pide tu PIN (toca para quitar)","Hacerla privada (pide PIN)"),bf=tg(pin,"pin","Fijada (toca para quitar)","Fijar");
   const mas=document.createElement("button");mas.type="button";mas.className="fx-ib";mas.innerHTML=FX.ico("mas");mas.title="Más opciones";mas.setAttribute("aria-label","Más opciones");
   fxMenuBoton(mas,()=>{const nu=$("#deNU"),F=$("#dlgF"),bor=F&&[...F.querySelectorAll("button")].find(b=>/^Borrar/.test(b.textContent.trim())),e=ED&&ED.id&&(S.diario||[]).find(x=>x.id===ED.id);
-    return[nu?["🗒️","Abrir en Notas",()=>nu.click()]:null,e&&(e.versiones||[]).length&&typeof historialD==="function"?["🕘",`Historial (${e.versiones.length} versiones)`,()=>historialD(e)]:null,bor?"—":null,bor?["🗑","Borrar entrada…",()=>bor.click()]:null]},"Entrada");
+    return[...fxOpcionesVista(),nu?["🗒️","Abrir en Notas",()=>nu.click()]:null,e&&(e.versiones||[]).length&&typeof historialD==="function"?["🕘",`Historial (${e.versiones.length} versiones)`,()=>historialD(e)]:null,bor?"—":null,bor?["🗑","Borrar entrada…",()=>bor.click()]:null]},"Entrada");
   for(const b of [bp,bf,mas])if(b)w.appendChild(b);const amp=$("#dlgAmp");if(amp)H.insertBefore(w,amp);else H.appendChild(w);
   // las casillas originales siguen en el formulario (las leen guardarD y privadas.js), pero ya no se muestran como texto
   for(const c of [pri,pin])if(c){const l=c.closest("label");if(l)l.classList.add("fx-oculto")}
@@ -109,7 +109,11 @@ function fxCuandoD(){fxHora24($("#deH"));fxHora24($("#deHF"));const ff=$("#deFF"
   const chip=document.createElement("button");chip.type="button";chip.className="fx-chip evo";chip.textContent="Varios días";chip.setAttribute("aria-pressed",ff.value?"true":"false");
   const pinta=()=>{const on=chip.getAttribute("aria-pressed")==="true";ff.classList.toggle("fx-oculto",!on);if(lab)lab.classList.toggle("fx-oculto",!on);chip.classList.toggle("on",on)};
   chip.onclick=()=>{const on=chip.getAttribute("aria-pressed")!=="true";chip.setAttribute("aria-pressed",String(on));pinta();if(on)ff.focus()};
-  ff.addEventListener("change",()=>{if(ff.value){chip.setAttribute("aria-pressed","true");pinta()}});(lab||ff).before(chip);pinta()}
+  ff.addEventListener("change",()=>{if(ff.value){chip.setAttribute("aria-pressed","true");pinta()}});(lab||ff).before(chip);pinta();
+  // evento: Inicio y Fin en dos filas claras (fecha · hora), «todo el día» y «Varios días» debajo (solo se reacomodan)
+  const box=ff.parentElement;if(box&&$("#deF")&&box.contains($("#deF"))&&!box.classList.contains("fx-cuando")){box.classList.add("fx-cuando");const sp=t=>{const e=document.createElement("span");e.className="fx-cl evo";e.textContent=t;e.hidden=!!($("#deHF")&&$("#deHF").hidden);return e};
+    box.prepend(sp("Inicio"));const li=box.firstChild;const lf=sp("Fin");$("#deH").after(lf);
+    [...box.querySelectorAll(":scope>span.evo:not(.fx-cl)")].forEach(x=>x.classList.add("fx-cl-x"));li.dataset.r="1";lf.dataset.r="2"}}
 // --------------------------------------------------------------- resúmenes de las secciones cerradas
 function fxResumenD(){const B=$("#dlgB");if(!B||B.dataset.fx!=="diario")return;const sec=k=>B.querySelector(`.fx-sec[data-fx="${k}"]`),val=id=>{const e=$("#"+id);return e?String(e.value||"").trim():""};
   const priv=$("#dePriv")&&$("#dePriv").checked;
@@ -200,7 +204,7 @@ function fxColocarF(){const B=$("#dlgB");if(!B||B.dataset.fx!=="fin")return;cons
 function fxCabeceraF(){const H=$("#dlgH"),F=$("#dlgF");if(!H||$("#fxHdF"))return;const el=F&&[...F.querySelectorAll("button")].find(b=>/^Eliminar/.test(b.textContent.trim()));if(el)el.classList.add("fx-oculto");
   const w=document.createElement("span");w.id="fxHdF";w.className="fx-hdb";const mas=document.createElement("button");mas.type="button";mas.className="fx-ib";mas.innerHTML=FX.ico("mas");mas.title="Más opciones";mas.setAttribute("aria-label","Más opciones");w.appendChild(mas);
   const amp=$("#dlgAmp");if(amp)H.insertBefore(w,amp);else H.appendChild(w);
-  fxMenuBoton(mas,()=>{const id=typeof ED5!=="undefined"&&ED5.id,m=id&&(S.mov||[]).find(x=>x.id===id);return[m&&typeof compartirMov==="function"?["👥","Compartir este gasto…",()=>compartirMov(m)]:null,el?"—":null,el?["🗑","Eliminar movimiento…",()=>el.click()]:null]},"Movimiento")}
+  fxMenuBoton(mas,()=>{const id=typeof ED5!=="undefined"&&ED5.id,m=id&&(S.mov||[]).find(x=>x.id===id);return[...fxOpcionesVista(),m&&typeof compartirMov==="function"?["👥","Compartir este gasto…",()=>compartirMov(m)]:null,el?"—":null,el?["🗑","Eliminar movimiento…",()=>el.click()]:null]},"Movimiento")}
 // rótulos según el tipo (solo texto; la lógica no cambia)
 function fxRotulosF(){const t=$("#eT"),e=$("#eE");if(!t||!e)return;const lab=e.closest(".grid2>div,.fx-campos>div");const l=lab&&lab.querySelector("label");if(!l)return;
   if(!l.dataset.fxOrig)l.dataset.fxOrig=l.textContent;const inf=typeof tipoInfo==="function"?tipoInfo(t.value):{};l.textContent=inf.ingreso>0?"De quién viene":l.dataset.fxOrig;
@@ -222,3 +226,10 @@ window.addEventListener("load",()=>{
     for(const i of ids)if(FXF_TAB[i])return FXF_TAB[i];if(el.tagName==="LABEL"&&!el.querySelector("input,select,textarea")){const nx=el.nextElementSibling;if(nx&&FXF_TAB[nx.id])return FXF_TAB[nx.id]}return sec.apply(this,arguments)};
   if(typeof ED5T!=="undefined"&&ED5T[0]){ED5T[0][1]="Movimiento";ED5T[1][1]="Banco";ED5T[2][1]="Soportes"}
   const em=window.editar;if(typeof em==="function")window.editar=function(){const r=em.apply(this,arguments);try{if(FX.activa())setTimeout(()=>{try{fxArmarF()}catch(e){console.warn("fx finanzas",e)}},30)}catch(e){}return r}});
+
+// Menú ⋯: expandir o plegar las secciones opcionales (idea de la revisión de ChatGPT). Nunca pliega una sección con el foco,
+// con un campo inválido o mientras se graba audio.
+function fxOpcionesVista(raiz){raiz=raiz||document.querySelector("#dlgB");if(!raiz)return[];const secs=()=>[...raiz.querySelectorAll("details.fx-sec,details.vl-det")].filter(s=>!s.hidden&&!s.closest("[data-e5p][hidden]"));
+  if(!secs().length)return[];
+  return[["＋","Expandir todas las secciones",()=>secs().forEach(s=>s.open=true)],
+    ["−","Plegar las secciones opcionales",()=>secs().forEach(s=>{if(!s.contains(document.activeElement)&&!s.querySelector(':invalid,[aria-invalid="true"]')&&!(typeof GRAB!=="undefined"&&GRAB&&s.querySelector("#deAu")))s.open=false})],"—"]}

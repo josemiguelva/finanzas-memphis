@@ -1,0 +1,25 @@
+/* 🧹 Vista limpia: plegables comunes y orden de Inicio */
+.vl-det>summary{list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;padding:2px 0}
+.vl-det>summary::-webkit-details-marker{display:none}
+.vl-det>summary .vl-tit{flex:1;min-width:0}
+.vl-det>summary .vl-chev{color:var(--mut);transition:transform .15s}.vl-det:not([open])>summary .vl-chev{transform:rotate(-90deg)}
+.vl-det>.vl-cuerpo{margin-top:8px}
+.vl-res>.vl-cuerpo>.card{box-shadow:none;margin:0 0 8px}
+.vl-otros{display:contents}.vl-otros[hidden]{display:none}
+@media (max-width:640px){body[data-mod="ini"] .inig>.vl-pa{order:-1}}
+@media (prefers-reduced-motion:reduce){.vl-det>summary .vl-chev{transition:none}}
+/* ayuda de las cajas de captura plegada también en PC (se abre al tocarla, como en el teléfono) */
+body.ui3 .ayudaP:not(.abierta){font-size:0!important;line-height:0;margin:4px 0 2px}
+body.ui3 .ayudaP:not(.abierta) *{display:none}
+body.ui3 .ayudaP:not(.abierta)::before{content:"ⓘ Ver ejemplos de cómo escribir";font-size:12.5px;line-height:1.6;color:var(--mut);text-decoration:underline dotted}
+/* etiquetas de contexto/privacidad bajo la cabecera del editor */
+.vl-est{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
+.vl-chip{border:1px solid var(--line);background:var(--chip,var(--card));color:var(--ink);border-radius:999px;padding:2px 10px;font:inherit;font-size:12.5px;cursor:pointer;min-height:26px}
+.vl-chip.on{border-color:color-mix(in srgb,var(--pri) 45%,var(--line));background:color-mix(in srgb,var(--pri) 12%,var(--card))}
+/* atajos de tipo de movimiento */
+#dlg .vl-tipo{display:flex;gap:4px;margin:6px 0 2px;flex-wrap:wrap}
+#dlg .vl-tipo>button{flex:1 1 auto;min-height:36px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;font:inherit;font-size:13.5px;cursor:pointer;padding:4px 8px}
+#dlg .vl-tipo>button.on{background:color-mix(in srgb,var(--pri) 14%,var(--card));border-color:color-mix(in srgb,var(--pri) 50%,var(--line));font-weight:600}
+#dlg .fx-campos>.vl-tipo{grid-column:1/-1}
+#dlg .vl-tipo.fx-seg{flex-direction:row!important;padding:0;background:none;border:0}
+.nuS1 span{text-align:left}

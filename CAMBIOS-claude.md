@@ -22,3 +22,11 @@ Pedido del dueño: menos sobrecarga visual sin perder funciones.
 - escritura.js: el texto de recordatorios ya no dice «solo Telegram» (llegan como notificación y/o Telegram).
 - Pruebas: nueva t_lote1.py (52 OK). Ajustadas por el cambio de ubicación/función pedido: t_fxfin (nota en 1.ª pestaña, sin renta), t_compat (nota en 1.ª pestaña, misma verificación), t_geo y t_viajes (mapa quitado), t_notas2 (persona por búsqueda). Suite completa: todo OK salvo t_hogmenu (falla previa en main, sin relación).
 - **Toca datos/guardado**: campo `lug` nuevo en `salud[].evo[]`; fusión de sincronización de Salud (unión de anotaciones solo cuando hay conflicto real).
+
+## 2026.12.23-vista1 (rama ux/vista-limpia) — vista limpia
+Pedido: vista limpia y fácil, con lo avanzado en plegables, sin quitar nada (idea tomada de la propuesta de ChatGPT).
+- vista-limpia.js / vista-limpia.css (nuevos; en index.html y sw.js): Inicio con 4 accesos (resto en «＋ Más»), «Por atender» primero en el teléfono y resúmenes en un plegable que recuerda su estado; ayuda de captura plegada también en PC; etiquetas Personal/Trabajo · Privada · Fijada · Importante bajo el título del editor (pulsan los botones originales); atajos Gasto · Tarjeta · Ingreso · Transferencia que eligen una opción del selector «Tipo» (que sigue completo); secciones plegables con resumen en Salud, Hogar, Biblioteca, Proyectos y Viajes (mueven los bloques originales; la principal se abre según el tipo; se ocultan si no aplican); horas 24 h en Salud, Hogar y «Cómo sigue».
+- formularios-mapas.js / formularios-ui.css: evento con filas Inicio y Fin; menú ⋯ con «Expandir/Plegar secciones» (de la revisión de ChatGPT).
+- proyectos.js: **arreglo** — «Nombre corto» y «Código» compartían el id `pjC`; el código se sobrescribía con el apodo. El código ahora es `pjCod`.
+- Pruebas: nueva t_vista.py (52 OK). t_hogmenu actualizada (el ícono reemplaza al emoji «✔»; sigue verificando que el ítem existe y funciona). Suite completa OK.
+- Sin cambios de modelo de datos, cifrado ni sincronización.

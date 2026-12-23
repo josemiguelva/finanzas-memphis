@@ -157,3 +157,16 @@
 /* 💬 nota del movimiento en la primera pestaña */
 #dlg.fx-f .fx-nota{margin:8px 0 2px}#dlg.fx-f .fx-nota input{width:100%}
 #dlg.fx-f .fx-nacc{display:flex;gap:6px;margin-top:4px}
+/* evento: Inicio / Fin en filas (fecha · hora) */
+#dlg.fx-d .fx-cuando{display:grid;grid-template-columns:auto minmax(0,1.4fr) minmax(0,1fr);gap:6px 8px;align-items:center}
+#dlg.fx-d .fx-cuando>.fx-cl{font-size:.85em;color:var(--mut);font-weight:600;min-width:44px}
+#dlg.fx-d .fx-cuando>.fx-cl[data-r="1"]{grid-row:1;grid-column:1}#dlg.fx-d .fx-cuando>.fx-cl[data-r="2"]{grid-row:2;grid-column:1}
+#dlg.fx-d .fx-cuando>#deF{grid-row:1;grid-column:2}#dlg.fx-d .fx-cuando>#deH{grid-row:1;grid-column:3}
+#dlg.fx-d .fx-cuando>#deFF{grid-row:2;grid-column:2}#dlg.fx-d .fx-cuando>#deHF{grid-row:2;grid-column:3}
+#dlg.fx-d .fx-cuando>.fx-cl-x{display:none!important}
+#dlg.fx-d .fx-cuando>label.evo,#dlg.fx-d .fx-cuando>.fx-chip{grid-row:3;justify-self:start}
+#dlg.fx-d .fx-cuando>label.evo{grid-column:2}#dlg.fx-d .fx-cuando>.fx-chip{grid-column:3}
+#dlg.fx-d .fx-cuando>#deW{grid-row:4;grid-column:1/-1}
+#dlg.fx-d .fx-cuando input{width:100%;min-width:0}
+#dlg.fx-d .fx-cuando>label.evo{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+#dlg.fx-d .fx-cuando>label.evo[hidden],#dlg.fx-d .fx-cuando>[hidden]{display:none!important}
