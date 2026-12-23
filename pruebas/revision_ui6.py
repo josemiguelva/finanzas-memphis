@@ -120,7 +120,7 @@ async def run_case(browser, width, theme):
                 assert await page.evaluate({"bib":'S.biblio.some(b=>b.titulo==="Recurso ficticio")',"hog":'S.hogar.some(h=>h.titulo==="Actividad ficticia")',"proy":'S.proy.some(p=>p.nombre==="Proyecto ficticio")'}[mod]), f"No guardó {mod}"
         await close(page)
         await page.evaluate('()=>irModulo("cur")')
-        await page.wait_for_function("typeof C!=='undefined'&&C!==null",timeout=30000)
+        await page.wait_for_selector("#cNuevo",timeout=30000)
         await open_form(page,'()=>editarCurso(null)',"#cuN")
         await shot(page,folder,"19-cursos-editor")
         # Verificación de navegación: todos los módulos y su vista real.
