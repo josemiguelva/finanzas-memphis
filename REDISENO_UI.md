@@ -24,3 +24,12 @@ Se añaden `ui6.css` y `ui6.js` después de los estilos y scripts existentes. El
 5. Comprobar datos antes y después, sincronización y funcionamiento sin conexión en una cuenta de pruebas. No integrar en main hasta la aprobación del propietario.
 
 La reorganización profunda de formularios y navegación que figura en los prototipos es una fase posterior: esta primera iteración no sustituye las vistas existentes ni cambia modelos, reglas o permisos. Pruebas de navegador pendientes en el entorno actual (no dispone del ejecutable Chrome).
+
+## Segunda iteración (revisión)
+
+- Preferencias visuales por editor y por pestaña: Rápido, Personalizado, Completo, recordar secciones y restablecer. Se guardan únicamente modo y booleanos de visibilidad en una clave local independiente; no valores de formularios.
+- Fecha y contexto, recordatorios, adjuntos y organización se pliegan sin cambiar los identificadores ni los manejadores. La fecha permanece visible en eventos y los avisos que ya tienen acciones activas se muestran. Las opciones de privacidad y titularidad no cambian.
+- Finanzas: primera pestaña «Movimiento», monto primero, tipo/cuenta/establecimiento/categoría, fecha/hora, titularidad; se conserva el formulario y las pestañas. Las acciones de ubicación/personas tienen su sitio explícito; banco conserva renta/revisión y soportes conserva garantías.
+- Inicio: prioriza Por atender. Salud, Hogar, Biblioteca, Proyectos y Cursos conservan navegación y vistas originales; las acciones existentes y tarjetas reciben jerarquía común.
+- `pruebas/revision_ui6.py` crea una instancia vacía y ficticia por tamaño/tema, bloquea peticiones externas, comprueba navegación de ocho módulos, edición y guardado en varias áreas y conservación de datos entre pestañas. No usa archivos personales. El workflow de revisión produce capturas reales en un artefacto de Actions (sin publicar un sitio).
+- Las propuestas conceptuales no obligan a crear categorías, espacios ni nuevos datos; cualquier diferencia funcional permanece fuera de alcance. Integración en main solo tras revisión y pruebas.

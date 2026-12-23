@@ -172,3 +172,56 @@ body.ui4 #view .card.alerta, body.ui4 #view .card.warn {
   border-inline-start: 4px solid var(--warn);
   box-shadow: var(--e1);
 }
+
+/* Segunda iteración: preferencias por editor, cabeceras compactas y jerarquía de captura. */
+body.ui4 .m6-options { display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px; align-items:flex-start; margin:0 0 8px; }
+body.ui4 :is(#dlgB,#nuE) .m6-options .m6-all { margin:0; text-align:left; }
+body.ui4 .m6-options details { flex:0 1 auto; min-width:0; }
+body.ui4 .m6-options details[open] { flex:1 0 100%; background:var(--m6-soft); padding:10px; border:1px solid var(--line); border-radius:10px; }
+body.ui4 .m6-options summary { cursor:pointer; color:var(--pri2); font-size:12px; font-weight:600; padding:10px 4px; text-align:right; }
+body.ui4 .m6-options details[open] summary { text-align:left; padding:2px 0 8px; }
+body.ui4 .m6-mode, body.ui4 .m6-choices { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
+body.ui4 .m6-choice { color:var(--ink); background:var(--card); border:1px solid var(--line); border-radius:8px; padding:7px 9px; min-height:36px; font:inherit; font-size:12px; cursor:pointer; }
+body.ui4 .m6-choice[aria-pressed="true"] { background:var(--chip); border-color:var(--sec); color:var(--ink); font-weight:650; }
+body.ui4 .m6-options .m6-choice + .m6-choice { margin-inline-start:2px; }
+body.ui4 :is(#dlgB,#nuE) .m6-toggle { flex-wrap:wrap; position:relative; padding-right:28px; }
+body.ui4 :is(#dlgB,#nuE) .m6-toggle::after { position:absolute; top:17px; right:9px; }
+body.ui4 .m6-summary { flex:1 1 100%; min-width:0; padding-left:14px; color:var(--mut); font-weight:400; line-height:1.3; text-align:left; overflow-wrap:anywhere; }
+body.ui4 .m6-summary:empty { display:none; }
+body.ui4 #dlgB .m6-moneygrid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 10px; }
+body.ui4 #dlgB .m6-moneygrid > :first-child { grid-column:1 / -1; border-radius:12px; padding:12px; background:var(--m6-soft); }
+body.ui4 #dlgB .m6-moneygrid > :first-child label { margin:0 0 4px; }
+body.ui4 #dlgB .m6-moneygrid > :first-child #eV { background:var(--card); font-size:30px; font-weight:700; }
+body.ui4 #dlgB .m6-moneygrid > :nth-child(4),body.ui4 #dlgB .m6-moneygrid > :nth-child(5) { grid-column:1 / -1; }
+body.ui4 #dlgB #eTC, body.ui4 #dlgB #eDv { border:1px solid var(--line); border-radius:12px; background:var(--m6-soft); margin:12px 0; }
+body.ui4 #dlgB .ed5p > label { font-weight:600; margin-top:12px; }
+body.ui4 #dlgB .ed5t button.on { background:var(--m6-soft); color:var(--ink); box-shadow:inset 0 -3px var(--sec); }
+body.ui4 #dlgB .ed5t button.on i.dot { background:currentColor; }
+body.ui4 #dlgB .ed5p .m6-options { margin-top:4px; }
+body.ui4 #dlgB.m6-editor :is(#deX,#bX,#seX) { min-height:180px; resize:vertical; }
+body.ui4 #dlgB.m6-editor :is(.edsec,.ps4) { border:1px solid var(--line); border-radius:10px; padding:8px; }
+body.ui4 #dlgB.m6-editor :is(.edsec,.ps4):empty { display:none; }
+body.ui4 #dlgB.m6-editor :is(#adjL,#deEnl):empty { display:none; }
+
+/* Navegación y acciones existentes: cuadrículas compactas, sin duplicar ni sustituir rutas. */
+body.ui4[data-mod="ini"] #view .iacc,
+body.ui4[data-mod="sal"] #view .cap > .filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(106px,1fr)); gap:7px; }
+body.ui4[data-mod="ini"] #view .iacc > button,
+body.ui4[data-mod="sal"] #view .cap > .filters > button { min-height:44px; justify-content:flex-start; text-align:left; color:var(--ink); background:var(--m6-soft); border:1px solid var(--line); }
+body.ui4[data-mod="ini"] #view .inih h1 { font-size:24px; letter-spacing:-.02em; }
+body.ui4[data-mod="ini"] #view .inig > div:first-child > .card { border-top:3px solid var(--sec); }
+body.ui4[data-mod="hog"] #view .esgrid { gap:10px; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); }
+body.ui4[data-mod="hog"] #view .esgrid .card { border-left:3px solid var(--fc,var(--sec)); margin:0; min-height:88px; }
+body.ui4[data-mod="hog"] #view .hocab,body.ui4[data-mod="proy"] #view .prhead { padding:10px; background:var(--card); border:1px solid var(--line); border-radius:12px; }
+body.ui4[data-mod="bib"] #nuE .nuEh { border-bottom:1px solid var(--line); padding-bottom:8px; }
+body.ui4[data-mod="bib"] .nuR { border-radius:10px; margin-block:3px; }
+body.ui4[data-mod="proy"] #view .prsubs,body.ui4[data-mod="cur"] #view .seg { border-radius:10px; }
+body.ui4[data-mod="cur"] #view .ccur { margin-bottom:0; }
+@media(max-width:767px){
+  body.ui4 #dlgB .m6-moneygrid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  body.ui4 #dlgB .m6-moneygrid :is(input,select) { width:100%; min-width:0; }
+  body.ui4 #dlgB.m6-editor :is(#deX,#bX,#seX) { min-height:140px; }
+  body.ui4 #dlgB .ed5t button .x5 { display:none; }
+  body.ui4[data-mod="ini"] #view .iacc, body.ui4[data-mod="sal"] #view .cap > .filters { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+body.ui4 :is(#dlgB,#nuE) .m6-toggle[hidden] { display:none !important; }

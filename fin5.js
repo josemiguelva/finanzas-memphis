@@ -49,7 +49,7 @@ function importar(pest){if(pest)IMP5T=pest;
     if(typeof NOENT!=="undefined"&&NOENT.length&&$("#dlgB"))$("#dlgB").insertAdjacentHTML("afterbegin",`<div class="card alerta small"><b>⚠️ ${NOENT.length} mensaje${NOENT.length>1?"s":""} sin entender</b> (no se importa${NOENT.length>1?"n":""}):${NOENT.slice(0,5).map(x=>`<div class="muted" style="margin-top:4px">«${esc(x)}»</div>`).join("")}<div style="margin-top:4px">Anótalo${NOENT.length>1?"s":""} a mano o envíaselo${NOENT.length>1?"s":""} a Claude para que Memphis aprenda ese formato.</div></div>`)}}
 
 // ---------------------------------------------------------------- 3 · editor de movimiento en 3 pestañas
-const ED5T=[["esen","Esencial"],["ban","Banco<span class=\"x5\"> y contabilidad</span>"],["sop","Soportes<span class=\"x5\"> y garantías</span>"]];
+const ED5T=[["esen","Movimiento"],["ban","Banco<span class=\"x5\"> y contabilidad</span>"],["sop","Soportes<span class=\"x5\"> y garantías</span>"]];
 const ED5={id:null,antes:null,rec:undefined,guardando:false,obs:null,tab:"esen"};
 function seccionEd5(el){if(el.id==="ed5T"||el.classList.contains("ed5p"))return null;const ids=[el.id,...[...el.querySelectorAll("[id]")].map(x=>x.id)];
   if(el.tagName==="LABEL"&&!el.querySelector("input,select,textarea")){const nx=el.nextElementSibling;if(nx)ids.push(nx.id,...[...nx.querySelectorAll("[id]")].map(x=>x.id))}
