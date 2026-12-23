@@ -51,3 +51,8 @@ Pedido: vista limpia y fácil, con lo avanzado en plegables, sin quitar nada (id
 - viajes.js: «＋ Teléfono o correo (opcional)» al añadir personas a un plan: crea la persona en contactos (o completa la existente) y la liga al plan. Si el plan ya está compartido, ofrece enviarle el enlace por WhatsApp.
 - viajes2.js: en «Compartir», botones 💬 para enviar el enlace por WhatsApp a las personas del plan con teléfono, y a «otro número» (abre WhatsApp con el mensaje listo; +57 si es celular colombiano de 10 dígitos).
 - Pruebas: nueva t_viajes_personas.py. t_viajes, t_compartir, t_fin, t_vista, t_lote1, t_notas, t_notas2, t_coh OK.
+
+## 2026.12.23-inicio8 (rama ux/adjuntos-nombre)
+- vista-limpia.js/.css: al sacar una foto o subir un archivo aparece una tarjeta (no bloquea): en Finanzas «¿Qué es?» (Factura, Comprobante, Foto del producto, Garantía, Manual…) y en todos los módulos renombrar cuando el nombre es genérico (sugiere el título de la nota). Solo cambia a.nombre y a.tipoDoc (campos existentes); el archivo cifrado no se toca. En Finanzas se abre la pestaña Soportes para mostrarla.
+- app.js: DOCT añade «Foto del producto» y «Manual» (tipoDoc es texto libre; sin cambio de modelo).
+- Pruebas: nueva t_adjnombre.py; t_fxfin, t_fin, t_pegar, t_notas, t_notas2, t_compat, t_voz, t_recibo, t_vista, t_fxdiario, t_dia, t_smoke, t_lote1 OK.

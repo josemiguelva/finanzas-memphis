@@ -100,7 +100,7 @@ const isTC=c=>/VISA|MASTER|TC|TARJETA/i.test(c||"");
 //   clave = PBKDF2-SHA256(frase, salt, 600.000 iteraciones) → AES-256-GCM
 //   dentro va todo el estado, incluida la "llave de datos" (dek) con la que se cifran los adjuntos.
 // Adjunto (.fma): "FMA1" + iv(12) + AES-256-GCM(dek, contenido)  (AAD = "fma|"+sha)
-const APP_VERSION="2026.12.23-inicio7";
+const APP_VERSION="2026.12.23-inicio8";
 const APP_ID="finanzas-memphis",FORMATO=3,ITER=600000,AAD_DATOS=new TextEncoder().encode("finanzas-memphis|datos");
 const CR={kek:null,salt:null,dek:null,deks:new Map()};
 const enc=new TextEncoder(),dec=new TextDecoder();
@@ -800,7 +800,7 @@ function editar(id){
   document.querySelectorAll("[data-ve]").forEach(e=>e.onclick=ev=>{ev.preventDefault();if(guardarMov(true))editarV(e.dataset.ve)});
   $("#eVAdd").onclick=()=>{if(guardarMov(true))editarV(null,m.id)};
 }
-const DOCT=["Factura","Comprobante de pago","Garantía","Contrato","Cotización","Extracto","Otro"];
+const DOCT=["Factura","Comprobante de pago","Foto del producto","Garantía","Manual","Contrato","Cotización","Extracto","Otro"];
 const slug=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^A-Za-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,32)||"sin-nombre";
 function hashTxt(s){let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return("0000000"+(h>>>0).toString(16)).slice(-8)}
 async function sha256(buf){const d=await crypto.subtle.digest("SHA-256",buf);return[...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,"0")).join("")}

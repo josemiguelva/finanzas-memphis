@@ -172,7 +172,34 @@ function vlArmarMod(){const B=$("#dlgB");if(!B||!$("#dlg").open||!VL.activa()||B
   new MutationObserver(prog).observe(cont,{subtree:true,childList:true,attributes:true,attributeFilter:["hidden"]});
   B.addEventListener("invalid",e=>{const s=e.target.closest&&e.target.closest("details.fx-sec");if(s)s.open=true},true)}
 
+// ---------------------------------------------------------------- 📎 al adjuntar: ¿qué es y cómo se llama?
+// Tras sacar una foto o subir un archivo aparece una tarjeta pequeña (no bloquea): en Finanzas, «¿Qué es?» (Factura,
+// Foto del producto, Garantía…) y en todos, renombrar si el nombre es genérico (IMG_1234, captura…). Solo cambia
+// a.nombre y a.tipoDoc, campos que ya existen; el archivo cifrado no se toca.
+function vlAdjCtx(){try{return typeof ADJCTX==="function"&&ADJCTX?ADJCTX():movDlg()}catch(e){return{}}}
+function vlPreguntarAdj(nuevos){const L=$("#adjL");if(!L||!nuevos.length)return;const fin=$("#adjT")&&$("#adjT").tagName==="SELECT";
+  const gen=a=>typeof esGenerico==="function"?esGenerico(a.original):/^(img|image|photo|foto|captura|screenshot|scan|dsc|pxl|whatsapp)/i.test(a.original||"");
+  const P=nuevos.filter(a=>a.tipo==="archivo"&&(fin||gen(a)));if(!P.length)return;
+  let box=$("#vlAdjQ");if(!box){box=document.createElement("div");box.id="vlAdjQ";L.before(box)}
+  for(const a of P){const ext=(String(a.nombre).match(/\.[A-Za-z0-9]{1,5}$/)||[""])[0],base=String(a.nombre).slice(0,a.nombre.length-ext.length);
+    const tit=($("#deT")&&$("#deT").value.trim())||($("#bT")&&$("#bT").value.trim())||($("#seT")&&$("#seT").value.trim())||"";
+    const c=document.createElement("div");c.className="vl-adjq";c.innerHTML=`<div class="vl-adjq-h"><span>${/^image\//.test(a.mime)?"📷":"📎"} ${esc(a.original||"Archivo")}</span><button type="button" class="vl-adjq-x" aria-label="Cerrar" title="Dejarlo así">✕</button></div>
+      ${fin?`<div class="small muted">¿Qué es?</div><div class="vl-adjq-t">${DOCT.map(d=>`<button type="button" data-td="${esc(d)}" class="${d===a.tipoDoc?"on":""}">${esc(d)}</button>`).join("")}</div>`:""}
+      <label class="small muted">Nombre${gen(a)?" (el de la cámara es genérico)":""}</label><div class="vl-adjq-n"><input value="${esc(gen(a)&&tit?(()=>{const sf=typeof sufijoAdj==="function"?sufijoAdj(tit):tit;return base.includes(sf)?base:base.replace(/^(\d{4}-\d{2}-\d{2}(?:_\d{4})?)-.*$/,"$1-"+sf)})():base)}" placeholder="Describe el archivo" autocomplete="off"><span class="small muted">${esc(ext)}</span><button type="button" class="b s vl-adjq-ok">Listo</button></div>`;
+    box.appendChild(c);const inp=c.querySelector("input");let editado=gen(a)&&!!tit;
+    inp.oninput=()=>{editado=true};
+    const aplicar=()=>{const v=inp.value.trim().replace(/[\\/:*?"<>|]+/g,"-").slice(0,120);if(editado&&v)a.nombre=v+ext;else{try{a.nombre=nombreAdj(vlAdjCtx(),a)}catch(e){}}
+      if(typeof unicosAdj==="function")unicosAdj(ADJ);pintaAdj()};
+    c.querySelectorAll("[data-td]").forEach(b=>b.onclick=()=>{a.tipoDoc=b.dataset.td;c.querySelectorAll("[data-td]").forEach(x=>x.classList.toggle("on",x===b));
+      if(!editado){try{const n=nombreAdj(vlAdjCtx(),a);a.nombre=n;const e2=(n.match(/\.[A-Za-z0-9]{1,5}$/)||[""])[0];inp.value=n.slice(0,n.length-e2.length)}catch(e){}}pintaAdj()});
+    c.querySelector(".vl-adjq-ok").onclick=()=>{aplicar();c.remove()};inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();aplicar();c.remove()}};
+    c.querySelector(".vl-adjq-x").onclick=()=>c.remove()}
+  const tab=box.closest("[data-e5p]");if(tab&&tab.hidden){const b=document.querySelector(`#ed5T [data-e5="${tab.dataset.e5p}"]`);if(b)b.click()}
+  const s=box.closest("details");if(s)s.open=true;setTimeout(()=>box.scrollIntoView({block:"nearest"}),50)}
+
 window.addEventListener("load",()=>{
+  const aa=window.adjuntarArchivos;if(typeof aa==="function")window.adjuntarArchivos=async function(){const antes=new Set((typeof ADJ!=="undefined"?ADJ:[]).map(a=>a.sha||a.url));const r=await aa.apply(this,arguments);
+    try{if(VL.activa())vlPreguntarAdj((ADJ||[]).filter(a=>a.tipo==="archivo"&&!antes.has(a.sha)))}catch(e){console.warn("adjuntos",e)}return r};
   for(const f of ["editarS","editarHo","editarB","editarProyecto","editarGrupo"]){const o=window[f];if(typeof o!=="function")continue;
     window[f]=function(){const r=o.apply(this,arguments);setTimeout(()=>{try{vlArmarMod()}catch(e){console.warn("vista limpia "+f,e)}},260);return r}}
   const ev=window.evolucionS;if(typeof ev==="function")window.evolucionS=function(){const r=ev.apply(this,arguments);try{if(VL.activa()&&typeof fxHora24==="function")fxHora24($("#evH"))}catch(e){}return r};

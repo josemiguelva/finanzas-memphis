@@ -1,0 +1,26 @@
+from base import *
+import base64
+PNG=base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==")
+# Al adjuntar: tarjeta «¿Qué es?» (Finanzas) y renombrar si el nombre es genérico. Datos sintéticos.
+async def c(pg,W):
+  await pg.evaluate('()=>{irModulo("fin");editar(null)}'); await pg.wait_for_timeout(800)
+  await pg.fill('#eE','Ferretería Z'); await pg.fill('#eV','45000')
+  await pg.set_input_files('#camIn',files=[{"name":"IMG_20261223_101500.png","mimeType":"image/png","buffer":PNG}]); await pg.wait_for_timeout(1200)
+  check(await pg.locator('#vlAdjQ .vl-adjq').count()==1,f'[{W}] Finanzas: tras la foto aparece «¿Qué es?»')
+  check(await pg.locator('#vlAdjQ [data-td="Foto del producto"]').count()==1,f'[{W}] incluye «Foto del producto»')
+  await pg.click('#vlAdjQ [data-td="Foto del producto"]'); await pg.wait_for_timeout(150)
+  await pg.click('#vlAdjQ .vl-adjq-ok'); await pg.wait_for_timeout(200)
+  a=await pg.evaluate('ADJ[0]&&{t:ADJ[0].tipoDoc,n:ADJ[0].nombre}')
+  check(a and a['t']=='Foto del producto' and 'IMG_' not in a['n'],f'[{W}] queda como «Foto del producto» con nombre legible ({a})')
+  await pg.evaluate('cerrar()')
+  await pg.evaluate('()=>{irModulo("dia");editarD(null)}'); await pg.wait_for_timeout(700)
+  await pg.fill('#deT','Cumpleaños de la abuela')
+  await pg.set_input_files('#attIn',files=[{"name":"IMG_0001.png","mimeType":"image/png","buffer":PNG}]); await pg.wait_for_timeout(1200)
+  check(await pg.locator('#vlAdjQ .vl-adjq').count()==1 and await pg.locator('#vlAdjQ [data-td]').count()==0,f'[{W}] nota: ofrece renombrar (sin «¿Qué es?»)')
+  v=await pg.input_value('#vlAdjQ input'); check('cumpleanos' in v.lower() or 'cumpleaños' in v.lower(),f'[{W}] sugiere el título de la nota ({v})')
+  await pg.fill('#vlAdjQ input','abuela con torta'); await pg.press('#vlAdjQ input','Enter'); await pg.wait_for_timeout(200)
+  check(await pg.evaluate('ADJ[0].nombre')=='abuela con torta.png',f'[{W}] el nombre escrito se aplica')
+  await pg.set_input_files('#attIn',files=[{"name":"Acta reunión diciembre.png","mimeType":"image/png","buffer":PNG}]); await pg.wait_for_timeout(1200)
+  check(await pg.locator('#vlAdjQ .vl-adjq').count()==0,f'[{W}] un nombre descriptivo no pregunta nada')
+  await pg.evaluate('cerrar()')
+correr(8889,c,(412,))

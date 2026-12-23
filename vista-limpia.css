@@ -80,3 +80,11 @@ body[data-mod="ini"] .iqbox.busca .caprow #iq{flex:1 1 auto;min-width:0}
 #dlg .vl-off{display:none!important}
 #dlg .vl-hasta{min-height:34px;padding:4px 10px;font-size:13px}
 #vgPc:not([hidden]){display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px}
+/* tarjeta al adjuntar: ¿qué es? y nombre */
+.vl-adjq{border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:6px 0;background:var(--card);display:flex;flex-direction:column;gap:4px}
+.vl-adjq-h{display:flex;align-items:center;gap:8px;font-size:13px}.vl-adjq-h span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vl-adjq-x{border:0;background:none;color:var(--mut);font-size:16px;cursor:pointer;padding:2px 6px}
+.vl-adjq-t{display:flex;flex-wrap:wrap;gap:6px}
+.vl-adjq-t>button{border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:999px;padding:3px 10px;font:inherit;font-size:12.5px;cursor:pointer;min-height:30px}
+.vl-adjq-t>button.on{background:var(--pri);border-color:var(--pri);color:#fff}
+.vl-adjq-n{display:flex;align-items:center;gap:6px}.vl-adjq-n input{flex:1;min-width:0}
