@@ -96,7 +96,7 @@ function guardarI(abrir){if(INI.busca){const a=document.querySelector("#iqP [dat
 function saludo(){const h=new Date().getHours();return h<12?"Buenos días":h<19?"Buenas tardes":"Buenas noches"}
 const modoVe=k=>!MODO_OCULTA[INI.modo].includes(k);
 function vInicioG(){const v=$("#view"),hoy=hoyISO(),yo=((S.fichas||[]).find(f=>f.tipo==="persona"&&f.datos&&f.datos.rel==="yo")||{}).nombre||"";
-  const L=itemsRango(hoy,hoy).filter(x=>!(x.k==="d"&&(x.e.oculto))),ag=L.filter(x=>["d","s","c","cl","pt"].includes(x.k)&&!(x.k==="d"&&x.e.fechaFin&&x.e.fechaFin>x.e.fecha)&&!(x.k==="d"&&x.e.tipo==="nota")),lar=L.filter(x=>x.k==="d"&&x.e.fechaFin&&x.e.fechaFin>x.e.fecha);
+  const L=itemsRango(hoy,hoy).filter(x=>!(x.k==="d"&&(x.e.oculto))),ag=L.filter(x=>["d","s","c","cl","pt","ho"].includes(x.k)&&!(x.k==="d"&&x.e.fechaFin&&x.e.fechaFin>x.e.fecha)&&!(x.k==="d"&&x.e.tipo==="nota")),lar=L.filter(x=>x.k==="d"&&x.e.fechaFin&&x.e.fechaFin>x.e.fecha);
   const notas=L.filter(x=>x.k==="d"&&x.e.tipo==="nota");
   const tN=typeof todasTareas==="function"?todasTareas().filter(t=>!t.hecha&&t.fecha&&t.fecha<=hoy):[],tP=modoVe("proy")?(S.ptar||[]).filter(t=>t.fin&&t.fin<hoy&&!["hecho","cancelado"].includes(t.estado)&&t.tipo!=="objetivo"):[];
   const acc=[["nota","✍️ Nota"],["evento","📅 Actividad"],["tarea","☑️ Tarea"],...(modoVe("fin")?[["gasto","💸 Gasto"]]:[]),...(modoVe("sal")?[["salud","🩺 Salud"]]:[]),["biblio","📚 Biblioteca"],...(modoVe("proy")&&(S.proy||[]).length?[["ptarea","🎯 Tarea de proyecto"]]:[]),["cap","📷 Capturar"]];

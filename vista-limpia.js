@@ -51,7 +51,7 @@ function vlAgenda(v){const a=$("#iVerDia");if(!a)return;const card=a.closest(".c
     if(ab&&!esHoy){const L=itemsDia(VLA.dia);otro.innerHTML=`<div class="small muted" style="margin:6px 0">${esc(fechaLarga(VLA.dia))}</div>`+(L.length?L.map(tarjetaItem).join(""):'<p class="small muted">Nada agendado ese día.</p>')+`<a href="#" class="small" data-vlver>Abrir ese día en el Diario ›</a>`;
       try{bindItems(otro)}catch(e){}const vv=otro.querySelector("[data-vlver]");if(vv)vv.onclick=e=>{e.preventDefault();TD.vista="dia";TD.fecha=VLA.dia;irModulo("dia")}}};
   tg.onclick=()=>{const ab=tg.getAttribute("aria-expanded")!=="true";tg.setAttribute("aria-expanded",String(ab));VL.guarda("iniAg",ab);pinta()};pinta()}
-function itemsDia(f){try{return itemsRango(f,f).filter(x=>!(x.k==="d"&&x.e.oculto)&&["d","s","c","cl","pt"].includes(x.k)&&!(x.k==="d"&&x.e.tipo==="nota"))}catch(e){return[]}}
+function itemsDia(f){try{return itemsRango(f,f).filter(x=>!(x.k==="d"&&x.e.oculto)&&["d","s","c","cl","pt","ho"].includes(x.k)&&!(x.k==="d"&&x.e.tipo==="nota"))}catch(e){return[]}}
 // 🧭 Mis módulos: una tarjeta por módulo con 3 accesos directos a sus pestañas (idea de la propuesta visual).
 // Cada acceso abre el módulo y pulsa la pestaña ORIGINAL (mismos manejadores); no hay vistas nuevas ni datos copiados.
 const VL_MODS={fin:{nav:"#tabs",at:"t",d:"Movimientos, revisión, recurrentes y análisis.",r:[["mov","Movimientos",()=>""],["rev","Por revisar",()=>{const n=(S.mov||[]).filter(m=>m.revisar).length;return n?String(n):""}],["rec","Recurrentes",()=>{const n=(S.rec||[]).filter(r=>r.activo!==false).length;return n?String(n):""}]]},
