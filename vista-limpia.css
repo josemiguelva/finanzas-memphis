@@ -79,3 +79,4 @@ body[data-mod="ini"] .iqbox.busca .caprow #iq{flex:1 1 auto;min-width:0}
 #dlg .seg.vl-tipos>button.on svg,#dlg .seg.vl-tipos>button.on .icow{color:#fff!important;stroke:#fff!important}
 #dlg .vl-off{display:none!important}
 #dlg .vl-hasta{min-height:34px;padding:4px 10px;font-size:13px}
+#vgPc:not([hidden]){display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px}

@@ -40,7 +40,7 @@ async function dlgCompartir(g){try{cpX()}catch(e){alert(e.message);return}const 
     <label class="iaP"><input type="checkbox" id="cpF" ${c&&c.fotos?"checked":""}> Fotos del álbum en miniatura (${fotosG(g).length}; sin ubicación ni datos de la cámara)</label>
     <label class="iaP"><input type="checkbox" id="cpA" ${c&&c.aportes?"checked":""}> <b>Permitir que propongan</b> gastos, pagos e ideas (no entran hasta que los apruebes)</label>
     <p class="small muted">Tus notas, Finanzas, Salud y los demás planes nunca se comparten. Lo compartido se actualiza solo cuando cambias este plan.</p>
-    ${c?`<label>Enlace<input id="cpU" readonly value="${esc(cpEnlace(g))}" style="width:100%"></label>`:""}`,
+    ${c?`<label>Enlace<input id="cpU" readonly value="${esc(cpEnlace(g))}" style="width:100%"></label>${cpWaHtml(g)}`:""}`,
     [...(c?[["Dejar de compartir","",async()=>{if(!confirm("¿Dejar de compartir? El enlace dejará de funcionar y se borran las propuestas pendientes."))return;try{await cpFetch("/comp/"+c.id+"/borrar",{method:"POST",body:"{}"})}catch(e){if(!confirm("No se pudo borrar del intermediario ("+e.message+"). ¿Quitarlo igual de Memphis?"))return}
       delete g.comp;delete CP.ap[g.id];g.editado=new Date().toISOString();changed();cerrar();render();aviso("🔗 Ya no se comparte")}],["📋 Copiar","",()=>cpCopiar(g)]]:[]),["Cancelar","",cerrar],
      [c?"Guardar":"Crear enlace","p",async()=>{const n=$("#cpN").value.trim();try{localStorage.setItem("memphisCompNombre",n)}catch(e){}
@@ -48,6 +48,17 @@ async function dlgCompartir(g){try{cpX()}catch(e){alert(e.message);return}const 
       const b=document.querySelector('#dlg button.p');if(b){b.disabled=true;b.textContent="Publicando…"}
       try{await cpPublicar(g,true)}catch(e){if(nuevo)delete g.comp;alert("No se pudo publicar: "+e.message);if(b){b.disabled=false;b.textContent="Crear enlace"}return}
       g.editado=new Date().toISOString();changed();cerrar();render();cpCopiar(g,true)}]])}
+// 💬 enviar el enlace por WhatsApp: abre WhatsApp con el mensaje listo (tú decides si lo envías). Usa el teléfono guardado
+// en la persona de tus contactos ligada al plan; también se puede escribir otro número.
+function waNum(t){let d=String(t||"").replace(/[^\d+]/g,"");if(d.startsWith("+"))d=d.slice(1);else if(/^3\d{9}$/.test(d))d="57"+d;return/^\d{8,15}$/.test(d)?d:""}
+function telDe(p){const f=p&&p.ficha&&(S.fichas||[]).find(x=>x.id===p.ficha)||(S.fichas||[]).find(x=>x.tipo==="persona"&&p&&x.nombre.toLowerCase()===String(p.n||"").toLowerCase());return f&&f.datos&&(f.datos.tel||[])[0]||""}
+function cpWa(g,num,nombre){const n=waNum(num);if(!n){alert("Ese número no parece válido. Escríbelo con indicativo, p. ej. +57 300 123 4567");return}
+  const t=`Hola${nombre?" "+nombre.split(" ")[0]:""}, aquí está «${g.nombre}» en Memphis (gastos compartidos): ${cpEnlace(g)}`;window.open("https://wa.me/"+n+"?text="+encodeURIComponent(t),"_blank","noopener")}
+function cpWaHtml(g){const P=(g.personas||[]).map(p=>({p,t:telDe(p)})).filter(x=>x.t);
+  setTimeout(()=>{document.querySelectorAll("[data-cpwa]").forEach(b=>b.onclick=()=>{const x=P[+b.dataset.cpwa];if(x)cpWa(g,x.t,x.p.n)});const o=$("#cpWaO");if(o)o.onclick=()=>cpWa(g,$("#cpWaN").value,"")},0);
+  return`<div class="small" style="margin-top:8px"><b>💬 Enviar por WhatsApp</b></div><div class="filters" style="margin:4px 0">${P.map((x,i)=>`<button type="button" class="b s" data-cpwa="${i}" title="${esc(x.t)}">💬 ${esc(x.p.n)}</button>`).join("")}</div>
+    <div style="display:flex;gap:6px"><input id="cpWaN" type="tel" inputmode="tel" placeholder="Otro número (+57 300…)" style="flex:1"><button type="button" class="b s" id="cpWaO">💬 Enviar</button></div>
+    ${P.length?"":'<p class="small muted">Si guardas el teléfono de una persona del plan (en «Editar plan» › Teléfono o correo), aparecerá aquí.</p>'}`}
 async function cpCopiar(g,nuevo){const u=cpEnlace(g),t=`${g.nombre} · gastos compartidos en Memphis`;
   if(nuevo&&navigator.share&&matchMedia("(pointer:coarse)").matches){try{await navigator.share({title:t,url:u});return}catch(e){}}
   try{await navigator.clipboard.writeText(u);aviso("🔗 Enlace copiado. Envíalo a quienes van contigo.")}catch(e){prompt("Copia el enlace:",u)}}

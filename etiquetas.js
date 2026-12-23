@@ -84,12 +84,13 @@ window.addEventListener("load",()=>{
   function multi(inp){return inp.dataset.multi!=null||/coma/i.test(inp.placeholder||"")}
   function pinta(){if(!IN||!IN.isConnected)return quitar();const m=multi(IN),partes=IN.value.split(","),ult=m?partes[partes.length-1]:IN.value,q=IN._tec?normK(ult):"",ya=new Set(m?partes.slice(0,-1).map(s=>normK(s)):[normK(IN.value)]);
     let O=[...new Set(opciones(IN))].filter(o=>!ya.has(normK(o)));if(q)O=O.filter(o=>normK(o).includes(q)&&normK(o)!==q).sort((a,b)=>normK(b).startsWith(q)-normK(a).startsWith(q));
-    O=O.slice(0,24);if(!O.length){if(P)P.hidden=true;return}
+    // Dic 2026: listas largas (personas, lugares…) solo sugieren al escribir; sin texto se muestran solo si son cortas
+    if(!q&&O.length>8){if(P)P.hidden=true;return}O=O.slice(0,q?8:24);if(!O.length){if(P)P.hidden=true;return}
     if(!P){P=document.createElement("div");P.className="ldd";P.addEventListener("pointerdown",e=>e.preventDefault());
       P.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||!IN)return;const v=b.dataset.v;
         if(multi(IN)){const ps=IN.value.split(",");ps[ps.length-1]=(ps.length>1?" ":"")+v;IN.value=ps.join(",")+", "}else IN.value=v;
         IN.dispatchEvent(new Event("input",{bubbles:true}));IN.dispatchEvent(new Event("change",{bubbles:true}));if(!multi(IN)){const i=IN;quitar();i.blur()}else{IN.focus();pinta()}})}
-    const anc=IN.closest(".filters")||IN;if(P.previousElementSibling!==anc)anc.insertAdjacentElement("afterend",P);
+    const pa=IN.parentElement,fila=pa&&getComputedStyle(pa).display.includes("flex")&&getComputedStyle(pa).flexDirection.startsWith("row")?pa:null;const anc=IN.closest(".filters")||fila||IN;if(P.previousElementSibling!==anc)anc.insertAdjacentElement("afterend",P);
     P.hidden=false;P.innerHTML=O.map(o=>`<button type="button" data-v="${esc(o)}">${esc(o)}</button>`).join("")}
   document.addEventListener("focusin",e=>{const t=e.target;if(!(t instanceof HTMLInputElement))return;
     if(t.hasAttribute("list")&&tactil()){t.dataset.lst=t.getAttribute("list");t.removeAttribute("list")}

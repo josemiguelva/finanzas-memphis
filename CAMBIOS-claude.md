@@ -45,3 +45,9 @@ Pedido: vista limpia y fácil, con lo avanzado en plegables, sin quitar nada (id
 - salud.js: la escritura rápida solo en Resumen (no en Historial, Perfiles ni Síntomas).
 - vista-limpia.js/.css: editor de Salud con el tipo en una fila compacta deslizable (los 8 tipos), «¿De quién?» después de título y fecha con chips pequeños, y «＋ Hasta qué día» plegado cuando está vacío.
 - Pruebas: t_diabuscar y t_vista ampliadas; t_iconos actualizada (la caja ya no existe). Suite completa OK.
+
+## 2026.12.23-inicio7 (rama fix/viajes-personas)
+- etiquetas.js (listas desplegables en el celular): las listas largas (más de 8 opciones: personas, lugares, comercios…) ya no aparecen al tocar el campo; solo sugieren al escribir (máx. 8 coincidencias). Las sugerencias van debajo de la fila, no apretadas entre el campo y el botón.
+- viajes.js: «＋ Teléfono o correo (opcional)» al añadir personas a un plan: crea la persona en contactos (o completa la existente) y la liga al plan. Si el plan ya está compartido, ofrece enviarle el enlace por WhatsApp.
+- viajes2.js: en «Compartir», botones 💬 para enviar el enlace por WhatsApp a las personas del plan con teléfono, y a «otro número» (abre WhatsApp con el mensaje listo; +57 si es celular colombiano de 10 dígitos).
+- Pruebas: nueva t_viajes_personas.py. t_viajes, t_compartir, t_fin, t_vista, t_lote1, t_notas, t_notas2, t_coh OK.
