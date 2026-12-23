@@ -29,3 +29,9 @@ async def c(pg,W):
     check(await pg.evaluate('!document.querySelector(\'.fx-sec[data-fx="financiacion"]\').hidden'),f'[{W}] con tarjeta aparece Financiación')
   await pg.evaluate('cerrar()')
 correr(8884,c,(1280,412))
+
+async def c2(pg,W):
+  await pg.evaluate('()=>{irModulo("fin");editar(S.mov[0].id)}'); await pg.wait_for_timeout(900)
+  h=await pg.evaluate('$("#ed5T").getBoundingClientRect().height'); check(h>=36,f'[{W}] las pestañas se ven completas en el celular ({h:.0f} px)')
+  check(await pg.is_visible('[data-e5="ban"]'),f'[{W}] se puede tocar Banco')
+correr(8891,c2,(360,412))

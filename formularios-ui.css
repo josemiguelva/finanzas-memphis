@@ -96,6 +96,7 @@
    ===================================================================================================== */
 .fx-oculto{display:none!important}
 #dlg.fx #dlgB{display:flex;flex-direction:column}
+#dlg.fx #dlgB>*,#dlg.fx-f [data-e5p]>*{flex-shrink:0}
 #dlg.fx .fx-zona:empty{display:none}
 #dlg.fx .fx-zona{display:flex;flex-direction:column;gap:8px;margin-bottom:var(--fx-gap)}
 #dlg.fx .fx-zona[data-z="editor"]{gap:0}
