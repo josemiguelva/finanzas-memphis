@@ -22,7 +22,8 @@ Memphis es una aplicación web progresiva (HTML, CSS y JavaScript nativo, sin fr
 Al cargar, cada versión **reconstruye** cada registro conservando solo los campos que conoce (`migrar` en `app.js`, `migrarDiario`, `migrarSalud`, `migrarBiblio`, `migrarVinculos` y los normalizadores de `MIGRAR_EXTRA`). Lo hace por seguridad: es la defensa contra inyección de HTML. Consecuencias:
 
 - **Si añades un campo nuevo a un registro, debes añadirlo también a su normalizador**, con validación (tipo, longitud, formato). Si no, se pierde en la siguiente carga.
-- Una versión **más vieja** que no conozca tu campo lo borrará al guardar o sincronizar. Por eso **no añadas campos nuevos** sin que esté aprobado y resuelto antes el mecanismo para conservar campos desconocidos.
+- Una versión **más vieja** que no conozca tu campo lo borrará al guardar o sincronizar. `compat.js` (ver PROPUESTA-compatibilidad.md) conserva desde su versión los campos desconocidos, limpios y sin mostrarlos, pero las versiones anteriores siguen borrándolos: **no añadas campos nuevos** sin aprobación, y nunca antes de que esa versión esté publicada.
+- No debilites `compat.js` ni sus pruebas (`pruebas/t_compat.py`, `pruebas/t_compat_versiones.py`).
 - No cambies el significado de un campo existente. Por ejemplo, `valor` de un movimiento es el valor contable **en pesos colombianos**; el importe en otra moneda, la moneda y la tasa viven aparte en `div`.
 - No cambies `FORMATO` en `app.js`.
 - Todo texto que venga de los datos se muestra **escapado** (`esc()`). No uses `innerHTML` con datos sin escapar.
