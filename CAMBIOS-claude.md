@@ -68,3 +68,19 @@ Pedido: vista limpia y fácil, con lo avanzado en plegables, sin quitar nada (id
 - `vista-limpia.css`: estilos de barras y plegables (`.v3b`, `.v3det`).
 - Datos: no se añaden campos ni se cambia el modelo; solo se crean notas/eventos/ítems con los campos existentes.
 - Pruebas: nueva `t_viajes3.py` (412/1280) TODO OK; t_viajes, t_viajes_personas, t_compartir, t_vista, t_smoke, t_fxfin, t_lote1, t_compat: TODO OK.
+
+## 2026.12.23-viajes2 — Viajes: datos de pago, partes, varios pagadores, ítems, historial y enlace (APROBADO por JM: puntos 4-1-2-3-6-7)
+**⚠️ Cambia el modelo de datos (campos nuevos opcionales; solo se escriben si se usan, así la huella de sincronización de los registros actuales no cambia):**
+- `gcomp`: `pagos` {persona: valor} (≥2 pagadores; `pago` queda como el que más pagó), `modo` admite `"partes"` (+ `unid` {persona: n}) e `"items"` (+ `items` [{t, v, para[]}] y `propina` %). Normalizador `viExtrasGc` valida tipos, límites y ids.
+- `grupos`: `personas[].pagar` (texto ≤200), `pagarYo` (≤200), `hist` [{t, a: + ~ - ok per, r ≤200, q ≤80}] (máx. 300), `comp.pagos` (sí/no).
+- Huellas `huellaGr`/`huellaGc`: agregan un sufijo solo cuando hay campos nuevos.
+- Versiones anteriores (antes de compat.js) borran estos campos al guardar: actualizar todos los dispositivos antes de usarlos.
+
+Archivos:
+- `viajes.js`: normalizadores; `viPagos`/`viPagaron`; `saldosGrupo` con varios pagadores; editor de gasto reescrito (mismos ids `#vx*`) con «Pagaron varios…» (`#vxPV`, `data-pg`), modos Partes e Ítems (`#vxI`, `#vxIL`, `#vxIA`, `#vxIP`); en Finanzas se registra solo lo que pagaste tú; editar el plan conserva los datos de pago.
+- `viajes4.js` (nuevo, tras `viajes3.js`): 💳 Datos de pago en Saldos (plegable), 📋 junto a Liquidar, «usar tus datos de otro plan»; 🕓 historial (diferencias contra línea base renovada en `render` y tras `dbxSync`; propuestas aprobadas con autor) en ⋯ › Historial.
+- `viajes3.js`: resumen WhatsApp con datos de pago; CSV con varios pagadores.
+- `viajes2.js` (compartir): casilla «Datos de pago» (`#cpPg`, apagada por defecto); el enlace lleva `pagos`, `items` y, solo si se marca, `pagar`. No cambia el cifrado ni el intermediario.
+- `plan.js` (página del enlace): saldos con varios pagadores, partes de cada uno, ítems y datos de pago con 📋 junto a cada pago sugerido.
+- `vista-limpia.css`: filas de ítems.
+- Pruebas: nueva `t_viajes4.py` (412/1280: varios pagadores, partes, ítems, normalizador y limpieza de datos inválidos, huella sin cambios, datos de pago, enlace con/sin datos de pago, historial) TODO OK; t_viajes, t_viajes3, t_viajes_personas, t_compartir, t_compat, t_compat_versiones, t_vista, t_smoke, t_fxfin, t_lote1: TODO OK.

@@ -92,3 +92,8 @@ body[data-mod="ini"] .iqbox.busca .caprow #iq{flex:1 1 auto;min-width:0}
 .v3det>summary{cursor:pointer;list-style:none}.v3det>summary::-webkit-details-marker{display:none}
 .v3b{display:grid;grid-template-columns:minmax(80px,30%) 1fr auto;gap:8px;align-items:center;margin:4px 0;font-size:13px}
 .v3bl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.v3bb{height:10px;background:var(--chip);border-radius:6px;overflow:hidden}.v3bb i{display:block;height:100%;background:var(--pri);border-radius:6px}
+/* Viajes: ítems de factura */
+.viIt{border:1px solid var(--line);border-radius:10px;padding:6px;margin:6px 0;display:grid;grid-template-columns:minmax(0,1fr) 92px auto;box-sizing:border-box;max-width:100%;gap:6px;align-items:center}
+.viItP{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px}.viItP .fchip{font-size:12px;padding:2px 8px}
+#vxM button{padding-left:6px;padding-right:6px}
+.viIt input{min-width:0;width:100%;box-sizing:border-box}

@@ -23,7 +23,8 @@ async function cpFetch(ruta,op){const X=cpX(),r=await fetch(X.proxy+ruta,{...(op
 async function miniFoto(a){if(CP.fotos.has(a.sha))return CP.fotos.get(a.sha);const u=await urlAdj(a),img=new Image();img.src=u;await img.decode();const M=900,e=Math.min(1,M/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement("canvas");
   c.width=Math.round(img.naturalWidth*e);c.height=Math.round(img.naturalHeight*e);c.getContext("2d").drawImage(img,0,0,c.width,c.height);const d=c.toDataURL("image/jpeg",.72);CP.fotos.set(a.sha,d);return d} // el lienzo quita EXIF y GPS
 function snapBase(g){const o=g.comp||{};return{v:1,nombre:g.nombre,tipo:g.tipo,desde:g.desde,hasta:g.hasta,lugar:o.lugar?g.lugar:"",moneda:g.moneda,presupuesto:g.presupuesto||0,yo:o.nombre||"Organizador",
-  personas:(g.personas||[]).map(p=>({id:p.id,n:p.n})),gastos:gastosDe(g.id).map(x=>({id:x.id,tipo:x.tipo,fecha:x.fecha,concepto:x.concepto,monto:x.monto,pago:x.pago,partes:x.partes,de:x.de,a:x.a})),
+  personas:(g.personas||[]).map(p=>({id:p.id,n:p.n})),gastos:gastosDe(g.id).map(x=>({id:x.id,tipo:x.tipo,fecha:x.fecha,concepto:x.concepto,monto:x.monto,pago:x.pago,partes:x.partes,de:x.de,a:x.a,...(x.pagos?{pagos:x.pagos}:{}),...(x.items?{items:x.items.map(i=>({t:i.t,v:i.v,para:i.para})),propina:x.propina||0}:{})})),
+  ...(o.pagos?{pagar:viDatosPago(g)}:{}),
   plan:o.plan?(g.plan||[]).map(p=>({t:p.t,fecha:p.fecha,hora:p.hora,hecho:p.hecho,tipo:p.tipo})):null,aportes:!!o.aportes}}
 async function cpPublicar(g,silencioso){if(!g.comp)return;const o=snapBase(g);if(g.comp.fotos){o.fotos=[];for(const {a,e} of fotosG(g).slice(0,30)){try{o.fotos.push({d:await miniFoto(a),f:e.fecha})}catch(er){}}}
   o.publicado=new Date().toISOString();const ci=await cpCifrar(g.comp.k,o);await cpFetch("/comp/"+g.comp.id+"/publicar",{method:"POST",body:JSON.stringify({...ci,aportes:!!g.comp.aportes,dias:180})});
@@ -37,6 +38,7 @@ async function dlgCompartir(g){try{cpX()}catch(e){alert(e.message);return}const 
     <label class="iaP"><input type="checkbox" checked disabled> Gastos y saldos (siempre)</label>
     <label class="iaP"><input type="checkbox" id="cpP" ${!c||c.plan?"checked":""}> Itinerario y lista para llevar</label>
     <label class="iaP"><input type="checkbox" id="cpL" ${c&&c.lugar?"checked":""}> El lugar del plan${g.lugar?" ("+esc(g.lugar)+")":""}</label>
+    <label class="iaP"><input type="checkbox" id="cpPg" ${c&&c.pagos?"checked":""}> Datos de pago (Nequi, Bre-B…) para que sepan a dónde transferir${viConPago(g)?"":" · aún no has anotado ninguno"}</label>
     <label class="iaP"><input type="checkbox" id="cpF" ${c&&c.fotos?"checked":""}> Fotos del álbum en miniatura (${fotosG(g).length}; sin ubicación ni datos de la cámara)</label>
     <label class="iaP"><input type="checkbox" id="cpA" ${c&&c.aportes?"checked":""}> <b>Permitir que propongan</b> gastos, pagos e ideas (no entran hasta que los apruebes)</label>
     <p class="small muted">Tus notas, Finanzas, Salud y los demás planes nunca se comparten. Lo compartido se actualiza solo cuando cambias este plan.</p>
@@ -44,7 +46,7 @@ async function dlgCompartir(g){try{cpX()}catch(e){alert(e.message);return}const 
     [...(c?[["Dejar de compartir","",async()=>{if(!confirm("¿Dejar de compartir? El enlace dejará de funcionar y se borran las propuestas pendientes."))return;try{await cpFetch("/comp/"+c.id+"/borrar",{method:"POST",body:"{}"})}catch(e){if(!confirm("No se pudo borrar del intermediario ("+e.message+"). ¿Quitarlo igual de Memphis?"))return}
       delete g.comp;delete CP.ap[g.id];g.editado=new Date().toISOString();changed();cerrar();render();aviso("🔗 Ya no se comparte")}],["📋 Copiar","",()=>cpCopiar(g)]]:[]),["Cancelar","",cerrar],
      [c?"Guardar":"Crear enlace","p",async()=>{const n=$("#cpN").value.trim();try{localStorage.setItem("memphisCompNombre",n)}catch(e){}
-      const nuevo=!g.comp;g.comp=Object.assign(g.comp||{id:cpB64.de(crypto.getRandomValues(new Uint8Array(16))),k:cpB64.de(crypto.getRandomValues(new Uint8Array(32))),creado:new Date().toISOString()},{nombre:n,plan:$("#cpP").checked,lugar:$("#cpL").checked,fotos:$("#cpF").checked,aportes:$("#cpA").checked});
+      const nuevo=!g.comp;g.comp=Object.assign(g.comp||{id:cpB64.de(crypto.getRandomValues(new Uint8Array(16))),k:cpB64.de(crypto.getRandomValues(new Uint8Array(32))),creado:new Date().toISOString()},{nombre:n,plan:$("#cpP").checked,lugar:$("#cpL").checked,fotos:$("#cpF").checked,aportes:$("#cpA").checked,pagos:!!($("#cpPg")&&$("#cpPg").checked)});
       const b=document.querySelector('#dlg button.p');if(b){b.disabled=true;b.textContent="Publicando…"}
       try{await cpPublicar(g,true)}catch(e){if(nuevo)delete g.comp;alert("No se pudo publicar: "+e.message);if(b){b.disabled=false;b.textContent="Crear enlace"}return}
       g.editado=new Date().toISOString();changed();cerrar();render();cpCopiar(g,true)}]])}

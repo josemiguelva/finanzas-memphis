@@ -36,12 +36,12 @@ function v3Resumen(g){const B=saldosGrupo(g.id),T=transferencias(B),t=totalGrupo
   const L=[`*${g.nombre}*`,`${fechaCorta(d)}${h!==d?" – "+fechaCorta(h):""}${g.lugar?" · "+g.lugar:""}`,`Total: ${viM(t,g)}`];
   if(v3Solo(g)){if(g.presupuesto)L.push(`Presupuesto: ${viM(g.presupuesto,g)} · queda ${viM(g.presupuesto-t,g)}`)}
   else{L.push("","*Cómo quedan*");for(const p of viGente(g)){const v=B[p.id]||0;L.push(`• ${p.n}: ${Math.abs(v)<0.5?"a paz y salvo":v>0?"le deben "+viM(v,g):"debe "+viM(-v,g)}`)}
-    if(T.length){L.push("","*Pagos sugeridos*");for(const x of T)L.push(`• ${viNom(g,x.de)} → ${viNom(g,x.a)}: ${viM(x.monto,g)}`)}}
+    if(T.length){L.push("","*Pagos sugeridos*");const D=typeof viDatosPago==="function"?viDatosPago(g):{};for(const x of T)L.push(`• ${viNom(g,x.de)} → ${viNom(g,x.a)}: ${viM(x.monto,g)}${D[x.a]?` (💳 ${D[x.a]})`:""}`)}}
   return L.join("\n")}
 async function v3CopiarResumen(g){const t=v3Resumen(g);try{await navigator.clipboard.writeText(t);aviso("📋 Resumen copiado: pégalo en WhatsApp")}catch(e){prompt("Copia el resumen:",t)}}
 function v3CSV(g){const G=viGente(g),q=v=>`"${String(v==null?"":v).replace(/"/g,'""')}"`;
   const filas=[["Fecha","Tipo","Concepto","Monto","Moneda","Pagó",...G.map(p=>"Parte "+p.n),"En Finanzas","Nota"]];
-  for(const x of gastosDe(g.id).slice().reverse())filas.push([x.fecha,x.tipo==="pago"?"Pago":"Gasto",x.tipo==="pago"?`${viNom(g,x.de)} → ${viNom(g,x.a)}`:x.concepto,x.monto,g.moneda||"COP",viNom(g,x.tipo==="pago"?x.de:x.pago),...G.map(p=>x.partes&&x.partes[p.id]||""),x.movId?"sí":"",x.nota||""]);
+  for(const x of gastosDe(g.id).slice().reverse())filas.push([x.fecha,x.tipo==="pago"?"Pago":"Gasto",x.tipo==="pago"?`${viNom(g,x.de)} → ${viNom(g,x.a)}`:x.concepto,x.monto,g.moneda||"COP",x.tipo==="pago"?viNom(g,x.de):viPagaron(g,x),...G.map(p=>x.partes&&x.partes[p.id]||""),x.movId?"sí":"",x.nota||""]);
   descargar(new Blob(["\ufeff"+filas.map(r=>r.map(q).join(";")).join("\r\n")],{type:"text/csv;charset=utf-8"}),`${g.nombre.replace(/[\\/:*?"<>|]+/g,"-")}_gastos.csv`)}
 // ---------------------------------------------------------------- fotos del plan en un .zip (sin compresión: las fotos ya vienen comprimidas)
 const V3CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
