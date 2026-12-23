@@ -64,7 +64,7 @@ function textoFicha(f){const d=datosP(f);return normK([f.nombre,...(f.alias||[])
 function listaPersonasHtml(){const q=normK(TP.q),P=(S.fichas||[]).filter(f=>f.tipo==="persona"),T=(S.fichas||[]).filter(f=>f.tipo==="tema"),Lg=lugares();
   const okQ=f=>!q||q.split(/\s+/).every(w=>textoFicha(f).includes(w));
   const ok=f=>{const d=datosP(f);const gq=TP.g==="~"?"":TP.g;return(!TP.g||(TP.g==="*salud"?d.salud:(d.grupo||"")===gq))&&okQ(f)};
-  const U=new Map(),usos=f=>{if(!U.has(f.id)){const u=usosFicha(f);U.set(f.id,{n:u.ent.length+u.mov.length,u})}return U.get(f.id)};
+  const IU=indiceUsosF(),usos=f=>({n:IU.get(f.id)||0});
   const orden=(a,b)=>usos(b).n-usos(a).n||a.nombre.localeCompare(b.nombre,"es");
   const h0=hoyISO(),cum=P.filter(f=>datosP(f).cumple).map(f=>({f,p:proxCumple(datosP(f).cumple,h0)})).filter(x=>x.p<=masDias(h0,30)).sort((a,b)=>a.p.localeCompare(b.p));
   const fila=f=>{const d=datosP(f),u=usos(f),ns=f.tipo==="persona"&&typeof esDe==="function"?(S.salud||[]).filter(r=>esDe(r,f.nombre)).length:0,ico=f.tipo==="persona"?(typeof avatarF==="function"?avatarF(f,30):"👤"):f.tipo==="lugar"?"📍":"🏷️";
@@ -72,11 +72,11 @@ function listaPersonasHtml(){const q=normK(TP.q),P=(S.fichas||[]).filter(f=>f.ti
     return`<div class="pfila" data-fi="${esc(f.id)}"><span>${ico}</span><span class="pn"><b>${f.tipo==="tema"?"#":""}${esc(f.nombre)}</b>${sub?` <span class="small muted">${esc(sub)}</span>`:""}</span>${d.salud?'<span title="En Salud">🩺</span>':""}<span class="ps">${u.n?u.n+" ✎":""}${ns?" · "+ns+" 🩺":""}</span></div>`};
   const sec=(id,tit,L,vacio)=>{const propia=(id==="lugares"&&TP.v==="lug")||(id==="temas"&&TP.v==="tem");const abierto=q?L.length>0:propia||(TPA[id]!=null?TPA[id]:L.length<=8);const MAX=q||propia?400:60;
     return`<details class="pgrp" data-pg="${esc(id)}" ${abierto?"open":""}><summary>${tit}<span class="cnt">${L.length}</span></summary>${L.slice(0,MAX).map(fila).join("")||`<p class="small muted" style="padding:4px 10px">${vacio}</p>`}${L.length>MAX?`<p class="small muted" style="padding:4px 10px">… y ${L.length-MAX} más: usa la búsqueda.</p>`:""}</details>`};
-  const grupos=GRUPOS.map(([k,l])=>({k,l,L:P.filter(f=>(datosP(f).grupo||"")===k&&ok(f)).sort(orden)})).filter(g=>g.L.length);
+  const grupos=TP.v==="lug"?[]:GRUPOS.map(([k,l])=>({k,l,L:P.filter(f=>(datosP(f).grupo||"")===k&&ok(f)).sort(orden)})).filter(g=>g.L.length);
   const secG=g=>{const subs=[...new Set(g.L.flatMap(f=>datosP(f).sub||[]))].sort((a,b)=>a.localeCompare(b,"es"));if(!subs.length||q)return sec("g:"+g.k,g.l,g.L,"");
     const sinS=g.L.filter(f=>!(datosP(f).sub||[]).length),abierto=TPA["g:"+g.k]!=null?TPA["g:"+g.k]:g.L.length<=8;
     return`<details class="pgrp" data-pg="${esc("g:"+g.k)}" ${abierto?"open":""}><summary>${g.l}<span class="cnt">${g.L.length}</span></summary><div class="psubs">${subs.map(su=>sec("g:"+g.k+"|"+su,"· "+esc(su),g.L.filter(f=>(datosP(f).sub||[]).includes(su)),"")).join("")}${sinS.length?sec("g:"+g.k+"|~","· (sin subsección)",sinS,""):""}</div></details>`};
-  const LL=Lg.filter(okQ).sort(orden),TT=T.filter(okQ).sort(orden);
+  const LL=TP.v==="lug"?Lg.filter(okQ).sort(orden):[],TT=[];
   // Dic 2026: personas, lugares y temas son objetos distintos → cada uno en su pestaña. Al buscar se ven los tres.
   // Dic 2026: Personas y Lugares son pestañas distintas del Diario (los temas/etiquetas viven en Notas). Cada una busca solo lo suyo.
   if(TP.v!=="lug")TP.v="per";const pv=TP.v;
@@ -197,3 +197,21 @@ function ajustesSugPer(){const o=sugPer(),P=(S.fichas||[]).filter(f=>f.tipo==="p
       try{localStorage.setItem("memphisSugPer",JSON.stringify({modo:fijas.length&&modo==="recientes"?"fijas":modo,fijas}))}catch(e){}cerrar();aviso("Sugerencias guardadas")}]]);
   $("#sgQ").oninput=()=>{const q=normK($("#sgQ").value);document.querySelectorAll("#sgL .sgp").forEach(l=>l.hidden=!!q&&!normK(l.textContent).includes(q))};
   document.querySelectorAll("#sgL input").forEach(i=>i.onchange=()=>{if(i.checked){const r=document.querySelector('#dlgB input[name="sgm"][value="fijas"]');if(r)r.checked=true}})}
+
+// ---------------------------------------------------------------- ⚡ conteo de usos para la lista (dic 2026)
+// Antes la lista calculaba usosFicha() para CADA persona/lugar recorriendo todas las notas y movimientos (y buscando
+// la ficha de cada mención): crecía con fichas × registros × fichas y tardaba mucho con datos reales. Ahora se hace UNA
+// pasada por las notas y un índice de palabras para los movimientos, y se guarda hasta el siguiente cambio (GEN).
+// Solo afecta al número y orden de la lista; la ficha de cada persona sigue usando usosFicha() completo.
+const IUF={gen:-1,m:null};
+function indiceUsosF(){if(IUF.m&&typeof GEN!=="undefined"&&IUF.gen===GEN)return IUF.m;const m=new Map(),F=S.fichas||[];
+  const K=new Map(),KL=new Map();for(const f of F){for(const n of [f.nombre,...(f.alias||[])]){const k=claveF(n);if(!k)continue;if(f.tipo==="lugar"){if(!KL.has(k))KL.set(k,f.id)}else if(!K.has(f.tipo+"|"+k))K.set(f.tipo+"|"+k,f.id)}}
+  const sum=new Map(),add=(id,key)=>{if(!id)return;let st=sum.get(id);if(!st){st=new Set();sum.set(id,st)}st.add(key)};
+  for(const e of S.diario||[]){const txt=(e.titulo||"")+" "+(e.texto||"");
+    for(const mm of menciones(txt)){let id=K.get(mm.tipo+"|"+claveF(mm.nombre));if(!id){const f=fichaDe(mm.nombre,mm.tipo);id=f&&f.tipo===mm.tipo?f.id:""}add(id,"d"+e.id)}
+    if(e.lugar)add(KL.get(claveF(e.lugar)),"d"+e.id);if(KL.size&&typeof lugarEn==="function"){try{const x=lugarEn(txt);if(x&&x.id)add(x.id,"d"+e.id)}catch(er){}}}
+  const T=(S.mov||[]).map(mv=>normK([mv.estab,mv.concepto,mv.nota,mv.desc,mv.cuenta].join(" "))),inv=new Map();
+  T.forEach((t,i)=>{for(const w of new Set(t.split(/[^a-z0-9ñ]+/)))if(w.length>=2){let L=inv.get(w);if(!L){L=[];inv.set(w,L)}L.push(i)}});
+  for(const f of F){const pal=[f.nombre,...(f.alias||[])].map(claveF).filter(n=>n&&n.length>=3);for(const p0 of pal){const w=p0.split(/[^a-z0-9ñ]+/).filter(Boolean)[0];const C=w&&inv.get(w);if(!C)continue;
+      const re=new RegExp("(^|\\W)"+p0.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(\\W|$)");for(const i of C)if(re.test(T[i]))add(f.id,"m"+i)}}
+  for(const [id,st] of sum)m.set(id,st.size);IUF.m=m;IUF.gen=typeof GEN!=="undefined"?GEN:0;return m}
