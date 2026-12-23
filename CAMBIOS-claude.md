@@ -84,3 +84,13 @@ Archivos:
 - `plan.js` (página del enlace): saldos con varios pagadores, partes de cada uno, ítems y datos de pago con 📋 junto a cada pago sugerido.
 - `vista-limpia.css`: filas de ítems.
 - Pruebas: nueva `t_viajes4.py` (412/1280: varios pagadores, partes, ítems, normalizador y limpieza de datos inválidos, huella sin cambios, datos de pago, enlace con/sin datos de pago, historial) TODO OK; t_viajes, t_viajes3, t_viajes_personas, t_compartir, t_compat, t_compat_versiones, t_vista, t_smoke, t_fxfin, t_lote1: TODO OK.
+
+## 2026.12.23-fotos1 — Hogar: todas las fotos, visor, título/explicación por foto, crear actividad o tipo desde el editor
+- `fotos5.js` (nuevo, tras `viajes4.js`):
+  - Visor dentro de la app (`<dialog id="fvV">` modal, encima del editor): tocar cualquier miniatura `img[data-ver]` abre la foto en grande con anterior/siguiente (botones, flechas, deslizar), título y explicación; «Abrir aparte» conserva lo de antes. Los archivos que no son foto se abren como siempre.
+  - Editor de Hogar: `pintaAdjHo` muestra TODAS las fotos (antes 4 y «+2», sin poder abrirlas) con su título debajo; en el visor se escriben título y explicación opcionales o se quita la foto. Siguen pudiéndose subir varias a la vez sin escribir nada.
+  - Editor de Hogar: «＋ Crear actividad nueva…» (`#hoAct`) y «＋ Crear tipo nuevo…» (`#hoTipo`) crean la entrada en el catálogo existente (`hogarCat`, `normHk`, `tocaHo`) sin salir del editor; se comparten con la pareja como siempre.
+- `vista-limpia.js`: el resumen «N archivos» de la sección contaba bloques del contenedor (decía 2 con 6 fotos); ahora cuenta los archivos.
+- `vista-limpia.css`: visor y cuadrícula con título.
+- **⚠️ Datos (campos nuevos opcionales, pedidos por JM):** adjunto `titulo` (≤120) y `desc` (≤2000), validados en `normA` (`app.js`). En Hogar los adjuntos se guardan tal cual, así que versiones anteriores los conservan. `huellaHo` incluye título/explicación solo cuando existen (sin ellos, la huella es idéntica a la anterior).
+- Pruebas: nueva `t_fotos5.py` (412/1280: 6 fotos visibles, resumen «6 archivos», visor y navegación, título/explicación guardados y tras recargar, huella, normalizador con límites, visor de solo ver en la bitácora, título escapado, crear actividad y tipo) TODO OK; t_hogmenu, t_smoke, t_vista, t_compat, t_compat_versiones, t_lote1, t_adjnombre, t_diabuscar, t_viajes4, t_iconos: TODO OK.

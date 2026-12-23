@@ -140,7 +140,7 @@ const VL_MAPAS=[
     ["h-per","personas","Personas",["#qhBox","#hoResp<","#hoPerL","#hoPer","#pfAll"],()=>vlV("hoPer"),()=>false],
     ["h-av","campana","Recordatorio y repetición",["#hoAv","#hoAvP"],()=>{const a=document.getElementById("hoAv");const t=a&&a.selectedIndex>0?a.options[a.selectedIndex].text:"";const r=vlV("hoRepN");return[t,r&&r!=="0"?"se repite":""].filter(Boolean).join(" · ")},()=>false],
     ["h-costo","tarjeta","Costo",["#hoCosto"],()=>vlV("hoCosto")?"$ "+vlV("hoCosto"):"",()=>false],
-    ["h-adj","clip","Fotos y archivos",["#hoAdjL<","#hoAdj",".lnkadd"],()=>{const n=vlN("#hoAdjL");return n?`${n} archivo${n>1?"s":""}`:""},()=>false]]},
+    ["h-adj","clip","Fotos y archivos",["#hoAdjL<","#hoAdj",".lnkadd"],()=>{const n=typeof HOE!=="undefined"&&Array.isArray(HOE.adj)?HOE.adj.length:vlN("#hoAdjL");return n?`${n} archivo${n>1?"s":""}`:""},()=>false]]},
   {ancla:"#bX",clave:"biblio",tras:"#bSug",grupos:[
     ["b-org","ctx","Organización y seguimiento",["#bEtq","#bE"],()=>{const c=vlV("bC"),e=document.querySelectorAll("#bEtq .ce-list>*").length,st=vlV("bE");return[c&&"📓 "+c,e&&`${e} etiqueta${e>1?"s":""}`,st].filter(Boolean).join(" · ")},()=>false],
     ["b-adj","clip","Fotos, archivos y audio",["#deFo","#adjT","#adjL","#deEnl"],vlAdj,()=>false]]},
