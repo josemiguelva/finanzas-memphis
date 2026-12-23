@@ -1,0 +1,43 @@
+name: Revisión visual Memphis UI6
+on:
+  push:
+    branches: [rediseno-ui-ux]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  revision:
+    if: github.ref_name == 'rediseno-ui-ux'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Comprobar sintaxis y guardia
+        run: |
+          bash tools/guardia.sh
+          for f in *.js; do node --check "$f"; done
+          python -m py_compile pruebas/revision_ui6.py pruebas/t_compat_versiones.py
+      - name: Instalar Playwright
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Compatibilidad bidireccional con datos ficticios
+        run: python pruebas/t_compat_versiones.py --referencia 09ccfd6757087127a13b47204990a5e566945148
+      - name: Pruebas visuales con datos ficticios
+        if: always() && !cancelled()
+        env:
+          MEMPHIS_REVIEW_DIR: /tmp/memphis-review
+        run: python pruebas/revision_ui6.py
+      - name: Capturas para revisar
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: memphis-revision-visual
+          path: /tmp/memphis-review/
+          if-no-files-found: warn
+          retention-days: 14

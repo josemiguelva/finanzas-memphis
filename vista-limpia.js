@@ -27,8 +27,33 @@ function vlInicio(){const v=$("#view");if(!v||!VL.activa()||v.dataset.vl==="ini"
   // resúmenes por módulo en un plegable (abierto en PC, cerrado en el teléfono, y luego como lo dejes)
   const rcol=cols.find(c=>c.querySelector(".rsm"));if(rcol&&!rcol.querySelector(".vl-det")){const d=vlDetalles("iniRes","Resumen de mis módulos",innerWidth>=1000,"card vl-res");
     const cu=d.querySelector(".vl-cuerpo");[...rcol.childNodes].forEach(n=>cu.appendChild(n));rcol.appendChild(d);const fi=cu.querySelector('[data-imod="fin"]');const fc=fi&&(fi.parentElement===cu?fi:fi.closest(".vl-cuerpo>*"));const chk=cu.querySelector("label:has(#iPort)");if(fc)(chk?chk.before(fc):cu.appendChild(fc))}
+  // Acceso visual a los módulos existentes. Respeta modo y módulos ocultos;
+  // los botones originales conservan toda la lógica de navegación.
+  vlAccesoModulos(v,g);
   // ocultar montos: solo el ícono (el texto queda como ayuda)
   const di=$("#iDisc");if(di&&!di.dataset.vl){di.dataset.vl="1";const t=di.textContent.trim();di.title=t;di.setAttribute("aria-label",t);di.textContent=t.split(" ")[0]}}
+
+function vlAccesoModulos(v,g){
+  const nav=document.getElementById("mods");if(!nav||v.querySelector(".vl-accesos-mod"))return;
+  const ocultos=new Set([...(document.body.dataset.ocu||"").split(/\s+/),...(Array.isArray(S.modsOcultos)?S.modsOcultos:[])]);
+  const lista=["fin","dia","sal","bib","hog","proy","cur","via"];
+  const disponibles=lista.map(k=>nav.querySelector('button[data-mod="'+k+'"]')).filter(b=>b&&!b.hidden&&!ocultos.has(b.dataset.mod)&&modoVe(b.dataset.mod));
+  if(!disponibles.length)return;
+  const section=document.createElement("section");section.className="card vl-accesos-mod";
+  const titulo=document.createElement("h2");titulo.textContent="Mis módulos";section.append(titulo);
+  const grid=document.createElement("div");grid.className="vl-mod-grid";section.append(grid);
+  for(const original of disponibles){
+    const b=document.createElement("button");b.type="button";b.className="vl-mod-acceso";b.dataset.vlmod=original.dataset.mod;
+    const ico=original.querySelector(".mi"),nombre=original.querySelector(".ml");
+    const i=document.createElement("span");i.className="vl-mod-ico";i.setAttribute("aria-hidden","true");
+    // Copiamos únicamente el icono de presentación, nunca un control ni sus IDs.
+    if(ico){for(const n of ico.childNodes)i.append(n.cloneNode(true));i.querySelectorAll("[id]").forEach(n=>n.removeAttribute("id"))}
+    else i.textContent=original.textContent.trim().split(" ")[0];
+    const t=document.createElement("span");t.textContent=nombre?.textContent.trim()||original.textContent.trim().replace(/^\S+\s+/,"");
+    b.append(i,t);b.onclick=()=>original.click();grid.append(b)
+  }
+  g.after(section)
+}
 
 // 🎯 proyectos activos con lo que vence en los próximos 7 días (solo lectura; tocar abre la tarea o el proyecto)
 function vlProyectosHoy(){if(typeof modoVe==="function"&&!modoVe("proy"))return null;const hoy=hoyISO(),lim=masDias(hoy,7);
@@ -102,6 +127,8 @@ const VL_MAPAS=[
     ["p-equipo","personas","Equipo",["#ps4P<","#pjP>"],()=>{const n=vlV("pjP").split("\n").filter(x=>x.trim()).length;return n?`${n} persona${n>1?"s":""}`:""},()=>false],
     ["p-desc","archivo","Descripción",["#pjD<"],()=>vlV("pjD").slice(0,60),()=>false],
     ["p-mas","controles","Más opciones",["#pjCod","#pjT<","#pjAg","#pjFi"],()=>[vlV("pjCod"),vlV("pjT")&&"#"+vlV("pjT")].filter(Boolean).join(" · "),()=>false]]},
+  {ancla:"#cuN",clave:"cursos",tras:"#cuH",grupos:[
+    ["c-doc","personas","Codocentes",["#cuD<"],()=>vlV("cuD")?"Con codocentes":"",()=>false]]},
   {ancla:"#vgN",clave:"viajes",tras:"#vgPn",grupos:[
     ["v-pres","tarjeta","Presupuesto y moneda",["#vgB"],()=>vlV("vgB")?vlV("vgB")+" "+vlV("vgM"):"",()=>false]]}];
 function vlHijo(B,sel){const inc=sel.endsWith("<")?"<":sel.endsWith(">")?">":"",q=inc?sel.slice(0,-1):sel;let e=B.querySelector(q);if(!e)return[];while(e&&e.parentElement!==B)e=e.parentElement;if(!e)return[];
@@ -116,13 +143,18 @@ function vlArmarMod(){const B=$("#dlgB");if(!B||!$("#dlg").open||!VL.activa()||B
     const sec=FX.seccion({id,ico,nombre});sec.classList.add("vl-msec");cont.appendChild(sec);FX.mover(nodos,sec.querySelector(".fx-cuerpo"));secs.push({sec,nodos,res,pri})}
   const act=(primera)=>{for(const x of secs){let r="";try{r=x.res()||""}catch(e){}FX.resumen(x.sec,r||"Opcional",r?'<span class="fx-dot" aria-hidden="true"></span>':"");
       x.sec.hidden=x.nodos.every(n=>n.hidden||n.tagName==="DATALIST");if(primera){let p=false;try{p=x.pri()}catch(e){}if(r||p)x.sec.open=true}}};
+  const h=document.getElementById("dlgH");
+  if(secs.length&&h&&!h.querySelector(".vl-vista-menu")){
+    const b=document.createElement("button");b.type="button";b.className="b s vl-vista-menu";b.textContent="Vista";b.setAttribute("aria-label","Vista y ayuda");
+    fxMenuBoton(b,()=>fxOpcionesVista(B),"Vista");h.append(b)
+  }
   act(true);let t;const prog=()=>{clearTimeout(t);t=setTimeout(()=>act(false),120)};B.addEventListener("input",prog);B.addEventListener("change",prog);
   B.querySelectorAll("[data-stp]").forEach(b=>b.addEventListener("click",()=>setTimeout(()=>{act(false);for(const x of secs){let p=false;try{p=x.pri()}catch(e){}if(p&&!x.sec.hidden)x.sec.open=true}},30)));
   new MutationObserver(prog).observe(cont,{subtree:true,childList:true,attributes:true,attributeFilter:["hidden"]});
   B.addEventListener("invalid",e=>{const s=e.target.closest&&e.target.closest("details.fx-sec");if(s)s.open=true},true)}
 
 window.addEventListener("load",()=>{
-  for(const f of ["editarS","editarHo","editarB","editarProyecto","editarGrupo"]){const o=window[f];if(typeof o!=="function")continue;
+  for(const f of ["editarS","editarHo","editarB","editarProyecto","editarGrupo","editarCurso"]){const o=window[f];if(typeof o!=="function")continue;
     window[f]=function(){const r=o.apply(this,arguments);setTimeout(()=>{try{vlArmarMod()}catch(e){console.warn("vista limpia "+f,e)}},260);return r}}
   const ev=window.evolucionS;if(typeof ev==="function")window.evolucionS=function(){const r=ev.apply(this,arguments);try{if(VL.activa()&&typeof fxHora24==="function")fxHora24($("#evH"))}catch(e){}return r};
   const dl=window.dlg;if(typeof dl==="function")window.dlg=function(){const B=$("#dlgB");if(B)delete B.dataset.vl;const d=$("#dlg");if(d)d.classList.remove("vl-mod");return dl.apply(this,arguments)};

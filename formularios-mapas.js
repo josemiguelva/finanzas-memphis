@@ -232,4 +232,4 @@ window.addEventListener("load",()=>{
 function fxOpcionesVista(raiz){raiz=raiz||document.querySelector("#dlgB");if(!raiz)return[];const secs=()=>[...raiz.querySelectorAll("details.fx-sec,details.vl-det")].filter(s=>!s.hidden&&!s.closest("[data-e5p][hidden]"));
   if(!secs().length)return[];
   return[["＋","Expandir todas las secciones",()=>secs().forEach(s=>s.open=true)],
-    ["−","Plegar las secciones opcionales",()=>secs().forEach(s=>{if(!s.contains(document.activeElement)&&!s.querySelector(':invalid,[aria-invalid="true"]')&&!(typeof GRAB!=="undefined"&&GRAB&&s.querySelector("#deAu")))s.open=false})],"—"]}
+    ["−","Plegar las secciones opcionales",()=>secs().forEach(s=>{if(!s.contains(document.activeElement)&&!s.querySelector(':invalid,[aria-invalid="true"]')&&!(typeof GRAB!=="undefined"&&GRAB&&s.querySelector("#deAu")))s.open=false})],["ⓘ","Cómo usar las secciones",()=>aviso("Toca el nombre de una sección para abrirla. Plegar no borra lo que has escrito. Los campos que no aplican al tipo seleccionado siguen ocultos.")],"—"]}
