@@ -6,7 +6,7 @@
 .vl-det>.vl-cuerpo{margin-top:8px}
 .vl-res>.vl-cuerpo>.card{box-shadow:none;margin:0 0 8px}
 .vl-otros{display:contents}.vl-otros[hidden]{display:none}
-@media (max-width:640px){body[data-mod="ini"] .inig>.vl-pa{order:-1}}
+
 @media (prefers-reduced-motion:reduce){.vl-det>summary .vl-chev{transition:none}}
 /* ayuda de las cajas de captura plegada también en PC (se abre al tocarla, como en el teléfono) */
 body.ui3 .ayudaP:not(.abierta){font-size:0!important;line-height:0;margin:4px 0 2px}
@@ -23,3 +23,13 @@ body.ui3 .ayudaP:not(.abierta)::before{content:"ⓘ Ver ejemplos de cómo escrib
 #dlg .fx-campos>.vl-tipo{grid-column:1/-1}
 #dlg .vl-tipo.fx-seg{flex-direction:row!important;padding:0;background:none;border:0}
 .nuS1 span{text-align:left}
+/* pagos de un recurrente: lista legible en el teléfono (antes tabla de 4 columnas aplastada) */
+.recps{max-height:360px;overflow:auto;margin-top:6px;overscroll-behavior:contain}
+.recp{padding:8px 0;border-top:1px solid var(--line)}.recp:first-child{border-top:0}
+.recp1{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.recp2{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px}.recp2 .sp{flex:1}
+.recp2 .b.s{min-height:32px;padding:4px 10px}
+.vl-pj{margin:6px 0 8px}.vl-pj>.chip{display:inline-block;margin-bottom:2px}.vl-pad>summary{font-size:1.05em}
+/* Inicio en PC: el día ocupa la columna ancha; proyectos, por atender y resumen a la derecha */
+@media (min-width:1000px){body[data-mod="ini"] .inig{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)!important;align-items:start}
+  body[data-mod="ini"] .inig>:first-child{grid-row:1/span 2;grid-column:1}body[data-mod="ini"] .inig>:not(:first-child){grid-column:2}}

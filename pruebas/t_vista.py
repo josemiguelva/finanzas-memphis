@@ -8,7 +8,9 @@ async def c(pg,W):
   await pg.click('.vl-mas'); await pg.wait_for_timeout(100)
   check(await pg.evaluate('[...document.querySelectorAll(".iacc [data-iac]")].filter(b=>b.checkVisibility()).length')>4,f'[{W}] Inicio: «＋ Más» muestra el resto')
   check(await pg.locator('details.vl-res').count()==1,f'[{W}] Inicio: resúmenes en un plegable')
-  check(await pg.locator('.inig .card h2:has-text("Por atender")').count()==1,f'[{W}] Inicio: «Por atender» sigue')
+  check(await pg.locator('details.vl-pad:has-text("Por atender")').count()==1 and not await pg.evaluate('$("details.vl-pad").open'),f'[{W}] Inicio: «Por atender» sigue, abajo y plegado')
+  ib=await pg.evaluate('(()=>{const a=document.querySelector(".inig .card .ih h2"),b=document.querySelector("details.vl-pad");const A=a&&a.getBoundingClientRect(),B=b&&b.getBoundingClientRect();return A&&B?(A.top<=B.top+2||A.left<B.left-50):false})()')
+  check(ib,f'[{W}] Inicio: «Hoy» va antes que «Por atender»')
   # --- editor de notas: etiquetas de contexto que pulsan los botones originales
   await pg.evaluate('()=>{irModulo("dia");editarD(null)}'); await pg.wait_for_timeout(600)
   t=await pg.inner_text('#vlEst'); check('Personal' in t or 'Trabajo' in t,f'[{W}] editor: se ve si es Personal o Trabajo ({t})')

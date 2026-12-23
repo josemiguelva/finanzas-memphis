@@ -14,12 +14,13 @@ function grupoPer(){const L=fichasPer(),fam=L.filter(f=>typeof esFamP==="functio
 function filaPersonas(id,sel,cambio,titulo){PS4[id]={sel:new Set(sel),cambio,otros:false,titulo:titulo||"👥 ¿Con quién?"};return`<div class="ps4" id="${id}"></div>`}
 // Dic 2026: en vez de muchas burbujas, un campo de búsqueda con sugerencias. Se ven las personas elegidas (✕ para quitar)
 // y, como atajo, solo las 2 usadas más recientemente. Escribe para buscar por nombre o apodo; Enter elige la primera o crea una nueva.
-function recientesPer(n){const P=new Set(fichasPer().map(f=>f.id)),out=[];const V=[...(S.vinculos||[])].filter(v=>!v.no).sort((a,b)=>String(b.creado||"").localeCompare(String(a.creado||"")));
+function recientesPer(n){const sg=typeof sugPer==="function"?sugPer():{modo:"recientes",fijas:[]};if(sg.modo==="ninguna")return[];
+  if(sg.modo==="fijas"){const P=new Set(fichasPer().map(f=>f.id));return sg.fijas.filter(x=>P.has(x)).slice(0,4)}n=Math.min(n,2);const P=new Set(fichasPer().map(f=>f.id)),out=[];const V=[...(S.vinculos||[])].filter(v=>!v.no).sort((a,b)=>String(b.creado||"").localeCompare(String(a.creado||"")));
   for(const v of V){for(const k of [v.a,v.b]){const id=String(k||"").startsWith("f:")?String(k).slice(2):"";if(id&&P.has(id)&&!out.includes(id))out.push(id)}if(out.length>=n)break}
-  if(out.length<n){const {fam}=grupoPer();for(const f of fam){if(out.length>=n)break;if(!out.includes(f.id))out.push(f.id)}}return out.slice(0,n)}
+  return out.slice(0,n)}
 function pintarPS4(id){const box=$("#"+id),E=PS4[id];if(!box||!E)return;const L=fichasPer(),porId=new Map(L.map(f=>[f.id,f]));E.q=E.q||"";
   const chip=(f,on)=>`<button type="button" class="fchip ps4c ${on?"on":""}" data-ps="${esc(f.id)}" aria-pressed="${on}" ${on?'title="Quitar"':""}>${typeof avatarN==="function"?avatarN(f.nombre,18)+" ":""}${esc(f.nombre)}${on?" ✕":""}</button>`;
-  const sel=[...E.sel].map(x=>porId.get(x)).filter(Boolean),rec=recientesPer(2).filter(x=>!E.sel.has(x)).map(x=>porId.get(x)).filter(Boolean);
+  const sel=[...E.sel].map(x=>porId.get(x)).filter(Boolean),rec=recientesPer(4).filter(x=>!E.sel.has(x)).map(x=>porId.get(x)).filter(Boolean);
   box.innerHTML=`<div class="ps4t">${E.titulo}${E.sel.size?` <span class="small muted">· ${E.sel.size}</span>`:""}</div><div class="ps4f">${sel.map(f=>chip(f,true)).join("")}${rec.map(f=>chip(f,false)).join("")}<input class="ps4q" type="search" placeholder="🔎 Buscar o añadir persona…" autocomplete="off" value="${esc(E.q)}" style="flex:1;min-width:150px"></div><div class="ps4f ps4o ps4s"></div>`;
   const q=box.querySelector(".ps4q"),S2=box.querySelector(".ps4s");
   const toca=(fid,on)=>{on?E.sel.add(fid):E.sel.delete(fid);try{E.cambio&&E.cambio(fid,on)}catch(e){console.warn(e)}};

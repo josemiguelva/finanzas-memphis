@@ -15,7 +15,10 @@ function vlDetalles(clave,titulo,def,cls){const d=document.createElement("detail
 // ---------------------------------------------------------------- 🏠 Inicio
 function vlInicio(){const v=$("#view");if(!v||!VL.activa()||v.dataset.vl==="ini")return;const g=v.querySelector(".inig");if(!g)return;v.dataset.vl="ini";
   const cols=[...g.children];const pa=v.querySelector(".inig .card h2")&&[...v.querySelectorAll(".inig .card")].find(c=>/Por atender/.test((c.querySelector("h2")||{}).textContent||""));
-  if(pa){const col=pa.parentElement;col.classList.add("vl-pa")}
+  // Dic 2026: primero lo del día (agenda, tareas, clases) y los proyectos; «Por atender» (sobre todo finanzas) va abajo y plegado
+  if(pa){const col=pa.parentElement;col.classList.add("vl-pa");const h2=pa.querySelector("h2");const n=pa.querySelectorAll(".vrow").length;
+    const d=vlDetalles("iniPA",`Por atender${n?` <span class="small muted">· ${n}</span>`:""}`,false,"card vl-pad");if(h2)h2.remove();const cu=d.querySelector(".vl-cuerpo");[...pa.childNodes].forEach(x=>cu.appendChild(x));pa.replaceWith(d);
+    const pj=vlProyectosHoy();if(pj)col.prepend(pj)}
   // accesos: los 4 más usados a la vista, el resto en «＋ Más»
   const acc=v.querySelector(".iacc");if(acc&&!acc.querySelector(".vl-mas")){const pri=new Set(["nota","evento","tarea","gasto"]),otros=[...acc.querySelectorAll("[data-iac]")].filter(b=>!pri.has(b.dataset.iac));
     if(otros.length){const w=document.createElement("span");w.className="vl-otros";w.hidden=VL.pleg("iniAcc")!==true;otros.forEach(b=>w.appendChild(b));
@@ -23,9 +26,22 @@ function vlInicio(){const v=$("#view");if(!v||!VL.activa()||v.dataset.vl==="ini"
       m.onclick=()=>{w.hidden=!w.hidden;VL.guarda("iniAcc",!w.hidden);pinta()};acc.append(m,w)}}
   // resúmenes por módulo en un plegable (abierto en PC, cerrado en el teléfono, y luego como lo dejes)
   const rcol=cols.find(c=>c.querySelector(".rsm"));if(rcol&&!rcol.querySelector(".vl-det")){const d=vlDetalles("iniRes","Resumen de mis módulos",innerWidth>=1000,"card vl-res");
-    const cu=d.querySelector(".vl-cuerpo");[...rcol.childNodes].forEach(n=>cu.appendChild(n));rcol.appendChild(d)}
+    const cu=d.querySelector(".vl-cuerpo");[...rcol.childNodes].forEach(n=>cu.appendChild(n));rcol.appendChild(d);const fi=cu.querySelector('[data-imod="fin"]');const fc=fi&&(fi.parentElement===cu?fi:fi.closest(".vl-cuerpo>*"));const chk=cu.querySelector("label:has(#iPort)");if(fc)(chk?chk.before(fc):cu.appendChild(fc))}
   // ocultar montos: solo el ícono (el texto queda como ayuda)
   const di=$("#iDisc");if(di&&!di.dataset.vl){di.dataset.vl="1";const t=di.textContent.trim();di.title=t;di.setAttribute("aria-label",t);di.textContent=t.split(" ")[0]}}
+
+// 🎯 proyectos activos con lo que vence en los próximos 7 días (solo lectura; tocar abre la tarea o el proyecto)
+function vlProyectosHoy(){if(typeof modoVe==="function"&&!modoVe("proy"))return null;const hoy=hoyISO(),lim=masDias(hoy,7);
+  const T=(S.ptar||[]).filter(t=>t.fin&&t.fin>=hoy&&t.fin<=lim&&!["hecho","cancelado"].includes(t.estado)&&t.tipo!=="objetivo").sort((a,b)=>(a.fin+(a.hora||"")).localeCompare(b.fin+(b.hora||"")));
+  const A=(S.proy||[]).filter(p=>p.estado==="activo");if(!T.length&&!A.length)return null;
+  const porP=new Map();for(const t of T){if(!porP.has(t.proy))porP.set(t.proy,[]);porP.get(t.proy).push(t)}
+  const c=document.createElement("div");c.className="card vl-proy";
+  c.innerHTML=`<div class="ih"><h2 style="margin:0">🎯 Proyectos · próximos 7 días</h2><span class="sp"></span><a href="#" class="small" data-vlir="proy">ver todos ›</a></div>
+    ${porP.size?[...porP].slice(0,6).map(([pid,L])=>{const p=(S.proy||[]).find(x=>x.id===pid)||{};return`<div class="vl-pj"><a href="#" class="chip" data-vlpr="${esc(pid)}">${esc((typeof nomP==="function"?nomP(p):p.nombre||"").slice(0,30))}</a>${L.slice(0,4).map(t=>`<div class="vrow small click" data-vlpt="${esc(t.id)}"><span style="flex:1">${esc(t.titulo)}</span><span class="muted">${t.fin===hoy?"hoy":esc(fechaCorta(t.fin))}${t.hora?" · "+esc(t.hora):""}</span></div>`).join("")}</div>`}).join("")
+      :`<p class="small muted">Nada vence esta semana en tus ${A.length} proyecto${A.length>1?"s":""} activo${A.length>1?"s":""}.</p>`}`;
+  c.querySelectorAll("[data-vlpr]").forEach(a=>a.onclick=e=>{e.preventDefault();abrirProyecto(a.dataset.vlpr)});
+  c.querySelectorAll("[data-vlpt]").forEach(a=>a.onclick=()=>{if(typeof editarTarea==="function")editarTarea(a.dataset.vlpt)});
+  const ir=c.querySelector("[data-vlir]");if(ir)ir.onclick=e=>{e.preventDefault();irModulo("proy")};return c}
 
 // ---------------------------------------------------------------- ✍️ editor de notas y eventos: contexto y privacidad visibles
 // Una línea de etiquetas bajo la cabecera refleja los botones existentes (Trabajo/Personal, Compartida, Privada, Fijada,
