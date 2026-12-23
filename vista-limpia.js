@@ -52,13 +52,29 @@ function vlAgenda(v){const a=$("#iVerDia");if(!a)return;const card=a.closest(".c
       try{bindItems(otro)}catch(e){}const vv=otro.querySelector("[data-vlver]");if(vv)vv.onclick=e=>{e.preventDefault();TD.vista="dia";TD.fecha=VLA.dia;irModulo("dia")}}};
   tg.onclick=()=>{const ab=tg.getAttribute("aria-expanded")!=="true";tg.setAttribute("aria-expanded",String(ab));VL.guarda("iniAg",ab);pinta()};pinta()}
 function itemsDia(f){try{return itemsRango(f,f).filter(x=>!(x.k==="d"&&x.e.oculto)&&["d","s","c","cl","pt"].includes(x.k)&&!(x.k==="d"&&x.e.tipo==="nota"))}catch(e){return[]}}
-// 🧭 Mis módulos (solo en teléfono y tableta; en PC está la barra lateral): delega en los botones de navegación existentes
-function vlModulos(v,g){if(v.querySelector(".vl-mods"))return;const nav=$("#mods");if(!nav)return;const B=["fin","dia","sal","bib","hog","proy","cur","via"].map(k=>nav.querySelector(`button[data-mod="${k}"]`)).filter(b=>b&&!b.hidden&&(typeof modoVe!=="function"||modoVe(b.dataset.mod)));
-  if(!B.length)return;const d=vlDetalles("iniMods","Mis módulos",true,"card vl-mods");const gr=document.createElement("div");gr.className="vl-modg";d.querySelector(".vl-cuerpo").appendChild(gr);
-  for(const o of B){const b=document.createElement("button");b.type="button";b.className="vl-modb";const ic=o.querySelector(".mi");const i=document.createElement("span");i.className="vl-modi";i.setAttribute("aria-hidden","true");
+// 🧭 Mis módulos: una tarjeta por módulo con 3 accesos directos a sus pestañas (idea de la propuesta visual).
+// Cada acceso abre el módulo y pulsa la pestaña ORIGINAL (mismos manejadores); no hay vistas nuevas ni datos copiados.
+const VL_MODS={fin:{nav:"#tabs",at:"t",d:"Movimientos, revisión, recurrentes y análisis.",r:[["mov","Movimientos",()=>""],["rev","Por revisar",()=>{const n=(S.mov||[]).filter(m=>m.revisar).length;return n?String(n):""}],["rec","Recurrentes",()=>{const n=(S.rec||[]).filter(r=>r.activo!==false).length;return n?String(n):""}]]},
+  dia:{nav:"#tabsD",at:"tv",d:"Agenda, tareas, personas y lugares.",r:[["dia","Agenda",()=>""],["tareas","Tareas",()=>{try{const n=todasTareas().filter(t=>!t.hecha).length;return n?String(n):""}catch(e){return""}}],["fichas","Personas y lugares",()=>""]]},
+  sal:{nav:"#tabsS",at:"ts",d:"Historial, perfiles, síntomas y medicamentos.",r:[["resumen","Resumen",()=>""],["historial","Historial",()=>{const n=(S.salud||[]).length;return n?String(n):""}],["perfiles","Perfiles",()=>""]]},
+  bib:{nav:"#tabsB",at:"tb",d:"Notas, libretas, etiquetas y documentos.",r:[["notas","Notas",()=>""],["leer","Por leer",()=>{const n=(S.biblio||[]).filter(b=>b.estado==="por leer").length;return n?String(n):""}],["clasificar","Por clasificar",()=>{try{const n=porClasificar().length;return n?String(n):""}catch(e){return""}}]]},
+  hog:{nav:"#tabsH",at:"th",d:"Actividades, compras, inventario y documentos.",r:[["prox","Próximo",()=>""],["compras","Compras",()=>{const n=(S.compras||[]).filter(c=>!c.ok).length;return n?String(n):""}],["casa","Casa",()=>""]]},
+  proy:{nav:"#tabsP",at:"tp",d:"Objetivos, tareas, cronograma y archivos.",r:[["lista","Proyectos",()=>{const n=(S.proy||[]).filter(p=>p.estado==="activo").length;return n?n+" activos":""}],["tareas","Mis tareas",()=>{const n=(S.ptar||[]).filter(t=>!["hecho","cancelado"].includes(t.estado)&&t.tipo!=="objetivo").length;return n?String(n):""}],["crono","Cronograma",()=>""]]},
+  cur:{nav:"#tabsC",at:"tc",d:"Clases, asistencia y calificaciones.",r:[["cursos","Mis cursos",()=>""],["calendario","Calendario",()=>""],["estudiantes","Estudiantes",()=>""]]},
+  via:{nav:"",at:"",d:"Planes, gastos compartidos y recuerdos.",r:[["","Mis planes",()=>{const n=(S.grupos||[]).length;return n?String(n):""}]]}};
+function vlIrTab(k,val){irModulo(k);const M=VL_MODS[k];if(!M||!M.nav||!val)return;setTimeout(()=>{const b=document.querySelector(`${M.nav} button[data-${M.at}="${val}"]`);if(b)b.click()},30)}
+function vlModulos(v,g){if(v.querySelector(".vl-mods"))return;const nav=$("#mods");if(!nav)return;const B=Object.keys(VL_MODS).map(k=>nav.querySelector(`button[data-mod="${k}"]`)).filter(b=>b&&!b.hidden&&(typeof modoVe!=="function"||modoVe(b.dataset.mod)));
+  if(!B.length)return;const d=vlDetalles("iniMods","Mis módulos",innerWidth<1000,"card vl-mods");const gr=document.createElement("div");gr.className="vl-modg";d.querySelector(".vl-cuerpo").appendChild(gr);
+  for(const o of B){const k=o.dataset.mod,M=VL_MODS[k];const c=document.createElement("section");c.className="vl-modc";c.dataset.vlmod=k;
+    const h=document.createElement("button");h.type="button";h.className="vl-modh";h.title="Abrir "+((o.querySelector(".ml")||o).textContent.trim());
+    const ic=o.querySelector(".mi");const i=document.createElement("span");i.className="vl-modi";i.setAttribute("aria-hidden","true");
     if(ic){for(const n of ic.childNodes)i.append(n.cloneNode(true));i.querySelectorAll("[id]").forEach(n=>n.removeAttribute("id"))}else i.textContent=(o.textContent.trim().split(" ")[0]||"");
-    const t=document.createElement("span");t.textContent=(o.querySelector(".ml")||o).textContent.trim().replace(/^[^\p{L}]+/u,"");b.append(i,t);b.onclick=()=>o.click();gr.appendChild(b)}
-  const res=v.querySelector(".vl-res");(res||g).before?(res?res.before(d):g.after(d)):g.after(d)}
+    const t=document.createElement("b");t.textContent=(o.querySelector(".ml")||o).textContent.trim().replace(/^[^\p{L}]+/u,"");const ch=document.createElement("span");ch.className="vl-chev2";ch.setAttribute("aria-hidden","true");ch.textContent="›";
+    h.append(i,t,ch);h.onclick=()=>o.click();c.appendChild(h);
+    const L=document.createElement("div");L.className="vl-modr";for(const [val,lab,cnt] of M.r){const r=document.createElement("button");r.type="button";r.className="vl-modrow";let n="";try{n=cnt()}catch(e){}
+      r.innerHTML=`<span>${esc(lab)}</span>${n?`<em>${esc(n)}</em>`:""}<span class="vl-chev2" aria-hidden="true">›</span>`;r.onclick=()=>val?vlIrTab(k,val):o.click();L.appendChild(r)}
+    c.appendChild(L);const ds=document.createElement("p");ds.className="vl-modd";ds.textContent=M.d;c.appendChild(ds);gr.appendChild(c)}
+  const c0=g.firstElementChild;if(c0)c0.appendChild(d);else g.after(d)}
 
 // 🎯 proyectos activos con lo que vence en los próximos 7 días (solo lectura; tocar abre la tarea o el proyecto)
 function vlProyectosHoy(){if(typeof modoVe==="function"&&!modoVe("proy"))return null;const hoy=hoyISO(),lim=masDias(hoy,7);

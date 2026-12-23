@@ -48,11 +48,19 @@ body[data-mod="ini"] .iacc.vl-tiles>.b{display:inline-flex;flex-direction:column
 @media (max-width:640px){body[data-mod="ini"] .iacc.vl-tiles{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;overflow:visible!important;-webkit-mask-image:none!important;mask-image:none!important}
   body[data-mod="ini"] .iacc.vl-tiles>.b{min-width:0;font-size:12.5px;padding:6px 2px}body[data-mod="ini"] .iacc.vl-tiles>.vl-mas{grid-column:1/-1;min-height:36px;flex-direction:row}
   body[data-mod="ini"] .iacc.vl-tiles>.vl-otros:not([hidden]){display:contents}}
-.vl-modg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.vl-modb{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;min-height:72px;padding:8px 2px;font:inherit;font-size:12.5px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0}
-.vl-modb>span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.vl-modi{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--chip)}.vl-modi svg{width:20px;height:20px}
-@media (min-width:1000px){.vl-mods{display:none}}
+.vl-modg{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:10px}
+@media (max-width:420px){.vl-modg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.vl-modc{border:1px solid var(--line);background:var(--card);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.vl-modh{display:flex;align-items:center;gap:8px;border:0;background:none;color:var(--ink);font:inherit;cursor:pointer;padding:2px;text-align:left;min-width:0}
+.vl-modh b{flex:1;min-width:0;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vl-modi{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:var(--chip);flex:0 0 auto}.vl-modi svg{width:19px;height:19px}
+.vl-modr{display:flex;flex-direction:column;gap:6px}
+.vl-modrow{display:flex;align-items:center;gap:6px;border:0;background:var(--chip);color:var(--ink);border-radius:10px;padding:8px 10px;font:inherit;font-size:13.5px;cursor:pointer;text-align:left;min-height:38px;min-width:0}
+.vl-modrow>span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vl-modrow em{font-style:normal;font-size:12px;color:var(--mut);white-space:nowrap}
+.vl-chev2{color:var(--mut);font-size:18px;line-height:1}
+.vl-modd{margin:2px 2px 0;font-size:12px;color:var(--mut);line-height:1.35}
+.vl-modh:focus-visible,.vl-modrow:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
 .vl-pie{text-align:center;margin:14px 0 4px}
 /* buscador de Inicio: salir con un ícono (antes un botón de texto que ocupaba media fila) */
 body[data-mod="ini"] #iqX{flex:0 0 auto;width:44px;min-width:44px;height:44px;padding:0;font-size:18px;display:inline-grid;place-items:center;border-radius:12px}
