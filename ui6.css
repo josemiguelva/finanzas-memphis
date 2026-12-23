@@ -1,0 +1,174 @@
+/* Memphis · rediseño editorial. Solo presentación; conserva los temas y el interruptor v4. */
+body.ui4 {
+  --m6-radius: 14px;
+  --m6-soft: color-mix(in srgb, var(--sec) 8%, var(--card));
+  --m6-border: color-mix(in srgb, var(--line) 82%, var(--card));
+  --m6-space: clamp(12px, 2vw, 20px);
+}
+body.ui4:not(.locked) #view { padding-inline: var(--m6-space); }
+body.ui4 #view .card, body.ui4 #view .kpi {
+  border: 1px solid var(--m6-border);
+  border-radius: var(--m6-radius);
+  box-shadow: 0 1px 3px rgb(0 0 0 / .04);
+}
+body.ui4 #view .card > h2, body.ui4 #view .card > .ih > h2 {
+  font-size: 16px;
+  line-height: 1.35;
+  font-weight: 680;
+}
+body.ui4 #view .it { padding: 10px 12px; }
+body.ui4 #view .kpi .v { font-variant-numeric: tabular-nums; }
+body.ui4 #view .filters { gap: 8px; }
+body.ui4:not(.locked) header { border-bottom-color: var(--m6-border); }
+body.ui4 #mods button.on { color: var(--sec); }
+body.ui4 #mods button.on .mi { color: var(--sec); }
+body.ui4 header nav button.on { box-shadow: inset 0 -2px var(--sec); }
+body.ui4 #dlg > .hd {
+  padding: 16px var(--m6-space);
+  font-size: 18px;
+  line-height: 1.3;
+  background: var(--card);
+}
+body.ui4 #dlg > .bd { padding: 14px var(--m6-space) 18px; }
+body.ui4 #dlg > .ft {
+  background: var(--card);
+  padding: 12px var(--m6-space);
+  gap: 8px;
+}
+body.ui4 #dlg > .ft .p { min-width: 104px; }
+body.ui4 #dlgB.m6-editor label:not(.fchip):not(.colbol) { line-height: 1.4; }
+body.ui4 #dlgB.m6-editor input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=hidden]),
+body.ui4 #dlgB.m6-editor select,
+body.ui4 #dlgB.m6-editor textarea {
+  border-color: var(--line);
+  background: var(--card);
+  max-width: 100%;
+}
+body.ui4 #dlgB.m6-editor .grid2 > *,
+body.ui4 #dlgB.m6-editor .g2c > * { min-width: 0; }
+body.ui4 #dlgB :is(#deT,#bT,#seT,#hoTit,#pjN,#cuN),
+body.ui4 #nuT {
+  font-size: 19px;
+  line-height: 1.4;
+  font-weight: 650;
+  letter-spacing: -.01em;
+}
+body.ui4 #dlgB :is(#deX,#bX,#seX,#hoNota,#pjD), body.ui4 #nuX {
+  font-size: 15px;
+  line-height: 1.65;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+}
+body.ui4 #dlgB.m6-editor .tb {
+  gap: 5px;
+  margin-top: 10px;
+  padding: 5px;
+  background: var(--chip);
+  border-radius: 10px;
+}
+body.ui4 #dlgB.m6-editor .tb .b { border-color: transparent; }
+body.ui4 #dlgB.m6-editor .tb .b:hover { border-color: var(--line); }
+body.ui4 #dlgB .ed5t {
+  display: flex;
+  gap: 4px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+}
+body.ui4 #dlgB .ed5t button { flex: 1; min-width: 0; border-radius: 8px; }
+body.ui4 #dlgB .ed5t button.on { background: var(--m6-soft); color: var(--sec); box-shadow: inset 0 -2px var(--sec); }
+body.ui4 #dlgB .ed5p { padding-top: 10px; }
+body.ui4 #dlgB #eV { font-variant-numeric: tabular-nums; font-size: 26px; }
+body.ui4 :is(#dlgB,#nuE) .m6-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  margin: 8px 0 3px;
+  text-align: left;
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+body.ui4 :is(#dlgB,#nuE) .m6-toggle::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--sec);
+  flex: 0 0 auto;
+}
+body.ui4 :is(#dlgB,#nuE) .m6-toggle::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border: solid var(--mut);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  margin: 0 3px 4px auto;
+}
+body.ui4 :is(#dlgB,#nuE) .m6-toggle[aria-expanded="true"] {
+  background: var(--m6-soft);
+  border-color: var(--m6-border);
+}
+body.ui4 :is(#dlgB,#nuE) .m6-toggle[aria-expanded="true"]::after { transform: rotate(225deg); margin-bottom: -4px; }
+body.ui4 :is(#dlgB,#nuE) .m6-folded { display: none !important; }
+body.ui4 :is(#dlgB,#nuE) .m6-all {
+  display: block;
+  margin: 0 0 8px auto;
+  padding: 6px 9px;
+  min-height: 36px;
+  color: var(--pri2);
+  background: transparent;
+  border: 0;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+body.ui4 :is(#dlgB,#nuE) button:focus-visible { outline: 2px solid var(--pri2); outline-offset: 2px; }
+body.ui4 #nuE .nuMeta { padding: 4px 0; }
+@media(max-width: 767px) {
+  body.ui4 #view .card { padding: 12px; margin-bottom: 10px; }
+  body.ui4 #dlg > .hd { font-size: 17px; }
+  body.ui4 #dlg > .ft .p { flex: 1 1 120px; }
+  body.ui4 #dlgB.m6-editor .filters > input { min-width: 0; }
+  body.ui4 #dlgB .ed5t button { font-size: 12px; padding-inline: 5px; min-height: 42px; }
+  body.ui4 #dlgB :is(#deT,#bT,#seT), body.ui4 #nuT { font-size: 17px; }
+}
+
+/* Cada módulo conserva sus componentes propios, con el mismo lenguaje de superficies. */
+body.ui4[data-mod="ini"] #view .iqbox {
+  border-top: 3px solid var(--sec);
+  padding: var(--m6-space);
+}
+body.ui4[data-mod="ini"] #view .iqbox #iq { font-size: 16px; }
+body.ui4[data-mod="dia"] #view .dnav { gap: 8px; }
+body.ui4[data-mod="dia"] #view .it.nota,
+body.ui4[data-mod="dia"] #view .it.evento { background: var(--card); }
+body.ui4[data-mod="fin"] #view .kpis { gap: 10px; }
+body.ui4[data-mod="sal"] #view .pcard,
+body.ui4[data-mod="proy"] #view .pcard2,
+body.ui4[data-mod="cur"] #view .ccur {
+  border-inline-start: 4px solid var(--fc, var(--c, var(--sec)));
+}
+body.ui4[data-mod="bib"] #nuE { padding: var(--m6-space); }
+body.ui4[data-mod="bib"] .nuR.on { box-shadow: inset 3px 0 var(--sec); }
+body.ui4[data-mod="hog"] #view .it { border-radius: var(--m6-radius); }
+body.ui4[data-mod="proy"] #view .prsubs { max-width: 100%; }
+body.ui4[data-mod="proy"] #view .ptlista { padding: 10px; }
+body.ui4[data-mod="cur"] #view .ccur .ih > b { font-size: 16px; line-height: 1.4; }
+body.ui4[data-mod="cur"] #view .gcur, body.ui4[data-mod="proy"] #view .gcur { gap: 12px; }
+/* Conservar semántica de alertas y estados, incluso dentro de las nuevas superficies. */
+body.ui4 #view .card.alerta, body.ui4 #view .card.warn {
+  border-inline-start: 4px solid var(--warn);
+  box-shadow: var(--e1);
+}
