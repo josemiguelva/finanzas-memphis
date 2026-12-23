@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Memphis · Sistema de diseño (muestra de la Fase 1)</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="ui5.css">
+<link rel="stylesheet" href="formularios-ui.css">
+<style>
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif}
+.cab{max-width:1500px;margin:0 auto;padding:20px 20px 0}.cab h1{font-size:20px;margin:0 0 4px}.cab p{margin:0;color:var(--mut);font-size:14px}
+.cab .fx-seg{max-width:360px;margin-top:12px}
+.marcos{max-width:1500px;margin:0 auto;padding:16px 20px 40px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:20px;align-items:start}
+.marco{max-height:860px;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:8px 16px 0;box-shadow:0 2px 10px rgba(0,0,0,.05);min-width:0}
+.marco h2{font-size:12px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin:8px 0 0}
+.dia{--mod:#b8740e}:root[data-tema="oscuro"] .dia{--mod:#f0b54a}
+</style>
+</head>
+<body>
+<div class="cab fx"><h1>Memphis · Sistema de diseño</h1><p>Muestra de la Fase 1 con datos de ejemplo. Los formularios reales todavía no usan esta capa.</p>
+ <div class="fx-seg" role="tablist" aria-label="Tema" id="tema"><button role="tab" aria-selected="true" data-t="claro">Claro</button><button role="tab" aria-selected="false" data-t="oscuro">Oscuro</button></div></div>
+<div class="marcos">
+
+<!-- ======================= NOTA ======================= -->
+<section class="marco fx dia" aria-label="Nueva nota"><h2>Nota del Diario</h2>
+ <div class="fx-hd"><span class="fx-tt">Nueva entrada</span>
+  <button class="fx-ib" aria-pressed="false" aria-label="Privada (pide PIN)" title="Privada (pide PIN)"><i data-fx-ico="candado"></i></button>
+  <button class="fx-ib" aria-pressed="true" aria-label="Fijada" title="Fijada"><i data-fx-ico="pin"></i></button>
+  <button class="fx-ib" aria-label="Más opciones" title="Más opciones: hito, abrir en Notas, historial, borrar"><i data-fx-ico="mas"></i></button></div>
+ <div class="fx-chips"><button class="fx-chip on">Trabajo</button><button class="fx-chip"><i data-fx-ico="compartir"></i> Compartir: auto</button></div>
+ <div class="fx-seg acento" role="tablist" aria-label="Tipo de entrada"><button role="tab" aria-selected="true">Nota</button><button role="tab" aria-selected="false">Evento</button></div>
+ <div class="fx-campo fx-titulo"><input placeholder="Título (opcional)" value="Ideas para la clase de enzimas" aria-label="Título"></div>
+ <div class="fx-tb" role="toolbar" aria-label="Formato"><button title="Negrita">B</button><button title="Cursiva"><i>I</i></button><button title="Lista">•</button><button title="Tarea">☐</button><button title="Persona">@</button><button title="Tema">#</button><span class="fx-sp"></span><button title="Dictar" aria-label="Dictar"><i data-fx-ico="mic"></i></button><button title="Adjuntar" aria-label="Adjuntar"><i data-fx-ico="clip"></i></button><button title="Más herramientas: título, cita, resaltar, plantillas, vista previa, modo de pegado, atajos" aria-label="Más herramientas"><i data-fx-ico="mas"></i></button></div>
+ <textarea aria-label="Contenido">Empezar con un ejemplo de inhibición competitiva.
+- [ ] Preparar gráfica de Lineweaver-Burk</textarea>
+ <button class="fx-info" aria-expanded="false" aria-controls="ayN"><i data-fx-ico="info"></i> Atajos: @ persona · # tema · / comandos</button>
+ <div class="fx-pop" id="ayN" hidden>Escribe @ para personas, lugares o proyectos, # para temas y / para comandos (tarea, foto, color, recordar…). Pega capturas directamente. «Pegar con formato» está en el menú ⋯ de la barra.</div>
+ <div class="fx-secs">
+  <details class="fx-sec"><summary><i data-fx-ico="cal"></i><span class="fx-st"><span class="fx-sn">Fecha y hora</span><span class="fx-sr">Hoy 17:37 · escrita hoy 17:38</span></span><span class="fx-chev"><i data-fx-ico="chev"></i></span></summary>
+   <div class="fx-cuerpo fx-campos dos"><label class="fx-campo"><span>Cuándo pasó</span><input type="date" value="2026-12-22"></label><label class="fx-campo"><span>Hora</span><input type="time" value="17:37"></label><label class="fx-campo ancho"><span>O escribe</span><input placeholder="ayer 4 pm"></label></div></details>
+  <details class="fx-sec"><summary><i data-fx-ico="ctx"></i><span class="fx-st"><span class="fx-sn">Contexto</span><span class="fx-sr">Bioquímica · Edificio 451 · Ana</span></span><span class="fx-cnt">3</span><span class="fx-chev"><i data-fx-ico="chev"></i></span></summary><div class="fx-cuerpo">…</div></details>
+  <details class="fx-sec"><summary><i data-fx-ico="campana"></i><span class="fx-st"><span class="fx-sn">Recordatorios</span><span class="fx-sr">Sin recordatorios</span></span><span class="fx-chev"><i data-fx-ico="chev"></i></span></summary><div class="fx-cuerpo">…</div></details>
+  <details class="fx-sec"><summary><i data-fx-ico="rel"></i><span class="fx-st"><span class="fx-sn">Relacionar</span><span class="fx-sr">2 relaciones</span></span><span class="fx-cnt">2</span><span class="fx-chev"><i data-fx-ico="chev"></i></span></summary><div class="fx-cuerpo">…</div></details>
+  <details class="fx-sec"><summary><i data-fx-ico="clip"></i><span class="fx-st"><span class="fx-sn">Adjuntos y multimedia</span><span class="fx-sr">1 foto · 1 audio</span></span><span class="fx-cnt">2</span><span class="fx-chev"><i data-fx-ico="chev"></i></span></summary>
+   <div class="fx-cuerpo fx-adj"><button class="fx-btn"><i data-fx-ico="camara"></i> Foto</button><button class="fx-btn"><i data-fx-ico="archivo"></i> Archivo</button><button class="fx-btn"><i data-fx-ico="onda"></i> Grabar audio</button><button class="fx-btn"><i data-fx-ico="enlace"></i> Enlace</button></div></details>
+ </div>
+ <button class="fx-info" aria-expanded="false" aria-controls="seN"><i data-fx-ico="escudo"></i> Cifrada · 3 versiones</button>
+ <div class="fx-pop" id="seN" hidden>Se guarda cifrada con tu clave. Creada el 22 dic 17:38 · editada 17:52. <a href="#">Ver historial</a></div>
+ <div class="fx-pie"><button class="fx-btn">Cancelar</button><button class="fx-btn p">Guardar</button></div>
+</section>
+
+<!-- ======================= EVENTO ======================= -->
+<section class="marco fx dia" aria-label="Nuevo evento"><h2>Evento del Diario</h2>
+ <div class="fx-hd"><span class="fx-tt">Nuevo evento</span><button class="fx-ib" aria-pressed="false" aria-label="Privada" title="Privada"><i data-fx-ico="candado"></i></button><button class="fx-ib" aria-pressed="false" aria-label="Fijar" title="Fijar"><i data-fx-ico="pin"></i></button><button class="fx-ib" aria-label="Más opciones" title="Más opciones"><i data-fx-ico="mas"></i></button></div>
+ <div class="fx-chips"><button class="fx-chip on">Trabajo</button><button class="fx-chip on"><i data-fx-ico="hito"></i> Hito</button></div>
+ <div class="fx-seg acento" role="tablist" aria-label="Tipo de entrada"><button role="tab" aria-selected="false">Nota</button><button role="tab" aria-selected="true">Evento</button></div>
+ <div class="fx-campo fx-titulo"><input value="Comité de posgrado" aria-label="Título"></div>
+ <div class="fx-campos dos">
+  <label class="fx-campo ancho"><span>Fecha</span><input type="date" value="2026-12-23"></label>
+  <div class="fx-campos dos ancho" style="gap:8px"><label class="fx-campo"><span>Inicio</span><input type="time" value="14:00"></label><label class="fx-campo"><span>Fin</span><input type="time" value="15:30"></label></div>
+  <div class="fx-chips ancho" style="margin:0"><label class="fx-chip"><input type="checkbox" hidden> Todo el día</label><label class="fx-chip"><input type="checkbox" hidden> Varios días</label><span class="fx-sub" style="align-self:center">o escribe: «mañana 2 pm»</span></div>
+  <div class="ancho"><span class="fx-sub">Alertas (puedes marcar varias)</span><div class="fx-chips" style="margin-top:4px"><button class="fx-chip">10 min</button><button class="fx-chip on">30 min</button><button class="fx-chip">1 h</button><button class="fx-chip on">1 día</button><button class="fx-chip">Sin aviso</button></div></div>
+ </div>
+ <div class="fx-tb" role="toolbar" aria-label="Formato" style="margin-top:12px"><button>B</button><button><i>I</i></button><button>•</button><button>☐</button><button>@</button><button>#</button><span class="fx-sp"></span><button aria-label="Adjuntar"><i data-fx-ico="clip"></i></button><button aria-label="Más"><i data-fx-ico="mas"></i></button></div>
+ <textarea aria-label="Descripción" placeholder="Descripción del evento…" style="min-height:96px"></textarea>
+ <div class="fx-secs">
+  <details class="fx-sec"><summary><i data-fx-ico="ctx"></i><span class="fx-st"><span class="fx-sn">Contexto</span><span class="fx-sr">Posgrado · Salón 203</span></span><span class="fx-chev"><i data-fx-ico="chev"></i></span></summary><div class="fx-cuerpo">…</div></details>
+  <details class="fx-sec"><summary><i data-fx-ico="campana"></i><span class="fx-st"><span class="fx-sn">Recordatorios por Telegram</span><span class="fx-sr">Mañana 08:00</span></span><span class="fx-cnt">1</span><span class="fx-chev"><i data-fx-ico="chev"></i></span></summary><div class="fx-cuerpo">…</div></details>
+  <details class="fx-sec"><summary><i data-fx-ico="rel"></i><span class="fx-st"><span class="fx-sn">Relacionar</span><span class="fx-sr">Sin relaciones</span></span><span class="fx-chev"><i data-fx-ico="chev"></i></span></summary><div class="fx-cuerpo">…</div></details>
+  <details class="fx-sec"><summary><i data-fx-ico="clip"></i><span class="fx-st"><span class="fx-sn">Adjuntos y multimedia</span><span class="fx-sr">Sin adjuntos</span></span><span class="fx-chev"><i data-fx-ico="chev"></i></span></summary><div class="fx-cuerpo">…</div></details>
+ </div>
+ <div class="fx-pie"><button class="fx-btn">Cancelar</button><button class="fx-btn p">Guardar</button></div>
+</section>
+
+<!-- ======================= MOVIMIENTO ======================= -->
+<section class="marco fx" aria-label="Nuevo movimiento"><h2>Finanzas · Movimiento</h2>
+ <div class="fx-hd"><span class="fx-tt">Nuevo movimiento</span><button class="fx-ib" aria-label="Más opciones" title="Más opciones: compartir este gasto, eliminar"><i data-fx-ico="mas"></i></button></div>
+ <div class="fx-seg" role="tablist" aria-label="Pestañas del movimiento"><button role="tab" aria-selected="true" data-panel="m">Movimiento</button><button role="tab" aria-selected="false" data-panel="b">Banco<span class="fx-dot rev" title="Algo por revisar"></span></button><button role="tab" aria-selected="false" data-panel="s">Soportes<span class="fx-dot" title="Tiene datos"></span></button></div>
+ <div data-fx-panel="m">
+  <div class="fx-valor"><input inputmode="decimal" value="84.900" aria-label="Valor en pesos"><select aria-label="Moneda del cobro"><option>COP</option><option>USD</option><option>EUR</option></select></div>
+  <div class="fx-campos dos" style="margin-top:12px">
+   <label class="fx-campo"><span>Tipo</span><select><option>Compra TC</option><option>Gasto débito</option></select></label>
+   <label class="fx-campo"><span>Cuenta</span><input value="Tarjeta de crédito"></label>
+   <label class="fx-campo"><span>Establecimiento</span><input value="Librería"></label>
+   <label class="fx-campo"><span>Categoría</span><input value="Educación"></label>
+   <label class="fx-campo"><span>Fecha</span><input type="date" value="2026-12-22"></label>
+   <label class="fx-campo"><span>Hora (opcional)</span><input placeholder="14:00 · 2 pm"></label>
+  </div>
+  <div class="fx-secs">
+   <details class="fx-sec"><summary><i data-fx-ico="tarjeta"></i><span class="fx-st"><span class="fx-sn">Financiación</span><span class="fx-sr">3 cuotas · con intereses</span></span><span class="fx-chev"><i data-fx-ico="chev"></i></span></summary><div class="fx-cuerpo">…</div></details>
+   <details class="fx-sec"><summary><i data-fx-ico="personas"></i><span class="fx-st"><span class="fx-sn">Personas y titularidad</span><span class="fx-sr">Según la cuenta</span></span><span class="fx-chev"><i data-fx-ico="chev"></i></span></summary><div class="fx-cuerpo">…</div></details>
+   <details class="fx-sec"><summary><i data-fx-ico="ctx"></i><span class="fx-st"><span class="fx-sn">Ubicación</span><span class="fx-sr">Añadir lugar</span></span><span class="fx-chev"><i data-fx-ico="chev"></i></span></summary><div class="fx-cuerpo">…</div></details>
+   <details class="fx-sec"><summary><i data-fx-ico="repetir"></i><span class="fx-st"><span class="fx-sn">Pago recurrente</span><span class="fx-sr">No es un recurrente</span></span><span class="fx-chev"><i data-fx-ico="chev"></i></span></summary><div class="fx-cuerpo">…</div></details>
+  </div>
+ </div>
+ <div data-fx-panel="b" hidden>
+  <div class="fx-campos"><label class="fx-campo"><span>Concepto</span><input></label><label class="fx-campo"><span>Descripción en el banco</span><input value="COMPRA LIBRERIA 4521"></label><label class="fx-campo"><span>Nota, referencia o factura</span><input></label></div>
+  <div class="fx-secs">
+   <details class="fx-sec"><summary><i data-fx-ico="banco"></i><span class="fx-st"><span class="fx-sn">Información tributaria</span><span class="fx-sr">Sin clasificación</span></span><span class="fx-chev"><i data-fx-ico="chev"></i></span></summary><div class="fx-cuerpo"><label class="fx-campo"><span>¿Sirve como soporte para la renta?</span><select><option>No</option><option>Educación (sugerido)</option></select></label></div></details>
+   <details class="fx-sec" open><summary><i data-fx-ico="revisar"></i><span class="fx-st"><span class="fx-sn">Revisión</span><span class="fx-sr">⚠️ ¿Duplicado? Igual a 21 dic</span></span><span class="fx-dot rev"></span><span class="fx-chev"><i data-fx-ico="chev"></i></span></summary><div class="fx-cuerpo"><label class="fx-campo"><span>Revisar (vacío si ya está bien)</span><input value="⚠️ ¿Duplicado? Igual a 21 dic · Librería · $84.900"></label></div></details>
+  </div>
+  <p class="fx-sub">Origen: manual · Compra con tarjeta de crédito: es gasto al comprar; sube la deuda.</p>
+ </div>
+ <div data-fx-panel="s" hidden>
+  <div class="fx-secs" style="border-top:0;margin-top:0">
+   <details class="fx-sec" open><summary><i data-fx-ico="archivo"></i><span class="fx-st"><span class="fx-sn">Facturas y documentos</span><span class="fx-sr">1 documento</span></span><span class="fx-cnt">1</span><span class="fx-chev"><i data-fx-ico="chev"></i></span></summary>
+    <div class="fx-cuerpo"><label class="fx-campo"><span>Tipo de documento</span><select><option>Factura</option></select></label><div class="fx-adj" style="margin-top:8px"><button class="fx-btn"><i data-fx-ico="camara"></i> Foto</button><button class="fx-btn"><i data-fx-ico="archivo"></i> Archivo</button><button class="fx-btn"><i data-fx-ico="enlace"></i> Enlace</button></div>
+     <button class="fx-info" aria-expanded="false" aria-controls="cifS"><i data-fx-ico="info"></i> Cifrado y archivos repetidos</button><div class="fx-pop" id="cifS" hidden>Se guardan cifrados con un nombre codificado (fecha_comercio_valor_tipo_código). Si el mismo archivo ya está en otro registro, se enlaza sin duplicarlo.</div></div></details>
+   <details class="fx-sec" open><summary><i data-fx-ico="garantia"></i><span class="fx-st"><span class="fx-sn">Garantías y vencimientos</span><span class="fx-sr">1 vigente</span></span><span class="fx-cnt">1</span><span class="fx-chev"><i data-fx-ico="chev"></i></span></summary>
+    <div class="fx-cuerpo"><details class="fx-sec" style="border:1px solid var(--line);border-radius:12px;padding:0 8px"><summary><span class="fx-st"><span class="fx-sn">Garantía del equipo</span><span class="fx-sr">Vence 22 dic 2027 · aviso 30 días antes · 1 archivo</span></span><span class="fx-chip on" style="cursor:default">Activa</span><span class="fx-chev"><i data-fx-ico="chev"></i></span></summary><div class="fx-cuerpo">…</div></details>
+     <button class="fx-btn" style="margin-top:8px">+ Añadir garantía o vencimiento</button></div></details>
+  </div>
+ </div>
+ <div class="fx-pie"><button class="fx-btn">Cancelar</button><button class="fx-btn p">Guardar</button></div>
+</section>
+
+<!-- ======================= ESTADOS ======================= -->
+<section class="marco fx" aria-label="Estados"><h2>Divisas, error y estados</h2>
+ <div class="fx-hd"><span class="fx-tt">Editar movimiento</span><button class="fx-ib" aria-label="Más opciones"><i data-fx-ico="mas"></i></button></div>
+ <div class="fx-valor"><input value="80.000" aria-label="Valor en pesos (contable)"><select aria-label="Moneda del cobro"><option>USD</option></select></div>
+ <div class="fx-campos dos" style="margin-top:8px"><label class="fx-campo"><span>Valor en USD</span><input value="20,00"></label><label class="fx-campo"><span>Tasa (TRM del 22 dic)</span><input value="4.000"></label></div>
+ <p class="fx-sub">El valor en pesos es el que cuenta; el importe original, la moneda y la tasa se guardan aparte.</p>
+ <div class="fx-secs">
+  <details class="fx-sec fx-err" open><summary><i data-fx-ico="cal"></i><span class="fx-st"><span class="fx-sn">Detalles</span><span class="fx-sr">Hora no válida</span></span><span class="fx-cnt err">!</span><span class="fx-chev"><i data-fx-ico="chev"></i></span></summary>
+   <div class="fx-cuerpo"><label class="fx-campo fx-err"><span>Hora u orden</span><input value="25 pm"><span class="fx-msg">No entendí la hora. Escribe por ejemplo 14:00 o 2 pm.</span></label></div></details>
+  <details class="fx-sec"><summary><i data-fx-ico="clip"></i><span class="fx-st"><span class="fx-sn">Adjuntos</span><span class="fx-sr">Grabando… 00:12</span></span><span class="fx-chev"><i data-fx-ico="chev"></i></span></summary><div class="fx-cuerpo"><button class="fx-btn rec"><i data-fx-ico="onda"></i> Detener grabación</button></div></details>
+ </div>
+ <p class="fx-sub" style="margin-top:12px">Una sección con error se abre sola al intentar guardar. Una grabación activa se ve aunque su sección esté cerrada.</p>
+ <div class="fx-pie"><button class="fx-btn">Cancelar</button><button class="fx-btn p">Guardar</button></div>
+</section>
+</div>
+<script src="formularios-ui.js"></script>
+<script src="diseno.js"></script>
+</body>
+</html>
