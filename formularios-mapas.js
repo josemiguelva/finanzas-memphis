@@ -92,8 +92,8 @@ function fxEditorD(){const tb=document.querySelector("#dlgB .tb"),X=$("#deX");if
   if(sp){sp.after(adj);if(dict)sp.after(dict);adj.after(mas)}else{tb.append(adj,mas)}
   // texto guía largo → ayuda ⓘ
   const largo=X.placeholder||"";X.placeholder=fxTipoD()==="evento"?"Descripción del evento…":"Escribe tu nota…";
-  const ay=document.createElement("button");ay.type="button";ay.className="fx-info";ay.setAttribute("aria-expanded","false");ay.setAttribute("aria-controls","fxAyD");ay.innerHTML=FX.ico("info")+" Atajos: @ persona · # tema · / comandos";
-  const pop=document.createElement("div");pop.className="fx-pop";pop.id="fxAyD";pop.hidden=true;pop.textContent=largo;const ref=$("#deSug")||X;ref.after(ay,pop)}
+  X.title=largo; // la guía completa de atajos sigue en ⋯ › «Atajos de escritura» y al pasar el puntero
+}
 function fxAbrirSec(el){const s=el&&el.closest&&el.closest("details.fx-sec");if(s)s.open=true}
 // --------------------------------------------------------------- indicador de seguridad e historial
 function fxSeguridadD(){const t=document.querySelector("#dlgB .tss");if(!t||t.dataset.fx)return;t.dataset.fx="1";const z=t.parentElement;
@@ -127,6 +127,7 @@ function fxResumenD(){const B=$("#dlgB");if(!B||B.dataset.fx!=="diario")return;c
   // adjuntos
   const A=(typeof ADJ!=="undefined"?ADJ:[]).filter(a=>a.tipo!=="enlace"),ni=A.filter(a=>/^image\//.test(a.mime||"")).length,na=A.filter(a=>/^audio\//.test(a.mime||"")).length,nf=A.length-ni-na,ne=(typeof ENL!=="undefined"?ENL.length:0);
   const ad=[ni&&`📷 ${ni}`,na&&`🎙 ${na}`,nf&&`📄 ${nf}`,ne&&`🔗 ${ne}`].filter(Boolean),gr=typeof GRAB!=="undefined"&&GRAB;
+  const tot=A.length+ne,sa=sec("adjuntos");if(sa){if(B.dataset.fxAdj!=null&&tot>+B.dataset.fxAdj)sa.open=true;if(gr)sa.open=true;B.dataset.fxAdj=tot}
   FX.resumen(sec("adjuntos"),gr?"● Grabando…":priv?"Privada":ad.join(" · ")||"Foto · Archivo · Audio · Enlace",gr?'<span class="fx-dot err"></span>':!priv&&(A.length+ne)?`<span class="fx-cnt">${A.length+ne}</span>`:"");
   fxGrabandoD(gr)}
 // grabación activa visible aunque la sección esté cerrada
@@ -138,3 +139,81 @@ function fxLimpiar(){if(FXD.obs){FXD.obs.disconnect();FXD.obs=null}const d=$("#d
 window.addEventListener("load",()=>{const dl=window.dlg;if(typeof dl==="function")window.dlg=function(){fxLimpiar();return dl.apply(this,arguments)};
   const ed=window.editarD;if(typeof ed!=="function")return;
   window.editarD=function(){const r=ed.apply(this,arguments);try{if(FX.activa())setTimeout(()=>{try{fxArmarD()}catch(e){console.warn("fx diario",e)}},30)}catch(e){}return r}});
+
+// =============================================================== FINANZAS (editar · pestañas de fin5.js)
+// Mapa EXPLÍCITO de pestañas: cada campo conocido declara la suya. Lo no declarado sigue la regla anterior de fin5.js
+// (respaldo) y la prueba t_fxfin.py avisa si aparece un id que no está aquí.
+const FXF_MAPA={esen:["eF","eH","eHo","eV","eC","lCu","eP","eT","eE","lEs","eK","lCa","eTC","eQn","eQm","eQi","eQa","eQo","eDv","eMon","eMonO","eMonV","eMonX","eTasa","eTasaI","eMonR","lgMovB","lgMov","ps4M","eRecW","eRec","eRecSi","relBox","vMas","vPick","vQ","vRes"],
+  ban:["eCo","eD","eN","eRt","eR"],sop:["adjL","adjT","adjF","adjC","adjU","adjAdd","ocrB","eVenc","eVAdd","v6Add"]};
+const FXF_TAB={};for(const [t,L] of Object.entries(FXF_MAPA))for(const i of L)FXF_TAB[i]=t;
+const FXF={obs:null,t:null};
+function fxCampoF(id){const e=$("#"+id);if(!e)return null;const g=e.closest("#dlgB .grid2>div");return g||e}
+function fxArmarF(){const B=$("#dlgB");if(!B||!$("#eT")||!$("#ed5T")||B.querySelector(".fx-valor"))return;B.dataset.fx="fin";$("#dlg").classList.add("fx","fx-f");
+  const P=k=>B.querySelector(`[data-e5p="${k}"]`),esen=P("esen"),ban=P("ban"),sop=P("sop");if(!esen||!ban||!sop)return;
+  // ---- Movimiento: valor protagonista con la moneda al lado
+  const v=$("#eV"),mon=$("#eMon"),dv=$("#eDv");const val=document.createElement("div");val.className="fx-valor";esen.prepend(val);
+  const vl=v&&v.closest(".grid2>div");if(v){v.setAttribute("aria-label","Valor en pesos (positivo)");FX.mover([v],val)}if(vl)vl.classList.add("fx-oculto");
+  if(mon){mon.setAttribute("aria-label","Moneda del cobro");FX.mover([mon],val)}
+  if(dv){dv.classList.add("fx-dv");val.after(dv);const lab=dv.querySelector("label");if(lab&&/Moneda del cobro/.test(lab.textContent))lab.classList.add("fx-oculto")}
+  // ---- esenciales en el orden de la propuesta
+  const g=document.createElement("div");g.className="fx-campos dos fx-esen";(dv||val).after(g);
+  for(const id of ["eT","eC","eE","eK","eF","eH"]){const c=fxCampoF(id);if(c)g.appendChild(c)}
+  // ---- secciones
+  const secs=document.createElement("div");secs.className="fx-secs";g.after(secs);
+  const mk=(id,ico,nom)=>{const s=FX.seccion({id,ico,nombre:nom});secs.appendChild(s);return s.querySelector(".fx-cuerpo")};
+  const cTC=mk("financiacion","tarjeta","Financiación"),cPer=mk("personas","personas","Personas y titularidad"),cUb=mk("ubicacion","ctx","Ubicación"),cRec=mk("recurrente","repetir","Pago recurrente"),cRel=mk("relacionado","rel","Relacionado");
+  fxColocarF();
+  const grid=esen.querySelector(":scope>.grid2");if(grid&&!grid.querySelector("input,select"))grid.classList.add("fx-oculto");
+  // ---- Banco
+  const par=id=>{const i=$("#"+id);if(!i)return null;const l=i.previousElementSibling&&i.previousElementSibling.tagName==="LABEL"?i.previousElementSibling:null;const w=document.createElement("div");w.className="fx-campo";i.before(w);if(l)w.appendChild(l);w.appendChild(i);return w};
+  const wCo=par("eCo"),wD=par("eD"),wN=par("eN"),wRt=par("eRt"),wR=par("eR");const bs=document.createElement("div");bs.className="fx-secs";(wN||ban.lastElementChild).after(bs);
+  const sTr=FX.seccion({id:"tributaria",ico:"banco",nombre:"Información tributaria"}),sRv=FX.seccion({id:"revision",ico:"revisar",nombre:"Revisión"});bs.append(sTr,sRv);
+  if(wRt)FX.mover([wRt],sTr.querySelector(".fx-cuerpo"));if(wR)FX.mover([wR],sRv.querySelector(".fx-cuerpo"));
+  const org=ban.querySelector(".small.muted");if(org){org.classList.add("fx-origen");ban.appendChild(org)}
+  // ---- Soportes: dos grupos
+  const ss=document.createElement("div");ss.className="fx-secs fx-secs0";sop.prepend(ss);
+  const sDoc=FX.seccion({id:"documentos",ico:"archivo",nombre:"Facturas y documentos",abierta:true}),sGar=FX.seccion({id:"garantias",ico:"garantia",nombre:"Garantías y vencimientos",abierta:true});ss.append(sDoc,sGar);
+  const cDoc=sDoc.querySelector(".fx-cuerpo"),cGar=sGar.querySelector(".fx-cuerpo");
+  for(const el of [...sop.children]){if(el===ss)continue;const t=(el.textContent||"").trim();
+    if(el.tagName==="LABEL"&&/Garant/.test(t)){el.classList.add("fx-oculto");FX.mover([el],cGar)}else if(el.id==="eVenc"||el.querySelector("#eVenc"))FX.mover([el],cGar);
+    else if(el.tagName==="LABEL"&&/Facturas/.test(t)){el.classList.add("fx-oculto");FX.mover([el],cDoc)}
+    else if(el.classList.contains("small")&&/cifrados|codificado/.test(t)){const b=document.createElement("button");b.type="button";b.className="fx-info";b.setAttribute("aria-expanded","false");b.setAttribute("aria-controls","fxCifF");b.innerHTML=FX.ico("info")+" Cifrado y archivos repetidos";el.id="fxCifF";el.hidden=true;el.classList.add("fx-pop");cDoc.append(b,el)}
+    else FX.mover([el],cDoc)}
+  // ---- encabezado: Eliminar y Compartir en el menú ⋯
+  fxCabeceraF();fxRotulosF();fxResumenF();
+  if(FXF.obs)FXF.obs.disconnect();FXF.obs=new MutationObserver(()=>{clearTimeout(FXF.t);FXF.t=setTimeout(()=>{fxColocarF();fxResumenF()},80)});FXF.obs.observe(B,{childList:true,subtree:true});
+  $("#dlg").addEventListener("close",()=>{if(FXF.obs){FXF.obs.disconnect();FXF.obs=null}},{once:true});
+  B.addEventListener("input",()=>{clearTimeout(FXF.t);FXF.t=setTimeout(fxResumenF,200)});B.addEventListener("change",()=>{clearTimeout(FXF.t);FXF.t=setTimeout(()=>{fxRotulosF();fxResumenF()},50)})}
+// campos que llegan después (lugar, personas, recurrente, relaciones): a su sección
+function fxColocarF(){const B=$("#dlgB");if(!B||B.dataset.fx!=="fin")return;const c=k=>B.querySelector(`.fx-sec[data-fx="${k}"] .fx-cuerpo`);
+  const mov=(el,k)=>{if(el&&c(k)&&!c(k).contains(el))FX.mover([el],c(k))};
+  mov($("#eTC"),"financiacion");mov(fxCampoF("eP"),"personas");const ps=$("#ps4M");mov(ps&&(ps.closest(".grid2>div")===ps.parentElement?ps:ps),"personas");
+  const lg=$("#lgMovB");mov(lg&&lg.closest(".filters"),"ubicacion");mov($("#eRecW"),"recurrente");mov($("#relBox"),"relacionado");
+  const tc=$("#eTC"),sf=B.querySelector('.fx-sec[data-fx="financiacion"]');if(sf)sf.hidden=!tc||tc.style.display==="none";
+  const sr=B.querySelector('.fx-sec[data-fx="recurrente"]');if(sr){sr.hidden=!$("#eRecW");if($("#eRecSi")&&!sr.dataset.fxAuto){sr.open=true;sr.dataset.fxAuto="1"}}
+  const sl=B.querySelector('.fx-sec[data-fx="relacionado"]');if(sl)sl.hidden=!$("#relBox")}
+function fxCabeceraF(){const H=$("#dlgH"),F=$("#dlgF");if(!H||$("#fxHdF"))return;const el=F&&[...F.querySelectorAll("button")].find(b=>/^Eliminar/.test(b.textContent.trim()));if(el)el.classList.add("fx-oculto");
+  const w=document.createElement("span");w.id="fxHdF";w.className="fx-hdb";const mas=document.createElement("button");mas.type="button";mas.className="fx-ib";mas.innerHTML=FX.ico("mas");mas.title="Más opciones";mas.setAttribute("aria-label","Más opciones");w.appendChild(mas);
+  const amp=$("#dlgAmp");if(amp)H.insertBefore(w,amp);else H.appendChild(w);
+  fxMenuBoton(mas,()=>{const id=typeof ED5!=="undefined"&&ED5.id,m=id&&(S.mov||[]).find(x=>x.id===id);return[m&&typeof compartirMov==="function"?["👥","Compartir este gasto…",()=>compartirMov(m)]:null,el?"—":null,el?["🗑","Eliminar movimiento…",()=>el.click()]:null]},"Movimiento")}
+// rótulos según el tipo (solo texto; la lógica no cambia)
+function fxRotulosF(){const t=$("#eT"),e=$("#eE");if(!t||!e)return;const lab=e.closest(".grid2>div,.fx-campos>div");const l=lab&&lab.querySelector("label");if(!l)return;
+  if(!l.dataset.fxOrig)l.dataset.fxOrig=l.textContent;const inf=typeof tipoInfo==="function"?tipoInfo(t.value):{};l.textContent=inf.ingreso>0?"De quién viene":l.dataset.fxOrig;
+  const ti=t.closest("div"),tl=ti&&ti.querySelector("label");if(tl&&!tl.querySelector(".fx-info")){const b=document.createElement("button");b.type="button";b.className="fx-info";b.style.padding="0 0 0 6px";b.innerHTML=FX.ico("info");b.title="Qué significa este tipo";b.setAttribute("aria-label","Qué significa este tipo");b.onclick=()=>aviso((typeof tipoInfo==="function"&&tipoInfo(t.value).desc)||t.value);tl.appendChild(b)}}
+function fxResumenF(){const B=$("#dlgB");if(!B||B.dataset.fx!=="fin")return;fxRotulosF();const s=k=>B.querySelector(`.fx-sec[data-fx="${k}"]`),val=id=>{const e=$("#"+id);return e?String(e.value||"").trim():""};
+  const p=$("#eP"),pt=p&&p.value?p.options[p.selectedIndex].text:"Según la cuenta";let per=[];try{const X=PS4&&PS4.ps4M;if(X)per=[...X.sel].map(id=>((S.fichas||[]).find(x=>x.id===id)||{}).nombre).filter(Boolean)}catch(e){}
+  FX.resumen(s("personas"),[pt,per.length&&"con "+per.slice(0,3).join(", ")].filter(Boolean).join(" · "),per.length?`<span class="fx-cnt">${per.length}</span>`:"");
+  const lg=$("#lgMov");FX.resumen(s("ubicacion"),(lg&&lg.textContent.trim())||"Añadir lugar");
+  const n=+val("eQn")||1,m=$("#eQm");FX.resumen(s("financiacion"),n>1?`${n} cuotas · ${m?m.options[m.selectedIndex].text.toLowerCase():""}`:"1 cuota");
+  const rw=$("#eRecW");if(rw)FX.resumen(s("recurrente"),(typeof ED5!=="undefined"&&ED5.rec)?"Vinculado a un recurrente":"No es un recurrente");
+  const rb=$("#relBox");if(rb){const k=rb.querySelectorAll("[data-desl],.relit,.vit").length;FX.resumen(s("relacionado"),k?`${k} relacionado${k===1?"":"s"}`:"Nada aún",k?`<span class="fx-cnt">${k}</span>`:"")}
+  const rt=$("#eRt");FX.resumen(s("tributaria"),rt&&rt.value?"Soporte: "+rt.options[rt.selectedIndex].text.replace(/\s*\(sugerido\)/,""):"Sin clasificación");
+  const rv=val("eR");FX.resumen(s("revision"),rv||"Sin observaciones",rv?'<span class="fx-dot rev"></span>':"");
+  const A=(typeof ADJ!=="undefined"?ADJ:[]);FX.resumen(s("documentos"),A.length?`${A.length} documento${A.length===1?"":"s"}`:"Sin documentos",A.length?`<span class="fx-cnt">${A.length}</span>`:"");
+  const nv=$("#eVenc")?$("#eVenc").querySelectorAll("[data-v6],[data-ve]").length:0;FX.resumen(s("garantias"),nv?`${nv} registrada${nv===1?"":"s"}`:"Ninguna",nv?`<span class="fx-cnt">${nv}</span>`:"")}
+window.addEventListener("load",()=>{
+  // fin5: la pestaña de cada campo sale del mapa explícito; lo demás, de su regla anterior
+  const sec=window.seccionEd5;if(typeof sec==="function")window.seccionEd5=function(el){if(el&&(el.id==="ed5T"||(el.classList&&el.classList.contains("ed5p"))))return null;const ids=[el.id,...[...(el.querySelectorAll?el.querySelectorAll("[id]"):[])].map(x=>x.id)].filter(Boolean);
+    for(const i of ids)if(FXF_TAB[i])return FXF_TAB[i];if(el.tagName==="LABEL"&&!el.querySelector("input,select,textarea")){const nx=el.nextElementSibling;if(nx&&FXF_TAB[nx.id])return FXF_TAB[nx.id]}return sec.apply(this,arguments)};
+  if(typeof ED5T!=="undefined"&&ED5T[0]){ED5T[0][1]="Movimiento";ED5T[1][1]="Banco";ED5T[2][1]="Soportes"}
+  const em=window.editar;if(typeof em==="function")window.editar=function(){const r=em.apply(this,arguments);try{if(FX.activa())setTimeout(()=>{try{fxArmarF()}catch(e){console.warn("fx finanzas",e)}},30)}catch(e){}return r}});

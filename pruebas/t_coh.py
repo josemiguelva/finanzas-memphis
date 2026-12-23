@@ -14,7 +14,7 @@ async def c(pg,W):
   vis=await pg.evaluate('(()=>{const it=[...document.querySelectorAll("#view .it.nota")].find(e=>/llamar al taller/.test(e.textContent));return getComputedStyle(it.querySelector(".ih")).display})()')
   check(vis=="none",f'[{W}] una tarea se ve como tarea (sin hora de creación)')
   id=await pg.evaluate('S.diario.find(e=>/salí al parque/.test(e.texto)).id')
-  await pg.evaluate(f'editarD("{id}")'); await pg.wait_for_timeout(300); await pg.click('#deNU'); await pg.wait_for_timeout(500)
+  await pg.evaluate(f'editarD("{id}")'); await pg.wait_for_timeout(300); await pg.click('#fxHd .fx-ib[aria-label="Más opciones"]'); await pg.click('#ctxMenu >> text=Abrir en Notas'); await pg.wait_for_timeout(500)
   check(await pg.evaluate(f'MOD==="bib"&&NU.id==="{id}"&&$("#nuX").value.includes("parque")'),f'[{W}] «Abrir en Notas» desde la Agenda abre la misma nota')
   await pg.evaluate('()=>{irModulo("ini");render()}'); await pg.fill('#iq','fiebre 37.8 hoy'); await pg.press('#iq','Enter'); await pg.wait_for_timeout(600)
   if await pg.evaluate('$("#dlg").open'): await pg.evaluate('cerrar()')
