@@ -156,7 +156,7 @@ async def run_case(browser, width, theme):
         await page.wait_for_selector('[data-pp2="0"]')
         assert "Nota borrada de prueba" in await page.locator("#dlgB").inner_text()
         await page.locator('[data-pp2="0"]').click()
-        assert await page.evaluate('S.hogar.some(h=>h.id==="hX")&&S.papelera2.length===0&&S.papelera.length===1')
+        assert await page.evaluate('S.hogar.some(h=>h.titulo==="Arreglo de prueba")&&S.papelera2.length===0&&S.papelera.length===1')
         await close(page)
         for i,mod in enumerate(MODS,1):
             await page.evaluate("m=>irModulo(m)",mod)
