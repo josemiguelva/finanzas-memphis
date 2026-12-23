@@ -40,7 +40,7 @@ RECORDS = dict(
     biblio=[dict(id="test_bib", tipo="nota", titulo="Recurso sintético", texto="Biblioteca de prueba",
                  etiquetas=["prueba"], fijado=True, creado=STAMP, editado=STAMP, adjuntos=[LINK])],
     hogar=[dict(id="test_hogar", titulo="Tarea sintética", fecha=DATE, hora="14:20", priv=True,
-                 costo=40000, movId="test_mov", subs=[dict(id="test_sub", t="Paso sintético", ok=True)],
+                 costo=40000, movId="test_mov", avisoMin=15, subs=[dict(id="test_sub", t="Paso sintético", ok=True)],
                  creado=STAMP, editado=STAMP)],
     inventario=[dict(id="test_inv", nombre="Equipo sintético", garantia="2027-01-12", valor=40000, creado=STAMP, editado=STAMP)],
     documentos=[dict(id="test_doc", nombre="Documento sintético", vence="2027-01-12", priv=True, creado=STAMP, editado=STAMP)],
@@ -163,6 +163,18 @@ async def additional(page, label):
     print("OK", label, "fusión local de dos estados, altas y eliminación", flush=True)
 
 
+async def reminder_regression(page, label):
+    # Prueba separada del aviso ausente: el primer migrar pone -1; debe mantenerse.
+    # Se ejecuta aun si el caso principal falla y bloquea la aprobación si cambia.
+    values = await page.evaluate("""()=>{
+      const first=migrar({hogar:[{id:'test_sin_aviso',titulo:'Sin aviso sintético'}]});
+      const second=migrar(JSON.parse(JSON.stringify(first)));
+      return [first.hogar[0].avisoMin,second.hogar[0].avisoMin];
+    }""")
+    assert values == [-1, -1], f"{label}: aviso ausente cambió de {values[0]} a {values[1]}"
+    print("OK", label, "aviso ausente de Hogar estable", flush=True)
+
+
 async def run(ref_path):
     srv_a, url_a = serve(ref_path)
     srv_b, url_b = serve(ROOT)
@@ -174,11 +186,24 @@ async def run(ref_path):
             a, pa, ea = await new_page(browser, url_a)
             b, pb, eb = await new_page(browser, url_b)
             try:
-                await direction(pa, pb, "Referencia → rama → referencia")
-                await direction(pb, pa, "Rama → referencia → rama")
-                await additional(pa, "Referencia")
-                await additional(pb, "Rama")
-                assert not ea and not eb, f"Errores JS: referencia={ea}; rama={eb}"
+                failures = []
+                cases = [
+                    (direction, (pa, pb, "Referencia → rama → referencia")),
+                    (direction, (pb, pa, "Rama → referencia → rama")),
+                    (additional, (pa, "Referencia")),
+                    (additional, (pb, "Rama")),
+                    (reminder_regression, (pa, "Referencia")),
+                    (reminder_regression, (pb, "Rama")),
+                ]
+                for fn, args in cases:
+                    try:
+                        await fn(*args)
+                    except Exception as error:
+                        failures.append(f"{fn.__name__}: {error}")
+                        print("FAIL", failures[-1], flush=True)
+                if ea or eb:
+                    failures.append(f"Errores JS: referencia={ea}; rama={eb}")
+                assert not failures, "\n".join(failures)
             finally:
                 await a.close()
                 await b.close()
