@@ -98,7 +98,7 @@ window.addEventListener("load",()=>{
   const es=window.editarS;if(typeof es==="function")window.editarS=function(){const r=es.apply(this,arguments);setTimeout(()=>ponerBotonAqui("#seL","lgAqS"),0);return r};
   // gastos
   const em=window.editar;if(typeof em==="function")window.editar=function(id){LUGM.dlg=false;LUGM.pend=null;LUGM.id=id||null;LUGM.antes=new Set((S.mov||[]).map(m=>m.id));const r=em.apply(this,arguments);
-    setTimeout(()=>{const e=$("#eE");if(!e||$("#lgMovB"))return;LUGM.dlg=true;const ref=document.body.classList.contains("ui4")?(e.closest(".m6-moneygrid")||e):e;ref.insertAdjacentHTML("afterend",`<div class="filters" style="margin:4px 0">${btnAqui("lgMovB")}<span id="lgMov"></span></div>`);
+    setTimeout(()=>{const e=$("#eE");if(!e||$("#lgMovB"))return;LUGM.dlg=true;e.insertAdjacentHTML("afterend",`<div class="filters" style="margin:4px 0">${btnAqui("lgMovB")}<span id="lgMov"></span></div>`);
       $("#lgMovB").onclick=()=>estoyAqui(f=>ligarLugarMov(f));e.addEventListener("change",pintarLugarMov);pintarLugarMov()},0);return r};
   const ch=window.changed;if(typeof ch==="function")window.changed=function(){const r=ch.apply(this,arguments);if(LUGM.pend&&LUGM.antes){const nuevos=(S.mov||[]).filter(m=>!LUGM.antes.has(m.id));
       if(nuevos.length){const fid=LUGM.pend;LUGM.pend=null;for(const m of nuevos.slice(0,1))ligar("m:"+m.id,"f:"+fid)}}return r};

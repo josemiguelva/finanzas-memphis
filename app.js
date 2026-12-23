@@ -100,7 +100,7 @@ const isTC=c=>/VISA|MASTER|TC|TARJETA/i.test(c||"");
 //   clave = PBKDF2-SHA256(frase, salt, 600.000 iteraciones) → AES-256-GCM
 //   dentro va todo el estado, incluida la "llave de datos" (dek) con la que se cifran los adjuntos.
 // Adjunto (.fma): "FMA1" + iv(12) + AES-256-GCM(dek, contenido)  (AAD = "fma|"+sha)
-const APP_VERSION="2026.12.22-estado";
+const APP_VERSION="2026.12.23-ds3";
 const APP_ID="finanzas-memphis",FORMATO=3,ITER=600000,AAD_DATOS=new TextEncoder().encode("finanzas-memphis|datos");
 const CR={kek:null,salt:null,dek:null,deks:new Map()};
 const enc=new TextEncoder(),dec=new TextDecoder();
@@ -752,15 +752,14 @@ function editar(id){
   ADJ=m.adjuntos||[];
   const cats=[...new Set(S.mov.map(x=>x.categoria).filter(Boolean))].sort();
   dlg(id?"Editar movimiento":"Nuevo movimiento",`
-   <div class="grid2 m6-moneygrid"><div><label>Valor (positivo)</label><input id="eV" inputmode="decimal" value="${m.valor}" style="width:100%"></div>
-   <div><label>Tipo</label><select id="eT" style="width:100%">${S.tipos.map(t=>`<option ${t.tipo===m.tipo?"selected":""}>${esc(t.tipo)}</option>`).join("")}</select></div>
-   <div><label>Cuenta</label><input id="eC" list="lCu" value="${esc(m.cuenta)}" style="width:100%"><datalist id="lCu">${S.cuentas.map(c=>`<option>${esc(c)}</option>`).join("")}</datalist></div>
-   <div><label>Establecimiento</label><input id="eE" list="lEs" value="${esc(m.estab)}" style="width:100%" autocomplete="off"><datalist id="lEs">${comercios().map(c=>`<option>${esc(c)}</option>`).join("")}</datalist></div>
-   <div><label>Categoría</label><input id="eK" list="lCa" value="${esc(m.categoria)}" style="width:100%"><datalist id="lCa">${cats.map(c=>`<option>${esc(c)}</option>`).join("")}</datalist></div>
-   <div><label>Fecha</label><input type="date" id="eF" value="${m.fecha}" style="width:100%"></div>
+   <div class="grid2"><div><label>Fecha</label><input type="date" id="eF" value="${m.fecha}" style="width:100%"></div>
    <div><label>Hora u orden (opcional)</label><input id="eH" value="${esc(m.hora||"")}" placeholder="14:00 · 2 pm · 2 de la tarde" style="width:100%" autocomplete="off"><div class="small muted" id="eHo"></div></div>
-</div>
+   <div><label>Valor (positivo)</label><input id="eV" inputmode="decimal" value="${m.valor}" style="width:100%"></div>
+   <div><label>Cuenta</label><input id="eC" list="lCu" value="${esc(m.cuenta)}" style="width:100%"><datalist id="lCu">${S.cuentas.map(c=>`<option>${esc(c)}</option>`).join("")}</datalist></div>
    <div><label>¿De quién es el dinero?</label><select id="eP" style="width:100%"><option value="">Según la cuenta</option><option value="yo">🙋 Mío</option><option value="fam">💜 De ${esc(famNombre()==="Familia"?"mi familiar":famNombre())}</option><option value="ext">De otra persona (no cuenta)</option></select></div>
+   <div><label>Tipo</label><select id="eT" style="width:100%">${S.tipos.map(t=>`<option ${t.tipo===m.tipo?"selected":""}>${esc(t.tipo)}</option>`).join("")}</select></div>
+   <div><label>Establecimiento</label><input id="eE" list="lEs" value="${esc(m.estab)}" style="width:100%" autocomplete="off"><datalist id="lEs">${comercios().map(c=>`<option>${esc(c)}</option>`).join("")}</datalist></div>
+   <div><label>Categoría</label><input id="eK" list="lCa" value="${esc(m.categoria)}" style="width:100%"><datalist id="lCa">${cats.map(c=>`<option>${esc(c)}</option>`).join("")}</datalist></div></div>
    <div id="eTC" style="display:${isTC(m.cuenta)?"block":"none"}" class="card"><b>Compra con tarjeta de crédito</b>
     <div class="grid2"><div><label>Número de cuotas</label><input id="eQn" type="number" min="1" max="72" value="${esc((m.tc&&m.tc.cuotas)||1)}"></div>
     <div><label>Modalidad</label><select id="eQm"><option value="con_intereses" ${!m.tc||m.tc.modalidad==="con_intereses"?"selected":""}>Con intereses</option><option value="sin_intereses" ${m.tc&&m.tc.modalidad==="sin_intereses"?"selected":""}>Sin intereses (precio de contado)</option><option value="diferida" ${m.tc&&m.tc.modalidad==="diferida"?"selected":""}>Diferida después</option></select></div>

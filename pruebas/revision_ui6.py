@@ -57,9 +57,10 @@ async def run_case(browser, width, theme):
         await open_form(page,'()=>{irModulo("dia");editarD(null)}',"#deX")
         await page.fill("#deT","Ideas de demostración")
         await page.fill("#deX","Texto de ejemplo para la revisión.")
-        await page.wait_for_selector("#dlgB .m6-toggle")
+        await page.wait_for_selector("#dlgB .fx-sec[data-fx=adjuntos] summary")
+        await page.wait_for_selector("#dlgB .m6-options")
         await page.evaluate('()=>window.__testEditor=document.querySelector("#deX")')
-        toggle=page.get_by_role("button",name="Añadir archivos, imágenes o audio",exact=False)
+        toggle=page.locator("#dlgB .fx-sec[data-fx=adjuntos] summary")
         await toggle.click()
         assert await page.locator("#deFi").is_visible(), "Adjuntos no disponibles"
         await toggle.click()
@@ -73,24 +74,40 @@ async def run_case(browser, width, theme):
         assert not await page.locator("#deFi").is_visible(), "Rápido no restaura los pliegues"
         await page.locator("#dlgB .m6-options summary").click()
         assert await page.input_value("#deX")=="Texto de ejemplo para la revisión.", "Preferencias cambiaron texto"
+        # Hora de 24 h y estado fijado (la lógica y validación de main se conservan).
+        await page.locator('.fx-sec[data-fx=fecha] summary').click()
+        await page.fill("#deH","2 pm")
+        await page.press("#deH","Tab")
+        assert await page.input_value("#deH")=="14:00"
+        await page.locator('.fx-sec[data-fx=fecha] summary').click()
+        await page.locator("#fxHd .fx-ib").nth(1).click()
+        assert await page.locator("#deP").is_checked()
+        assert await page.locator("#dlgB .fx-secs").count()==1
         await shot(page,folder,"09-nota")
         await page.locator("#dlgF button.p").click()
         await settle(page)
-        assert await page.evaluate('S.diario.some(e=>e.titulo==="Ideas de demostración"&&e.texto==="Texto de ejemplo para la revisión.")'), "No guardó la nota"
+        assert await page.evaluate('S.diario.some(e=>e.titulo==="Ideas de demostración"&&e.texto==="Texto de ejemplo para la revisión."&&e.hora==="14:00"&&e.fijado)'), "No guardó la nota"
 
         # Evento: conservar controles condicionales y opciones del formato.
         await open_form(page,'()=>editarD(null,{tipo:"evento"})',"#deX")
         await page.fill("#deT","Reunión de ejemplo")
-        assert await page.locator("#deFF").is_visible(), "Fecha final oculta en evento"
+        await page.wait_for_selector("#dlgB .fx-zona[data-z=cuando] #deF")
+        await page.get_by_role("button",name="Varios días",exact=True).click()
+        assert await page.locator("#deFF").is_visible(), "Fecha final inaccesible en evento"
         await shot(page,folder,"10-evento")
         await close(page)
         # Finanzas: los valores permanecen entre pestañas y la garantía se abre.
         await open_form(page,'()=>{irModulo("fin");editar(null)}',"#ed5T")
+        await page.wait_for_selector(".fx-valor #eV")
+        assert await page.locator(".fx-valor #eMon").count()==1
+        assert (await page.locator("#ed5T").bounding_box())["height"]>=36, "Pestañas aplastadas"
         await page.fill("#eV","12345")
         await page.fill("#eE","Comercio ficticio")
         await shot(page,folder,"11-movimiento")
         await page.locator('#ed5T [data-e5="ban"]').click()
         await page.fill("#eCo","Concepto de ejemplo")
+        await page.locator('[data-e5p=ban] .fx-sec[data-fx=revision] summary').click()
+        await page.fill("#eR","Observación ficticia")
         await shot(page,folder,"12-banco")
         await page.locator('#ed5T [data-e5="sop"]').click()
         await shot(page,folder,"13-soportes")
@@ -100,7 +117,7 @@ async def run_case(browser, width, theme):
         assert await page.input_value("#eCo")=="Concepto de ejemplo", "Se perdió concepto entre pestañas"
         await page.locator("#dlgF button.p").click()
         await settle(page)
-        assert await page.evaluate('S.mov.some(m=>m.valor===12345&&m.concepto==="Concepto de ejemplo")'), "No guardó movimiento"
+        assert await page.evaluate('S.mov.some(m=>m.valor===12345&&m.concepto==="Concepto de ejemplo"&&m.revisar==="Observación ficticia")'), "No guardó movimiento"
         await open_form(page,'()=>editarV(null)',"#vTi")
         await page.fill("#vTi","Garantía ficticia")
         await shot(page,folder,"14-garantia")
@@ -134,6 +151,13 @@ async def run_case(browser, width, theme):
         await shot(page,folder,"19-cursos-editor")
         # Verificación de navegación: todos los módulos y su vista real.
         await close(page)
+        # Papelera unificada de main: recuperar un registro de Hogar sin tocar la nota borrada.
+        await page.evaluate('''()=>{S.papelera=[{tipo:"diario",obj:{id:"dX",tipo:"nota",titulo:"Nota borrada de prueba",texto:"",fecha:"2026-12-20"},fecha:new Date().toISOString()}];S.papelera2=[{id:"hogar|hX|t",tipo:"hogar",fecha:new Date().toISOString(),obj:{id:"hX",titulo:"Arreglo de prueba"}}];vPapelera()}''')
+        await page.wait_for_selector('[data-pp2="0"]')
+        assert "Nota borrada de prueba" in await page.locator("#dlgB").inner_text()
+        await page.locator('[data-pp2="0"]').click()
+        assert await page.evaluate('S.hogar.some(h=>h.id==="hX")&&S.papelera2.length===0&&S.papelera.length===1')
+        await close(page)
         for i,mod in enumerate(MODS,1):
             await page.evaluate("m=>irModulo(m)",mod)
             await settle(page)
@@ -151,7 +175,7 @@ async def main():
         exe=os.environ.get("MEMPHIS_CHROME")
         browser=await p.chromium.launch(**({"executable_path":exe} if exe else {}),args=["--no-sandbox"])
         try:
-            for width,theme in ((412,"light"),(1280,"light"),(412,"dark")):
+            for width,theme in ((360,"light"),(412,"light"),(1280,"light"),(412,"dark")):
                 await run_case(browser,width,theme)
         finally:
             await browser.close()

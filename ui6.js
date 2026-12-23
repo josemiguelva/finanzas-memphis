@@ -34,7 +34,7 @@
     let ctx = roots.get(root);
     if (ctx && ctx.identity === identity && ctx.key === key) return ctx;
     if (ctx) {
-      ctx.groups.forEach(g => { g.nodes.forEach(n => n.classList.remove("m6-folded")); g.btn.remove(); });
+      ctx.groups.forEach(g => { if(g.details)return; g.nodes.forEach(n => n.classList.remove("m6-folded")); g.btn.remove(); });
       ctx.bar?.remove();
     }
     ctx = {root, key, identity, pref: prefFor(key), groups: new Map(), bar: null, showAll: false};
@@ -50,6 +50,7 @@
   }
   function setOpen(g, value) {
     g.open = Boolean(value);
+    if(g.details){g.details.open=g.open;return;}
     g.btn.setAttribute("aria-expanded", String(g.open));
     g.nodes.forEach(n => n.classList.toggle("m6-folded", !g.open));
   }
@@ -89,7 +90,7 @@
   }
   function refreshBar(ctx) {
     if (!ctx.bar) return;
-    const active = [...ctx.groups.values()].filter(g=>g.btn.isConnected&&!g.btn.hidden);
+    const active = [...ctx.groups.values()].filter(g=>g.btn.isConnected&&!g.btn.hidden&&!g.details?.hidden);
     text(q(ctx.bar,".m6-all"), active.every(g=>g.open) ? "Todas las opciones visibles" : "Mostrar todas las opciones");
     ctx.bar.querySelectorAll("[data-m6-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.m6Mode===ctx.pref.mode)));
     q(ctx.bar,"[data-m6-remember]").setAttribute("aria-pressed",String(ctx.pref.remember));
@@ -123,7 +124,7 @@
       reset.onclick=()=>{ctx.pref={mode:"rapido",remember:false,sections:{}};ctx.showAll=false;save(ctx);ctx.groups.forEach(g=>setOpen(g,initial(ctx,g)));refreshBar(ctx);};
       details.append(modes,choices,remember,reset);box.append(all,details);
       all.onclick=()=>{ctx.showAll=true;ctx.groups.forEach(g=>setOpen(g,true));refreshBar(ctx);};
-      ctx.root.prepend(box);ctx.bar=box;
+      (ctx.mount || ctx.root).prepend(box);ctx.bar=box;
     }
     refreshBar(ctx);
   }
@@ -158,7 +159,52 @@
       }
     }
   }
+  // El sistema FX de main es el único propietario del DOM de Diario y Finanzas.
+  // UI6 aporta solamente preferencias sobre sus <details>, sin clonar ni reubicar campos.
+  function fxPreferences(root,key,anchor,mount=root){
+    const identity=q(root,anchor);if(!identity)return;
+    const ctx=session(root,key,identity);ctx.mount=mount;
+    const secs=[...root.querySelectorAll("details.fx-sec")];
+    const seen=new Set();
+    for(const d of secs){
+      const k=d.dataset.fx, summary=q(d,"summary");if(!k||!summary)continue;seen.add(k);
+      let g=ctx.groups.get(k);
+      if(!g||g.details!==d){
+        g={key:k,title:q(d,".fx-sn")?.textContent||k,btn:summary,details:d,nodes:[],defaultOpen:d.open,open:d.open,
+          force:()=>k==="adjuntos"&&typeof GRAB!=="undefined"&&!!GRAB};
+        ctx.groups.set(k,g);setOpen(g,initial(ctx,g));
+        d.addEventListener("toggle",()=>{
+          if(!d.isConnected||roots.get(root)!==ctx)return;
+          g.open=d.open;
+          refreshBar(ctx);
+        });
+        summary.addEventListener("click",()=>{
+          if(ctx.pref.remember){queueMicrotask(()=>{ctx.pref.sections[k]=d.open;save(ctx);refreshBar(ctx);});}
+        });
+      }
+      g.open=d.open;g.title=q(d,".fx-sn")?.textContent||k;
+    }
+    for(const [k,g] of ctx.groups)if(!seen.has(k))ctx.groups.delete(k);
+    if(ctx.groups.size)bar(ctx);
+  }
   function form(root){
+    // FX espera hasta que terminen las extensiones originales; UI6 no compite durante esa espera.
+    if(typeof FX!=="undefined" && FX.activa()){
+      if(q(root,"#deX")){
+        root.classList.remove("m6-editor");
+        if(root.dataset.fx==="diario")fxPreferences(root,"diario","#deX",q(root,'.fx-zona[data-z="tipo"]')||root);
+        return;
+      }
+      if(q(root,"#ed5T")||q(root,"#eV")){
+        root.classList.remove("m6-editor");
+        if(root.dataset.fx==="fin"){
+          for(const [tab,k,anchor] of [["esen","finanzas-movimiento","#eV"],["ban","finanzas-banco","#eCo"],["sop","finanzas-soportes","#adjT"]]){
+            const p=q(root,'[data-e5p="'+tab+'"]');if(p)fxPreferences(p,k,anchor);
+          }
+        }
+        return;
+      }
+    }
     const selector="#deX,#bX,#seX,#hoTit,#pjN,#cuN,#eV,#vTi";
     root.classList.toggle("m6-editor",Boolean(q(root,selector)));
     const attach=(ctx)=>group(ctx,"adjuntos","Añadir archivos, imágenes o audio",["#deFo"],{

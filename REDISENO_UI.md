@@ -33,3 +33,7 @@ La reorganización profunda de formularios y navegación que figura en los proto
 - Inicio: prioriza Por atender. Salud, Hogar, Biblioteca, Proyectos y Cursos conservan navegación y vistas originales; las acciones existentes y tarjetas reciben jerarquía común.
 - `pruebas/revision_ui6.py` crea una instancia vacía y ficticia por tamaño/tema, bloquea peticiones externas, comprueba navegación de ocho módulos, edición y guardado en varias áreas y conservación de datos entre pestañas. No usa archivos personales. El workflow de revisión produce capturas reales en un artefacto de Actions (sin publicar un sitio).
 - Las propuestas conceptuales no obligan a crear categorías, espacios ni nuevos datos; cualquier diferencia funcional permanece fuera de alcance. Integración en main solo tras revisión y pruebas.
+
+## Sincronización con main (0c00320)
+
+La rama de trabajo sigue siendo `rediseno-ui-ux`. Se incorpora el historial de main, incluida la Papelera unificada, el sistema FX, formatos de hora, barra compacta, mapa de campos y arreglo móvil de pestañas. FX es el único responsable de mover los nodos de Notas/Eventos y Finanzas; UI6 solo añade preferencias de apertura a sus secciones existentes. Para los otros editores, UI6 conserva los pliegues y estilos propios. Se conserva la estructura original de app.js y lugares3.js de main; no se añade ningún script externo ni se toca cifrado/sincronización. El caché de código incluye las dos capas.
