@@ -27,7 +27,7 @@ const HO_BASE=[ // [id, tipo, nombre, icono, subactividades, repetición]
 const HO_MES=["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
 const HO_U={d:["día","días"],s:["semana","semanas"],m:["mes","meses"],a:["año","años"]};
 // ---------------------------------------------------------------- datos
-const huellaHo=x=>JSON.stringify([x.inv,x.act,x.tipo,x.titulo,x.nota,x.fecha,x.hora,x.franja,x.hecho,x.resp,x.personas,x.lugar,x.subs,x.avisar,x.avisoMin,x.rep,x.costo,x.movId,(x.adjuntos||[]).map(a=>a&&(a.titulo||a.desc)?[a.sha||a.url,a.titulo||"",a.desc||""]:(a&&(a.sha||a.url))),x.priv,x.editado]);
+const huellaHo=x=>JSON.stringify([x.inv,x.act,x.tipo,x.titulo,x.nota,x.fecha,x.hora,x.franja,x.hecho,x.resp,x.personas,x.lugar,x.subs,x.avisar,x.avisoMin,x.rep,x.costo,x.movId,(x.adjuntos||[]).map(a=>a&&(a.titulo||a.desc)?[a.sha||a.url,a.titulo||"",a.desc||""]:(a&&(a.sha||a.url))),x.priv,x.editado])+(x.estado||x.fechaFin?JSON.stringify([x.estado||"",x.fechaFin||"",x.horaFin||""]):"");
 const huellaHc=x=>JSON.stringify([x.t,x.cant,x.ok,x.priv,x.editado]);
 const huellaHk=x=>JSON.stringify([x.nombre,x.ico,x.tipo,x.subs,x.rep,x.borr,x.editado]);
 LISTAS_EXTRA.push({k:"hogar",base:"_baseHo",hf:huellaHo,ord:(a,b)=>String(a.creado).localeCompare(String(b.creado))},
@@ -43,7 +43,10 @@ function normHo(x){return{id:txtHo(x.id||uid(),40),inv:txtHo(x.inv,40),act:txtHo
   subs:(Array.isArray(x.subs)?x.subs:[]).slice(0,60).map(s=>({id:txtHo(s.id||uid(),40),t:txtHo(s.t,200),ok:!!s.ok,resp:txtHo(s.resp,60)})).filter(s=>s.t),
   avisar:listaHo(x.avisar,6),avisoMin:Number.isFinite(+x.avisoMin)&&x.avisoMin!==""&&x.avisoMin!=null&&+x.avisoMin>=0?Math.min(43200,Math.round(+x.avisoMin)):-1,rep:repHo(x.rep),
   costo:Math.max(0,Math.round(+x.costo||0)),movId:txtHo(x.movId,40),adjuntos:Array.isArray(x.adjuntos)?x.adjuntos.slice(0,60):[],priv:!!x.priv,por:txtHo(x.por,4),quien:txtHo(x.quien,40),
-  sig:txtHo(x.sig,40),creado:txtHo(x.creado||new Date().toISOString(),30),editado:txtHo(x.editado,30)}}
+  sig:txtHo(x.sig,40),creado:txtHo(x.creado||new Date().toISOString(),30),editado:txtHo(x.editado,30),...periodoHo(x)}}
+// periodo y estado (opcionales, solo se guardan si se usan): estado "curso" = en curso (hecho manda sobre él); fechaFin/horaFin = fin real o previsto.
+// lee siempre los tres campos: compat.js devuelve lo que el normalizador no leyó, y así lo inválido no regresa
+function periodoHo(x){const o={},est=x.estado,f=fISOok(x.fechaFin),hf=String(x.horaFin||"");if(est==="curso"&&!x.hecho)o.estado="curso";if(f&&(!x.fecha||f>=x.fecha))o.fechaFin=f;if(o.fechaFin&&/^([01]\d|2[0-3]):[0-5]\d$/.test(hf))o.horaFin=hf;return o}
 function normHc(x){return{id:txtHo(x.id||uid(),40),t:txtHo(x.t,200),cant:txtHo(x.cant,40),ok:!!x.ok,priv:!!x.priv,por:txtHo(x.por,4),quien:txtHo(x.quien,40),creado:txtHo(x.creado||new Date().toISOString(),30),editado:txtHo(x.editado,30)}}
 function normHk(x){return{id:txtHo(x.id,40),tipo:txtHo(x.tipo,40),nombre:txtHo(x.nombre,80),ico:txtHo(x.ico,8),subs:listaHo(x.subs,30,200),rep:repHo(x.rep),borr:!!x.borr,por:txtHo(x.por,4),quien:txtHo(x.quien,40),creado:txtHo(x.creado||HO_T0,30),editado:txtHo(x.editado||HO_T0,30)}}
 MIGRAR_EXTRA.push(st=>{st.hogar=(Array.isArray(st.hogar)?st.hogar:[]).filter(x=>x&&typeof x==="object").map(normHo);st.compras=(Array.isArray(st.compras)?st.compras:[]).filter(x=>x&&typeof x==="object").map(normHc).filter(x=>x.t);
@@ -130,7 +133,7 @@ function editarHo(id,pre){const ah=new Date().toISOString(),x0=id?(S.hogar||[]).
   document.querySelectorAll("#dlgB .opc").forEach(o=>o.onchange=ev=>{const l=ev.target.closest("label");if(l)l.className="fchip "+(ev.target.checked?"on":"off")});
   $("#hoAdj").onchange=async ev=>{for(const f of ev.target.files){try{HOE.adj.push(await adjDeArchivo(f,$("#hoF").value||hoyISO(),($("#hoTit")||{}).value||""))}catch(e){aviso(String(e.message||e))}}ev.target.value="";pintaAdjHo()}}
 // ---------------------------------------------------------------- vistas
-function filaHo(x){const t=catHo(x.tipo)||{},sub=x.subs.length?` · ☑️ ${x.subs.filter(s=>s.ok).length}/${x.subs.length}`:"",hoy=hoyISO(),venc=!x.hecho&&x.fecha&&x.fecha<hoy;
+function filaHo(x){const t=catHo(x.tipo)||{},sub=x.subs.length?` · ☑️ ${x.subs.filter(s=>s.ok).length}/${x.subs.length}`:"",hoy=hoyISO(),venc=!x.hecho&&x.estado!=="curso"&&x.fecha&&x.fecha<hoy;
   return`<div class="it hoit ${x.hecho?"hecha":""} ${venc?"venc":""}" data-ho="${esc(x.id)}"><div class="ih"><input type="checkbox" data-hok="${esc(x.id)}" ${x.hecho?"checked":""} title="Hecho">
     ${x.hora?`<span class="hr2">${esc(x.hora)}</span>`:x.franja&&typeof FRANJA_TXT!=="undefined"?`<span class="hr2">${esc(FRANJA_TXT[x.franja])}</span>`:""}<b class="click">${icoHo(x)} ${esc(x.titulo||"(sin título)")}</b>${x.priv?" 🔒":""}${x.lugar?` <span class="small muted">· 📍 ${esc(x.lugar)}</span>`:""}<span class="sp"></span>
     ${x.costo?`<span class="small">${pesosHo(x.costo)}</span>`:""}${x.rep?`<span class="chip" title="Se repite">🔁 ${esc(repTxt(x.rep))}</span>`:""}</div>
@@ -245,7 +248,7 @@ window.addEventListener("load",()=>{
   if(typeof syncPar==="function"){const sp=syncPar;syncPar=async function(forzar){await sp(forzar);const P=S&&S.pareja;if(!P||P.estado!=="activo"||PAR.ocupadoH||navigator.onLine===false)return;if(!forzar&&Date.now()-(PAR.ultH||0)<90e3)return;PAR.ocupadoH=true;PAR.ultH=Date.now();
     try{await syncHogar();if(typeof okPar==="function")okPar("hogar")}catch(e){if(typeof errPar==="function")errPar("hogar",e)}finally{PAR.ocupadoH=false}}}
   // agenda del Diario
-  const ir=window.itemsRango;if(typeof ir==="function")window.itemsRango=function(desde,hasta){const L=ir.apply(this,arguments);if(S&&TD.filtros.hogar!==false){for(const x of visiblesHo())if(x.fecha&&x.fecha>=desde&&x.fecha<=hasta)L.push({k:"ho",fecha:x.fecha,hora:x.hora||"",h:x});L.sort((a,b)=>a.fecha.localeCompare(b.fecha)||(a.hora||"").localeCompare(b.hora||""))}return L};
+  const ir=window.itemsRango;if(typeof ir==="function")window.itemsRango=function(desde,hasta){const L=ir.apply(this,arguments);if(S&&TD.filtros.hogar!==false){for(const x of visiblesHo())if(x.fecha&&x.fecha<=hasta&&(x.fechaFin&&x.fechaFin>x.fecha?x.fechaFin:x.fecha)>=desde)L.push({k:"ho",fecha:x.fecha,hora:x.hora||"",h:x});L.sort((a,b)=>a.fecha.localeCompare(b.fecha)||(a.hora||"").localeCompare(b.hora||""))}return L};
   const ti=window.tarjetaItem;if(typeof ti==="function")window.tarjetaItem=function(x){if(x&&x.k==="ho"){const h=x.h;return`<div class="it hoag ${h.hecho?"hecha":""}" data-hoag="${esc(h.id)}"><div class="ih">${h.hora?`<span class="hr2">${esc(h.hora)}</span>`:""}<b class="click">${icoHo(h)} ${esc(h.titulo)}</b><span class="sp"></span><span class="chip">🏡 Hogar</span></div>${h.resp.length?`<div class="small muted">👤 ${esc(h.resp.join(", "))}</div>`:""}</div>`}return ti.apply(this,arguments)};
   const bd=window.bindDiario;if(typeof bd==="function")window.bindDiario=function(){const r=bd.apply(this,arguments);document.querySelectorAll("#view [data-hoag]").forEach(el=>el.onclick=ev=>{ev.stopPropagation();editarHo(el.dataset.hoag)});return r};
   // avisos por Telegram
@@ -268,6 +271,6 @@ window.addEventListener("load",()=>{
 // Inicio: tarjeta de la casa
 window.addEventListener("load",()=>{const vi=window.vInicio;if(typeof vi!=="function")return;window.vInicio=function(){const r=vi.apply(this,arguments);try{if(!S||$("#hoIni"))return r;const hoy=hoyISO(),P=visiblesHo().filter(x=>!x.hecho&&x.fecha&&x.fecha<=masDias(hoy,2)).sort((a,b)=>a.fecha.localeCompare(b.fecha)),nc=(S.compras||[]).filter(x=>!x.ok).length;
   if(!P.length&&!nc)return r;const v=$("#view");if(!v)return r;const d=document.createElement("div");d.innerHTML=`<div class="card rsm" id="hoIni"><div class="ih click" data-hoir="prox"><b>🏡 Hogar</b><span class="sp"></span><span class="small muted">${P.length?P.length+" por hacer":""}${nc?" · 🛒 "+nc+" en la lista":""}</span></div>
-    ${P.slice(0,4).map(x=>`<div class="small click" data-hoed="${esc(x.id)}">${x.fecha<hoy?'<b class="neg">vencido</b> ':""}${esc(fechaCorta(x.fecha))} · ${icoHo(x)} ${esc(x.titulo)}</div>`).join("")}</div>`;
+    ${P.slice(0,4).map(x=>`<div class="small click" data-hoed="${esc(x.id)}">${x.fecha<hoy&&x.estado!=="curso"?'<b class="neg">vencido</b> ':""}${esc(fechaCorta(x.fecha))} · ${icoHo(x)} ${esc(x.titulo)}</div>`).join("")}</div>`;
   const c=d.firstElementChild,ref=v.querySelector(".card.rsm");if(ref)ref.before(c);else v.appendChild(c);
   c.querySelector("[data-hoir]").onclick=()=>{HO.vista=nc&&!P.length?"compras":"prox";irModulo("hog")};c.querySelectorAll("[data-hoed]").forEach(s=>s.onclick=()=>editarHo(s.dataset.hoed))}catch(e){}return r}});

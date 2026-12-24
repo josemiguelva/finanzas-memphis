@@ -134,7 +134,8 @@ const VL_MAPAS=[
     ["s-inc","archivo","Incapacidad",["#seId"],()=>vlV("seId")?"Desde "+vlV("seId")+(vlV("seIn")?" · "+vlV("seIn")+" días":""):"",()=>false],
     ["s-lugar","ctx","Lugar",["#seL"],()=>vlV("seL"),()=>false],
     ["s-adj","clip","Fotos, archivos y audio",["#deFo","#adjT","#adjL","#deEnl"],vlAdj,()=>false]]},
-  {ancla:"#hoTit",clave:"hogar",tras:"#hoNota",grupos:[
+  {ancla:"#hoTit",clave:"hogar",tras:"#hoNota",cerrado:true,grupos:[
+    ["h-nota","archivo","Nota",["#hoNota"],()=>{const v=vlV("hoNota").trim();return v?v.split("\n")[0].slice(0,90):""},()=>false],
     ["h-lugar","ctx","Ubicación",["#hoLug"],()=>vlV("hoLug"),()=>false],
     ["h-subs","revisar","Subactividades",["#hoSubs<","#hoSubN"],()=>{const n=vlN("#hoSubs");return n?`${n} paso${n>1?"s":""}`:""},()=>false],
     ["h-per","personas","Personas",["#qhBox","#hoResp<","#hoPerL","#hoPer","#pfAll"],()=>vlV("hoPer"),()=>false],
@@ -166,7 +167,7 @@ function vlArmarMod(){const B=$("#dlgB");if(!B||!$("#dlg").open||!VL.activa()||B
   for(const [id,ico,nombre,sels,res,pri] of M.grupos){const nodos=[...new Set(sels.flatMap(x=>vlHijo(B,x)))].filter(n=>n!==cont&&!n.contains(cont)&&!n.classList.contains("fx-sec"));if(!nodos.length)continue;
     const sec=FX.seccion({id,ico,nombre});sec.classList.add("vl-msec");cont.appendChild(sec);FX.mover(nodos,sec.querySelector(".fx-cuerpo"));secs.push({sec,nodos,res,pri})}
   const act=(primera)=>{for(const x of secs){let r="";try{r=x.res()||""}catch(e){}FX.resumen(x.sec,r||"Opcional",r?'<span class="fx-dot" aria-hidden="true"></span>':"");
-      x.sec.hidden=x.nodos.every(n=>n.hidden||n.tagName==="DATALIST");if(primera){let p=false;try{p=x.pri()}catch(e){}if(r||p)x.sec.open=true}}};
+      x.sec.hidden=x.nodos.every(n=>n.hidden||n.tagName==="DATALIST");if(primera){let p=false;try{p=x.pri()}catch(e){}if((r&&!M.cerrado)||p)x.sec.open=true}}};
   act(true);let t;const prog=()=>{clearTimeout(t);t=setTimeout(()=>act(false),120)};B.addEventListener("input",prog);B.addEventListener("change",prog);
   B.querySelectorAll("[data-stp]").forEach(b=>b.addEventListener("click",()=>setTimeout(()=>{act(false);for(const x of secs){let p=false;try{p=x.pri()}catch(e){}if(p&&!x.sec.hidden)x.sec.open=true}},30)));
   new MutationObserver(prog).observe(cont,{subtree:true,childList:true,attributes:true,attributeFilter:["hidden"]});

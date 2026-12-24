@@ -95,3 +95,19 @@ Archivos:
 - **⚠️ Datos (campos nuevos opcionales, pedidos por JM):** adjunto `titulo` (≤120) y `desc` (≤2000), validados en `normA` (`app.js`). En Hogar los adjuntos se guardan tal cual, así que versiones anteriores los conservan. `huellaHo` incluye título/explicación solo cuando existen (sin ellos, la huella es idéntica a la anterior).
 - Pruebas: nueva `t_fotos5.py` (412/1280: 6 fotos visibles, resumen «6 archivos», visor y navegación, título/explicación guardados y tras recargar, huella, normalizador con límites, visor de solo ver en la bitácora, título escapado, crear actividad y tipo) TODO OK; t_hogmenu, t_smoke, t_vista, t_compat, t_compat_versiones, t_lote1, t_adjnombre, t_diabuscar, t_viajes4, t_iconos: TODO OK.
 - (fotos2) `inicio.js` y `vista-limpia.js`: las actividades de Hogar (`k:"ho"`) también salen en la agenda de hoy del Inicio y en la franja semanal (antes solo en el Diario). Prueba nueva `t_hogagenda.py` TODO OK; t_vista, t_smoke, t_lote1, t_fotos5 TODO OK.
+
+## 2026.12.23-hogar6a — Hogar: formulario de actividad rediseñado (estado y periodo) — RAMA ux/hogar-form, SIN PUBLICAR
+Basado en el prompt y el prototipo que JM compartió. Mueve los controles existentes (mismos ids); no clona ni quita funciones.
+- `hogar6.js` (nuevo, tras `fotos5.js`):
+  - Encabezado «🏡 Nueva actividad / Editar actividad» + contexto «Hogar · tipo» (se actualiza al cambiar el tipo); conserva ⤢ ampliar.
+  - Descripción primero (antes «Qué pasó o qué hay que hacer»); Actividad y Tipo en una fila (una columna bajo 340 px).
+  - Estado Pendiente · En curso · Hecho (`role=radiogroup`, flechas del teclado). La casilla `#hoOk` sigue existiendo (oculta) y decide «hecho» como siempre (`marcarHechoHo`).
+  - Periodo de ejecución: inicio = `#hoF`/`#hoH` de siempre (movidos); fin opcional `#hoFF`/`#hoHF`; «＋ Fecha de fin», ✕ (sin fecha de fin), «Terminó hoy» (solo si lo tocas); duración calculada; «previsto» mientras está pendiente; muestra aparte la fecha real en que se marcó hecho (`hechoEn`). Valida fin ≥ inicio (fecha y hora) y bloquea Guardar. Cambiar el estado no toca fechas.
+  - Barra inferior: 🗑 (ícono con nombre accesible y confirmación de siempre), Cancelar y «Guardar cambios» al editar; respeta el área segura.
+  - Cambios sin guardar: confirma antes de cerrar (Cancelar, deslizar, tocar fuera vía `#dlg.close`, y Esc vía `cancel`).
+  - Lista: «▶ En curso» y «→ fecha de fin»; marcar hecho desde la lista quita «en curso».
+- `vista-limpia.js`: Nota como sección plegable con vista previa de una línea; las secciones de Hogar ya no se abren solas al tener contenido (`cerrado:true`).
+- `hogar.js`: normalizador `periodoHo`; huella con sufijo solo si hay campos nuevos; agenda: una actividad de varios días aparece en cada día de su periodo; «en curso» no se marca «vencido».
+- `viajes.js`: `viExtrasGc` lee siempre todos sus campos (compat.js devolvía los no leídos al cambiar de modo).
+- **⚠️ Datos (aditivos, opcionales, solo si se usan):** hogar `estado:"curso"` (ignorado si hecho), `fechaFin` (≥ fecha), `horaFin` (solo con fechaFin, 00:00–23:59). Registros viejos: hecho → Hecho, si no → Pendiente; no se inventan ni migran fechas. `fecha`/`hora` conservan su significado (inicio) para avisos, repetición, agenda y búsqueda.
+- Pruebas: nueva `t_hogar6.py` (412/1280; 29 comprobaciones por ancho: crear/editar, pendiente/en curso/hecho, un día/varios días/sin fin, validación de fecha y hora, histórico sin cambios no agrega campos, estado no toca fechas, lista, nota y ubicación plegables con vista previa, plegar no borra, aviso de cambios sin guardar, cancelar, borrar con confirmación, normalizador, periodo tras recargar, tema oscuro) TODO OK; `t_viajes4.py` +1 comprobación de compat; suite completa (50 archivos) TODO OK; tras el último ajuste: t_hogar6, t_hogmenu, t_hogagenda, t_fotos5, t_smoke, t_compat, t_compat_versiones TODO OK.

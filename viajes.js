@@ -22,10 +22,10 @@ MIGRAR_EXTRA.push(st=>{const s=(v,n)=>String(v==null?"":v).slice(0,n),f=v=>/^\d{
       de:idv(x.de)?String(x.de):"",a:idv(x.a)?String(x.a):"",movId:idv(x.movId)?String(x.movId):"",modo:["igual","montos","pct","partes","items"].includes(x.modo)?x.modo:"igual",nota:s(x.nota,2000),creado:s(x.creado,40)||new Date().toISOString(),editado:s(x.editado,40),...viExtrasGc(x,idv,num,s)}})});
 // campos opcionales de un gasto (solo se guardan si se usan): pagos {persona: valor} cuando pagaron varios; unid {persona: partes};
 // items [{t, v, para:[personas]}] y propina (%) cuando se divide por ítems de la factura.
-function viExtrasGc(x,idv,num,s){const o={},mapa=(m,max)=>{const r={};if(m&&typeof m==="object"&&!Array.isArray(m))for(const [k,v] of Object.entries(m))if(idv(k)&&isFinite(+v)&&+v>0&&+v<max)r[k]=num(v);return r};
-  const pg=mapa(x.pagos,1e12);if(Object.keys(pg).length>=2)o.pagos=pg;
-  if(x.modo==="partes"){const u=mapa(x.unid,1e4);if(Object.keys(u).length)o.unid=u}
-  if(x.modo==="items"&&Array.isArray(x.items)){const it=x.items.filter(i=>i&&isFinite(+i.v)&&+i.v>0).slice(0,80).map(i=>({t:s(i.t,80),v:num(i.v),para:(Array.isArray(i.para)?i.para:[]).filter(idv).map(String).slice(0,40)}));if(it.length)o.items=it;const pr=+x.propina;if(isFinite(pr)&&pr>0&&pr<=100)o.propina=num(pr)}
+function viExtrasGc(x,idv,num,s){const P0=x.pagos,U0=x.unid,I0=x.items,R0=x.propina;const o={},mapa=(m,max)=>{const r={};if(m&&typeof m==="object"&&!Array.isArray(m))for(const [k,v] of Object.entries(m))if(idv(k)&&isFinite(+v)&&+v>0&&+v<max)r[k]=num(v);return r};
+  const pg=mapa(P0,1e12);if(Object.keys(pg).length>=2)o.pagos=pg;
+  if(x.modo==="partes"){const u=mapa(U0,1e4);if(Object.keys(u).length)o.unid=u}
+  if(x.modo==="items"&&Array.isArray(I0)){const it=I0.filter(i=>i&&isFinite(+i.v)&&+i.v>0).slice(0,80).map(i=>({t:s(i.t,80),v:num(i.v),para:(Array.isArray(i.para)?i.para:[]).filter(idv).map(String).slice(0,40)}));if(it.length)o.items=it;const pr=+R0;if(isFinite(pr)&&pr>0&&pr<=100)o.propina=num(pr)}
   return o}
 const VI={vista:"lista",g:null,sub:"gastos"};
 const grupoDe=id=>(S.grupos||[]).find(g=>g.id===id);

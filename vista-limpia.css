@@ -117,3 +117,30 @@ body[data-mod="ini"] .iqbox.busca .caprow #iq{flex:1 1 auto;min-width:0}
 .fv5t img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:var(--chip)}
 .fv5c{font-size:12px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hoNC{display:flex;gap:6px;align-items:center;margin:4px 0 8px}
+/* Hogar 6: formulario de actividad compacto */
+#dlg:has(#ho6m) #dlgH{align-items:center}
+#dlgH .ho6-tt{display:flex;flex-direction:column;flex:1;min-width:0}
+#dlgH .ho6-ctx{display:block;font-size:13px;font-weight:400;color:var(--mut);margin-top:1px}
+#dlgB .ho6-oculto{display:none!important}
+#dlgB .ho6-at{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+#dlgB .ho6-at select{width:100%;min-width:0;text-overflow:ellipsis}
+@media (max-width:340px){#dlgB .ho6-at{grid-template-columns:1fr}}
+.ho6-blq{margin:10px 0 4px}.ho6-lab{font-size:13px;color:var(--mut);margin-bottom:4px}
+.ho6-est{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.ho6-est button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:56px;padding:6px 4px;border:1px solid var(--line);border-radius:12px;background:var(--chip);color:var(--mut);font:inherit;font-size:13px;cursor:pointer}
+.ho6-est button.on{border-color:var(--pri);color:var(--pri);background:color-mix(in srgb,var(--pri) 10%,var(--card));font-weight:600}
+.ho6-est button:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+.ho6-per{border:1px solid var(--line);border-radius:12px;padding:10px;margin:10px 0}
+.ho6-ph{display:flex;align-items:center;gap:6px;margin-bottom:6px;color:var(--ink)}.ho6-ph svg{color:var(--pri)}.ho6-ph .sp{flex:1}
+.ho6-fila{display:grid;grid-template-columns:64px minmax(0,1fr) auto;align-items:center;gap:6px;margin:6px 0}
+.ho6-fila[hidden]{display:none}
+.ho6-fl{font-size:14px;line-height:1.1}.ho6-fl small{display:block;font-size:11px;color:var(--mut)}
+.ho6-in{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:6px;min-width:0}
+.ho6-in input{width:100%;min-width:0;box-sizing:border-box}
+.ho6-acc{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ho6-x{min-width:36px}
+.chip.ho6c{color:var(--pri)}
+#dlg:has(#ho6m) #dlgF{display:flex;gap:8px;align-items:center;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+#dlg:has(#ho6m) #dlgF .ho6-del{flex:0 0 auto;min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;color:var(--mut)}
+#dlg:has(#ho6m) #dlgF .b.p{flex:2}
+#dlg:has(#ho6m) #dlgF .b:not(.p):not(.ho6-del){flex:1}

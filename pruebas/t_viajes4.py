@@ -33,6 +33,8 @@ async def c(pg,W):
   check(n==[2,10,100000,4],f'[{W}] el normalizador conserva los campos nuevos')
   bad=await pg.evaluate('''(()=>{const t=structuredClone(S);t.gcomp.push({id:"zz",grupo:"g4",tipo:"gasto",monto:1,pago:"yo",partes:{yo:1},modo:"items",items:[{t:"<img src=x onerror=1>".repeat(20),v:"abc",para:["<b>"]},{t:"ok",v:5,para:["yo","<x>"]}],pagos:{yo:1},propina:500});const r=migrar(t).gcomp.find(y=>y.id==="zz");return JSON.stringify([r.items,r.pagos||null,r.propina||null])})()''')
   check(bad=='[[{"t":"ok","v":5,"para":["yo"]}],null,null]',f'[{W}] el normalizador limpia ítems y pagos inválidos {bad}')
+  cz=await pg.evaluate('(()=>{const t=structuredClone(S);t.gcomp.push({id:"zc",grupo:"g4",tipo:"gasto",monto:1,pago:"yo",partes:{yo:1},modo:"igual",items:[{t:"x",v:1,para:["yo"]}],unid:{yo:2},propina:9});const r=migrar(t).gcomp.find(y=>y.id==="zc");return ["items","unid","propina"].filter(k=>k in r).join()})()')
+  check(cz=='',f'[{W}] campos de otro modo no regresan tras recargar (compat) {cz}')
   h0=await pg.evaluate('(()=>{const x={id:"q",tipo:"gasto",fecha:"2026-01-01",concepto:"a",monto:1,pago:"yo",partes:{yo:1},de:"",a:"",movId:"",nota:"",editado:""};return huellaGc(x)===JSON.stringify([x.tipo,x.fecha,x.concepto,x.monto,x.pago,x.partes,x.de,x.a,x.movId,x.nota,x.editado])})()')
   check(h0,f'[{W}] la huella de sincronización no cambia en gastos sin campos nuevos')
   # 4) datos de pago
