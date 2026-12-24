@@ -237,3 +237,8 @@ Versión 2026.12.24-disc1. Pruebas: `t_discreto.py` (reescrita; incluye la versi
 ## ↗ de la caja de Inicio (rama, sin publicar)
 - inicio.js: la flecha ↗ («guardar y abrir para completar») con la caja vacía no hacía nada en silencio. Ahora, vacía, abre el editor completo de algo nuevo (nota del Diario; evento, nota de la Biblioteca o gasto si se eligió ese tipo); con texto sigue guardando y abriendo. Descripción: «Abrir en grande…». Las otras ↗ de la app («Ver el tema completo», «Compartir…») funcionan.
 - Versión 2026.12.24-flecha1. Pruebas: `t_iqa.py` (nueva), `t_inicio_mas`, `t_vista` TODO OK.
+
+## Confeti en PC y tinte de fondo por módulo (rama, sin publicar)
+- fiestas.js: el confeti y las serpentinas no salían en Chrome de Windows 11 cuando el sistema tiene apagados los «Efectos de animación» (el navegador avisa «reducir movimiento»). Ahora, si tocas la celebración o «Ver», el confeti sale siempre. La animación automática al abrir Inicio sigue respetando esa preferencia, salvo con «Animaciones: siempre». El aviso dice «dispositivo» en vez de «teléfono».
+- tinte.js + tinte.css (nuevos): el color de cada módulo se ve muy leve en el fondo (Finanzas azul, Salud verde agua…). En 🎨 Apariencia › «Color de fondo de cada módulo» se elige entre Sin color, Muy leve (predeterminado), Leve o Notorio, con miniaturas de los 8 módulos. Se guarda solo en este dispositivo (localStorage memphisTinte). No toca los datos.
+- Versión 2026.12.24-tinte1 (index.html y sw.js FILES actualizados). Pruebas: `t_tinte.py` (nueva), `t_fiestas`, `t_vista`, `t_quieto` TODO OK.

@@ -169,7 +169,7 @@ function fzVer(L){const x=L[0],K=FZ_K[x.kit]||FZ_K.cumple,hoy=fzHoyISO();
   const F=$("#dlgF");if(F)F.insertAdjacentHTML("afterbegin",`<button class="b" id="fzOcA" title="Vuelve a aparecer el año que viene">Ocultar hasta el próximo año</button><button class="b" id="fzOcN" title="La quita de tus celebraciones; puedes volver a marcarla en el panel">No volver a mostrar</button>`);
   $("#fzOcA").onclick=()=>{const cfg=fzCfg(),m={...(cfg.marcas||{})},y=+hoy.slice(0,4);for(const k of Object.keys(m))if(/^h[a-z0-9]{1,8}-\d{4}$/.test(k)&&+k.slice(-4)<y)delete m[k];m[fzHk(x.id,hoy.slice(0,4))]=true;S.fiestas={...cfg,marcas:m};changed();cerrar();aviso("Oculta hasta el próximo año");fzPintar()};
   $("#fzOcN").onclick=()=>{fzNunca(x);cerrar();aviso("No se volverá a mostrar · puedes volver a marcarla en 🎉 Celebraciones");fzPintar()};
-  fzConfeti(x.kit,true)}
+  fzConfeti(x.kit,true,true)}
 function fzNunca(x){const cfg=fzCfg(),n={...cfg,marcas:{...(cfg.marcas||{})},personas:(cfg.personas||[]).slice(),propias:(cfg.propias||[]).slice()};
   if(x.id.startsWith("cumple-"))n.personas=n.personas.filter(id=>"cumple-"+id!==x.id);
   else if(x.id==="aniv")n.aniv="";
@@ -181,7 +181,9 @@ function fzNunca(x){const cfg=fzCfg(),n={...cfg,marcas:{...(cfg.marcas||{})},per
 const fzReduce=()=>!!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches);
 const fzAnimar=()=>fzLS("memphisFiestaMov")==="siempre"||!fzReduce();
 // serpentinas y confeti a pantalla completa (unos 3 s; no bloquea nada)
-function fzConfeti(kit,avisar){if(!fzAnimar()){if(avisar&&!window.__fzAvR){window.__fzAvR=1;aviso("Tu teléfono pide reducir animaciones, por eso no hay confeti. Puedes activarlo en 🎉 Celebraciones › Animaciones: siempre.")}return}
+// forzar: lo pediste tú (tocaste la celebración o «Ver»), así que se anima aunque el sistema pida menos animaciones;
+// solo la animación automática al abrir Inicio respeta esa preferencia (Windows: «Efectos de animación»; teléfono: «Reducir animaciones»)
+function fzConfeti(kit,avisar,forzar){if(!forzar&&!fzAnimar()){if(avisar&&!window.__fzAvR){window.__fzAvR=1;aviso("Tu dispositivo pide reducir animaciones, por eso no hay confeti automático. Puedes activarlo en 🎉 Celebraciones › Animaciones: siempre.")}return}
   const viejo=document.getElementById("fzCanvas");if(viejo){if(Date.now()-(+viejo.dataset.t||0)<4500)return;viejo.remove()} // uno trabado (la app pasó a segundo plano) no bloquea
   const K=FZ_K[kit]||FZ_K.cumple,col=[K[0],K[1],"#f94144","#f9c74f","#90be6d","#43aa8b","#577590","#f8961e"];
   const cv=document.createElement("canvas");cv.id="fzCanvas";cv.dataset.t=Date.now();cv.setAttribute("aria-hidden","true");
@@ -240,10 +242,10 @@ function fzPintarPropias(){const box=$("#fzPro");if(!box)return;
   box.querySelectorAll("[data-fzpv]").forEach(b=>b.onclick=()=>{const x=FZP[+b.dataset.fzpv];fzVistaPrevia(null,{kit:x.kit,tit:x.msg||x.nom,sub:x.nom})})}
 function fzVistaPrevia(id,propia){if(propia){const K=FZ_K[propia.kit]||FZ_K.cumple;const w=document.createElement("div");w.className="fz-prev";
     w.innerHTML=`<div class="fiesta" style="--fa:${K[0]};--fb:${K[1]}"><div class="fz-anim" aria-hidden="true">${fzParticulas(propia.kit,true)}</div><span class="fz-emo">${fzEmo(propia.kit)}</span><span class="fz-tx"><b>${esc(propia.tit)}</b><small>${esc(propia.sub)} · vista previa</small></span></div>`;
-    const D=$("#dlgB");if(!D)return;const v=D.querySelector(".fz-prev");if(v)v.remove();D.prepend(w);w.scrollIntoView({block:"nearest"});fzConfeti(propia.kit);setTimeout(()=>{if(w.isConnected)w.remove()},7000);return}
+    const D=$("#dlgB");if(!D)return;const v=D.querySelector(".fz-prev");if(v)v.remove();D.prepend(w);w.scrollIntoView({block:"nearest"});fzConfeti(propia.kit,false,true);setTimeout(()=>{if(w.isConnected)w.remove()},7000);return}
   const c=FZ_IDX[id];if(!c)return;const K=FZ_K[c[3]];const w=document.createElement("div");w.className="fz-prev";
   w.innerHTML=`<div class="fiesta" style="--fa:${K[0]};--fb:${K[1]}"><div class="fz-anim" aria-hidden="true">${fzParticulas(c[3],true)}</div><span class="fz-emo">${fzEmo(c[3])}</span><span class="fz-tx"><b>${esc(c[4].replace("{n}",fzNombre()?", "+fzNombre():"").replace("{dia}","1"))}</b><small>${esc(c[1])} · vista previa</small></span></div>`;
-  const D=$("#dlgB");if(!D)return;const v=D.querySelector(".fz-prev");if(v)v.remove();D.prepend(w);w.scrollIntoView({block:"nearest"});fzConfeti(c[3]);setTimeout(()=>{if(w.isConnected)w.remove()},7000)}
+  const D=$("#dlgB");if(!D)return;const v=D.querySelector(".fz-prev");if(v)v.remove();D.prepend(w);w.scrollIntoView({block:"nearest"});fzConfeti(c[3],false,true);setTimeout(()=>{if(w.isConnected)w.remove()},7000)}
 // interruptor en la ficha de la persona
 function fzFicha(f){if(!f||!f.id)return;const c=$("#pCum");if(!c||$("#fzCel"))return;const lab=c.closest("label")||c;
   lab.insertAdjacentHTML("afterend",`<label class="small fz-cel"><input type="checkbox" id="fzCel" ${(fzCfg().personas||[]).includes(f.id)?"checked":""}> 🎉 Celebrar en Inicio</label>`);
