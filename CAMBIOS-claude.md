@@ -178,3 +178,7 @@ Aprobado por JM (prefijos `ho`, `in`, `bo`, `bu`; Cursos queda para después). P
 - index.html: `connect-src` + `https://api.open-meteo.com`. Detalles de privacidad en SEGURIDAD.md.
 - No toca datos: el lugar y la caché viven solo en localStorage del equipo. Versión 2026.12.24-clima1.
 - Pruebas: `t_clima.py` (nueva; respuestas simuladas, sin red) TODO OK en 412 y 1280; `t_inicio_mas`, `t_vista` OK.
+
+## ✋ Pulsación larga en el celular (rama, sin publicar)
+- vista-limpia.css, solo en pantallas táctiles (`pointer:coarse`): los textos de la interfaz no se seleccionan con pulsación larga, así que no aparece «Tocar para buscar» de Google ni el menú del navegador. Se selecciona (y sale el menú del teléfono) solo en texto editable: campos, editores de notas, contenteditable. Las fotos conservan su menú (guardar o compartir). En el PC no cambia nada. Según lo pedido por JM.
+- Versión 2026.12.24-toque1. Pruebas: `t_seleccion.py` (nueva, con pantalla táctil simulada) TODO OK; `t_fotos5`, `t_biblio4`, `t_notas`, `t_inicio_mas` OK.
