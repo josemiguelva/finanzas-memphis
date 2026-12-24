@@ -9,7 +9,7 @@ async def c(pg,W):
   check(len(m.get('enorme',''))<=20000,f'[{W}] textos enormes se recortan')
   check(r['d'].get('campoNuevoD')=={'v':2} and 'padre' not in r['d'],f'[{W}] Diario conserva lo nuevo y sigue descartando lo inválido conocido')
   check(r['h'] and r['h'].get('extraHo')==[1,2,3],f'[{W}] Hogar conserva lo nuevo')
-  check(r['ver']==2,f'[{W}] los datos quedan marcados con su versión de compatibilidad (2 desde Bodega)')
+  check(r['ver']==3,f'[{W}] los datos quedan marcados con su versión de compatibilidad (3 desde los vínculos de Hogar y Bodega)')
   # 2) los datos normales salen idénticos (salvo la marca de versión)
   same=await pg.evaluate('''()=>{const raw=JSON.parse(JSON.stringify(S));const a=migrar(JSON.parse(JSON.stringify(raw)));delete a.compatVer;
      const b=COMPAT.base(JSON.parse(JSON.stringify(raw)));delete b.compatVer;const quita=o=>JSON.parse(JSON.stringify(o,(k,v)=>k==="creado"&&false?undefined:v));

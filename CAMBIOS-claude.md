@@ -161,3 +161,11 @@ Según el diseño 01 y los puntos 5, 6 y 8 del documento aprobado.
 - Toca guardado: solo impide guardar texto que pasa el límite. No cambia campos, límites persistentes ni FORMATO.
 - Pruebas: `t_editor1.py` (nueva) TODO OK en 412 y 1280. Suite completa (59 archivos) TODO OK; las que tocan los últimos ajustes (`t_fxdiario`, `t_editor1`, `t_relaciones`, `t_biblio4`) se repitieron después y siguen OK.
 - Fase 3 (tipos nuevos de relación para Hogar, Bodega y Cursos): propuesta en el documento del editor universal, pendiente de aprobación. No se activa ningún tipo.
+
+## Vínculos · versión B: Hogar, inventario y Bodega (compatVer 3)
+Aprobado por JM (prefijos `ho`, `in`, `bo`, `bu`; Cursos queda para después). Publicada después de que JM confirmó que sus equipos tienen la versión A (editor1), que conserva estos vínculos.
+- **vinculos.js**: `RE_VK` admite `ho:` (actividad de Hogar), `in:` (inventario), `bo:` (producto de Bodega) y `bu:` (unidad o lote). `itemDe` lee prefijos de dos letras; lo marcado «solo para mí» sale como «🔒 Elemento privado» (un vínculo no da acceso). `abrirItem` abre `editarHo`, `editarInv` y `boFicha` (una unidad abre la ficha de su producto). El panel «Relacionado con» aparece también en esas ventanas.
+- **relaciones.js**: el selector ofrece Hogar, Inventario, Bodega y unidades; nunca lista lo privado.
+- **compat.js**: `COMPAT.ver` 2 → 3. Una versión anterior que reciba estos datos avisa y no sincroniza; la versión A además conserva los vínculos.
+- Toca datos: nuevos tipos de vínculo (mismo formato de registro a/b/id/no/nota/creado) y compatVer 3. No cambia campos ni FORMATO.
+- Pruebas: `t_vinculos_b.py` (nueva; incluye la versión A 34b933c: conserva, avisa y no sincroniza) TODO OK. Suite completa (60 archivos) TODO OK. Versión 2026.12.24-editor2. `t_compat`, `t_bodega`, `t_bodega_compat` actualizadas a compatVer 3 (misma comprobación: los datos quedan con la versión actual) y OK.

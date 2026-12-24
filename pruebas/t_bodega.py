@@ -116,5 +116,5 @@ async def c(pg,W):
   await pg.evaluate('()=>{document.documentElement.dataset.tema="oscuro";BO.vista="lista";render()}'); await pg.wait_for_timeout(200); check(await pg.locator('.bo-kpis').count()==1,f'[{W}] tema oscuro'); await pg.evaluate('()=>{document.documentElement.dataset.tema=""}')
   # ---------- 9) guardado y recarga
   r=await pg.evaluate('(()=>{const a=migrar(structuredClone(S));return [a.bodega.length===S.bodega.length,a.bodegaU.length===S.bodegaU.length,a.bodegaU.filter(u=>u.padre==="lz").length>=3&&a.bodegaU.filter(u=>u.padre==="lz").every(u=>u.hist.length>=1),a.compatVer]})()')
-  check(r==[True,True,True,2],f'[{W}] todo sobrevive a recargar y queda marcado compatVer 2 {r}')
+  check(r==[True,True,True,3],f'[{W}] todo sobrevive a recargar y queda marcado con la compatibilidad actual (3) {r}')
 correr(8960,c,(412,1280))

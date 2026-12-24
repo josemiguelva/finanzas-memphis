@@ -5,7 +5,9 @@
 // Los vínculos se guardan cifrados en S.vinculos, se sincronizan y se pueden quitar; los descartes evitan re-sugerir.
 // =====================================================================================================
 "use strict";
-const RE_VK=/^[mdsvrfbpt]:[A-Za-z0-9_-]{1,64}$/;
+// tipos: m gasto, d Diario, s Salud, v vencimiento, r pago fijo, f ficha, b Biblioteca, p proyecto, t tarea,
+// ho actividad de Hogar, in elemento del inventario, bo producto de Bodega, bu unidad o lote de Bodega (versión B, compatVer 3)
+const RE_VK=/^(?:[mdsvrfbpt]|ho|in|bo|bu):[A-Za-z0-9_-]{1,64}$/;
 // Claves de tipos que esta versión aún no usa (dos letras: "ho:", "bo:", "vj:"…). Se conservan tal cual y no se muestran,
 // para que una versión más nueva pueda añadir tipos de vínculo sin que esta los borre al guardar o sincronizar.
 const RE_VK_FUT=/^[a-z]{2}:[A-Za-z0-9_-]{1,64}$/,vkOk=k=>RE_VK.test(k)||RE_VK_FUT.test(k);
@@ -18,7 +20,16 @@ const huellaVi=v=>JSON.stringify([v.a,v.b,v.no,v.nota]);
 const huellasVi=L=>{const o={};for(const v of L||[])o[v.id]=huellaVi(v);return o};
 
 // ---------------------------------------------------------------- qué es cada clave
-function itemDe(key){if(!RE_VK.test(key))return null;const k=key[0],id=key.slice(2);let o,t="",f="",sub="",ico="";
+function itemDe(key){if(!RE_VK.test(key))return null;const i=key.indexOf(":"),k=key.slice(0,i),id=key.slice(i+1);let o,t="",f="",sub="",ico="";
+  // Hogar, inventario y Bodega: un vínculo no da acceso; lo marcado «solo para mí» se muestra sin título
+  if(k==="ho"||k==="in"||k==="bo"||k==="bu"){const col={ho:"hogar",in:"inventario",bo:"bodega",bu:"bodegaU"}[k];o=(S[col]||[]).find(x=>x.id===id);if(!o)return null;
+    const P=k==="bu"&&typeof boProd==="function"?boProd(o.prod):null;
+    if(o.priv||(P&&P.priv))return{key,k,id,o,titulo:"🔒 Elemento privado",fecha:"",sub:{ho:"Hogar",in:"Inventario",bo:"Bodega",bu:"Bodega"}[k],ico:"🔒",priv:true};
+    if(k==="ho"){t=o.titulo||"Actividad";f=o.fecha||"";sub="Hogar"+(o.estado==="hecho"?" · hecha":o.estado==="curso"?" · en curso":"");ico="🏠"}
+    else if(k==="in"){t=o.nombre||"Elemento";f="";sub="Inventario"+(o.ubic?" · "+o.ubic:"")+(o.marca?" · "+o.marca:"");ico="🧰"}
+    else if(k==="bo"){t=o.nombre||"Producto";f="";sub="Bodega";ico="🍷"}
+    else{t=(P&&P.nombre||"Producto")+" · unidad";f="";sub="Bodega · "+(o.estado||"")+(o.cant>1?" · "+o.cant+" u.":"");ico="🍾"}
+    return{key,k,id,o,titulo:t,fecha:f,sub,ico}}
   if(k==="m"){o=S.mov.find(x=>x.id===id);if(!o)return null;t=o.estab||o.desc||o.concepto||"Movimiento";f=o.fecha;sub=`${fmt(o.valor)} · ${o.categoria||o.tipo}`;ico=typeof icoCat==="function"?icoCat(o.categoria||""):"💰"}
   else if(k==="d"){o=(S.diario||[]).find(x=>x.id===id);if(!o)return null;if(o.priv){t="🔒 Nota privada";f=o.fecha;sub=o.hora||"";ico="🔒";return{key,k,id,o,titulo:t,fecha:f,sub,ico,priv:true}}t=o.titulo||(o.texto||"").split("\n")[0].slice(0,80)||"Nota";f=o.fecha;sub=(o.hora||"")+(o.lugar?" · 📍 "+o.lugar:"");ico=o.tipo==="evento"?"📅":"📓"}
   else if(k==="s"){o=(S.salud||[]).find(x=>x.id===id);if(!o)return null;t=o.titulo;f=o.fecha;sub=o.personas.map(nomPer).join(", ");ico=sIco(o.tipo)}
@@ -59,7 +70,7 @@ function sugerirVin(key){const it=itemDe(key);if(!it||!it.fecha)return[];const o
 
 // ---------------------------------------------------------------- panel «🔗 Relacionado» (va al final de cualquier diálogo)
 let HISTVIN=[];
-function filaVin(x,{quitar,ligar:lig}={}){return`<div class="vrow"><a href="#" class="vlink" data-vk="${esc(x.key)}"><span class="vico">${x.ico}</span><span><b>${esc(x.titulo)}</b><br><span class="small muted">${x.fecha?"<b>"+esc(typeof fechaLig==="function"?fechaLig(x.fecha):fechaCorta(x.fecha)+" "+x.fecha.slice(0,4))+"</b> · ":""}${esc(x.sub||"")}</span></span></a>${x.k==="m"?`<span class="vval">${fmt(gastoDe(x.o)||x.o.valor)}</span>`:""}${quitar?`<button class="b s" data-vq="${esc(x.key)}" title="Quitar la relación">✕</button>`:""}${lig?`<button class="b s p" data-vl="${esc(x.key)}">Ligar</button><button class="b s" data-vn="${esc(x.key)}" title="No sugerir otra vez este">✕</button>${typeof silenciar==="function"?`<button class="b s" data-vs="${esc(x.key)}" title="No sugerir más nada de esta serie (mismo comercio o evento)">🔕</button>`:""}`:""}</div>`}
+function filaVin(x,{quitar,ligar:lig}={}){return`<div class="vrow"><a href="#" class="vlink" data-vk="${esc(x.key)}"><span class="vico">${x.ico}</span><span><b>${esc(x.titulo)}</b><br><span class="small muted">${x.fecha?"<b>"+esc(typeof fechaLig==="function"?fechaLig(x.fecha):fechaCorta(x.fecha)+" "+x.fecha.slice(0,4))+"</b>"+(x.sub?" · ":""):""}${esc(x.sub||"")}</span></span></a>${x.k==="m"?`<span class="vval">${fmt(gastoDe(x.o)||x.o.valor)}</span>`:""}${quitar?`<button class="b s" data-vq="${esc(x.key)}" title="Quitar la relación">✕</button>`:""}${lig?`<button class="b s p" data-vl="${esc(x.key)}">Ligar</button><button class="b s" data-vn="${esc(x.key)}" title="No sugerir otra vez este">✕</button>${typeof silenciar==="function"?`<button class="b s" data-vs="${esc(x.key)}" title="No sugerir más nada de esta serie (mismo comercio o evento)">🔕</button>`:""}`:""}</div>`}
 function ponerRelaciones(key){const B=$("#dlgB");if(!B||!itemDe(key))return;let box=$("#relBox");if(!box){box=document.createElement("div");box.id="relBox";box.className="card relbox";B.appendChild(box)}if(box.dataset.key!==key)box.dataset.u="";box.dataset.key=key;pintarRel()}
 function pintarRel(){const box=$("#relBox");if(!box)return;const key=box.dataset.key,L=ligados(key),sg=sugerirVin(key),c=costoDe(L),prev=HISTVIN.length?itemDe(HISTVIN[HISTVIN.length-1]):null;
   box.innerHTML=`<div class="ih"><b>🔗 Relacionado</b> <span class="small muted">${L.length||"nada aún"}</span><span class="sp"></span>${prev?`<button class="b s" id="vVolver">← ${esc(prev.titulo.slice(0,24))}</button>`:""}<button class="b s" id="vMas">+ Relacionar</button></div>
@@ -90,10 +101,11 @@ function buscaVin(key){const q=normK($("#vQ").value),it=itemDe(key),f0=it&&it.fe
   $("#vRes").querySelectorAll("[data-vadd]").forEach(b=>b.onclick=()=>{ligar(key,b.dataset.vadd);const q0=$("#vQ").value;pintarRel();$("#vPick").hidden=false;$("#vQ").value=q0;buscaVin(key)})}
 function abrirItem(key,volviendo){const it=itemDe(key);if(!it){aviso("Ese elemento ya no existe");return}cerrarSiAbierto();
   if(it.k==="m")editar(it.id);else if(it.k==="d")verD(it.id);else if(it.k==="s")verS(it.id);else if(it.k==="v")editarV(it.id);else if(it.k==="r")editarR(it.id);else if(it.k==="b"&&typeof verB==="function")verB(it.id);else if(it.k==="p"&&typeof abrirProyecto==="function")abrirProyecto(it.id);else if(it.k==="t"&&typeof editarTarea==="function")editarTarea(it.id);
+  else if(it.k==="ho"&&typeof editarHo==="function")editarHo(it.id);else if(it.k==="in"&&typeof editarInv==="function")editarInv(it.id);else if((it.k==="bo"||it.k==="bu")&&typeof boFicha==="function")boFicha(it.k==="bo"?it.id:it.o.prod);
   else if(it.k==="f"){TD.vista="fichas";TD.ficha=it.id;if(MOD!=="dia")irModulo("dia");else{syncTabsD();render()}}}
 // el panel se agrega solo al abrir cualquiera de estos diálogos
 (function(){const envolver=(nombre,k)=>{const f=window[nombre];if(typeof f!=="function")return;window[nombre]=function(id,...r){const out=f.call(this,id,...r);if(id&&typeof id==="string")setTimeout(()=>{if($("#dlg").open&&!$("#relBox"))ponerRelaciones(k+":"+id)},0);return out}};
-  window.addEventListener("load",()=>{envolver("editar","m");envolver("verD","d");envolver("verS","s");envolver("editarV","v");envolver("editarR","r");envolver("verB","b")})})();
+  window.addEventListener("load",()=>{envolver("editar","m");envolver("verD","d");envolver("verS","s");envolver("editarV","v");envolver("editarR","r");envolver("verB","b");envolver("editarHo","ho");envolver("editarInv","in");envolver("boFicha","bo")})})();
 // tarjetas: «🔗 3 · $185.000»
 function chipVin(key){const L=ligados(key);if(!L.length)return"";const c=costoDe(L);return`<span class="chip vchip" title="Relacionado">🔗 ${L.length}${c.tot?" · "+fmt(c.tot):""}</span>`}
 // en fichas de persona, lugar o tema: lo ligado directamente

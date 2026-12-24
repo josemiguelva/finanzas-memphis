@@ -18,7 +18,7 @@ async def nueva(pg,W):
     const m=migrar(st);return [m.bodega.length,m.bodegaU.length,(()=>{const a={...normIn(st.inventario[0])},b={...m.inventario[0]};delete a.creado;delete b.creado;return JSON.stringify(a)===JSON.stringify(b)})(),m.documentos[0].vence,m.compatVer,!!COMPAT.nuevo]}''')
   check(r[0]==0 and r[1]==0,f'[{W}] la versión nueva abre datos anteriores sin bodega')
   check(r[2] and r[3]=='2027-02-01',f'[{W}] equipos y documentos no cambian')
-  check(r[4]==2 and not r[5],f'[{W}] la versión nueva marca compatVer 2 sin avisar de nada')
+  check(r[4]==3 and not r[5],f'[{W}] la versión nueva marca la compatibilidad actual (3) sin avisar de nada')
 # versión anterior desde git, en una carpeta temporal
 tmp=tempfile.mkdtemp(prefix='memphis_ref_');data=subprocess.run(['git','archive',REF],cwd=base.ROOT,capture_output=True,check=True).stdout
 tarfile.open(fileobj=io.BytesIO(data)).extractall(tmp)

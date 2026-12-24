@@ -6,8 +6,8 @@
 // itemDe(), abrirItem(). No copia contenido: un vínculo guarda solo sus dos extremos. Las notas privadas no se listan.
 // =====================================================================================================
 "use strict";
-const REL_MOD={d:["📓","Diario"],b:["📚","Biblioteca"],p:["🎯","Proyectos"],t:["☑️","Tareas"],m:["💳","Finanzas"],r:["🔁","Pagos fijos"],v:["📄","Vencimientos"],s:["🩺","Salud"],f:["👥","Personas y temas"]};
-const REL_ORD="dbptmrvsf";
+const REL_MOD={d:["📓","Diario"],b:["📚","Biblioteca"],p:["🎯","Proyectos"],t:["☑️","Tareas"],m:["💳","Finanzas"],r:["🔁","Pagos fijos"],v:["📄","Vencimientos"],s:["🩺","Salud"],f:["👥","Personas y temas"],ho:["🏠","Hogar"],in:["🧰","Inventario"],bo:["🍷","Bodega"],bu:["🍾","Bodega · unidades"]};
+const REL_ORD=["d","b","p","t","ho","in","bo","bu","m","r","v","s","f"];
 const RSEL={key:"",pend:null,ini:null};
 function relModNom(k){return(REL_MOD[k]||["",""])[1]}
 // candidatos: registros existentes que se pueden vincular (sin privadas ni entradas ocultas)
@@ -22,6 +22,10 @@ function candRel(key,q0,mod){const q=normK(q0||""),it=itemDe(key),f0=it&&it.fech
   for(const v of S.venc||[])if(q||mod==="v")pon("v",v.id,cerca(v.vence),[v.titulo,v.comercio,v.tipo].join(" "));
   for(const r of S.salud||[])if(q||(mod==="s"&&cerca(r.fecha)<=30))pon("s",r.id,cerca(r.fecha),[r.titulo,r.texto,(r.personas||[]).join(" "),r.lugar].join(" "));
   for(const f of S.fichas||[])if(q||mod==="f")pon("f",f.id,-1,[f.nombre,...(f.alias||[])].join(" "));
+  for(const h of S.hogar||[]){if(h.priv)continue;if(q||mod==="ho"||cerca(h.fecha)<=7)pon("ho",h.id,cerca(h.fecha),[h.titulo,h.nota].join(" "))}
+  for(const x of S.inventario||[]){if(x.priv)continue;if(q||mod==="in")pon("in",x.id,4000,[x.nombre,x.marca,x.modelo,x.ubic].join(" "))}
+  for(const p of S.bodega||[]){if(p.priv)continue;if(q||mod==="bo")pon("bo",p.id,4500,[p.nombre,p.cat,p.notas].join(" "))}
+  for(const u of S.bodegaU||[]){const P=typeof boProd==="function"?boProd(u.prod):null;if(u.priv||!P||P.priv)continue;if(q||mod==="bu")pon("bu",u.id,4600,[P.nombre,u.estado,u.ubic].join(" "))}
   const vistos=new Set();return res.filter(x=>x.key!==key&&!vistos.has(x.key)&&vistos.add(x.key)).sort((a,b)=>a.d-b.d).slice(0,80).map(x=>itemDe(x.key)).filter(x=>x&&!x.priv)}
 function dlgSelVin(){let d=$("#vSel");if(d)return d;d=document.createElement("dialog");d.id="vSel";d.className="vsel";d.setAttribute("aria-labelledby","vSelH");
   d.innerHTML=`<header><h3 id="vSelH">Vincular esta nota</h3><button class="b s" id="vSelX" aria-label="Cerrar">✕</button></header>
@@ -37,14 +41,14 @@ function abrirSelVin(key,mod){if(!itemDe(key))return;const d=dlgSelVin();RSEL.ke
   const it=itemDe(key);$("#vSelH").textContent="Vincular "+(it.k==="d"&&it.o.tipo==="evento"?"este evento":it.k==="d"||it.k==="b"?"esta nota":"este elemento");
   $("#vSelQ").value="";pintarSelVin();if(!d.open)d.showModal();setTimeout(()=>{try{$("#vSelQ").focus()}catch(e){}},30)}
 function pintarSelVin(){const key=RSEL.key,q=$("#vSelQ").value,mod=RSEL.mod;
-  const mods=[...REL_ORD].filter(k=>k!=="t"||(S.ptar||[]).length).filter(k=>({d:S.diario,b:S.biblio,p:S.proy,t:S.ptar,m:S.mov,r:S.rec,v:S.venc,s:S.salud,f:S.fichas}[k]||[]).length);
+  const mods=REL_ORD.filter(k=>({d:S.diario,b:S.biblio,p:S.proy,t:S.ptar,m:S.mov,r:S.rec,v:S.venc,s:S.salud,f:S.fichas,ho:S.hogar,in:S.inventario,bo:S.bodega,bu:S.bodegaU}[k]||[]).length);
   $("#vSelM").innerHTML=[["","Todos"],...mods.map(k=>[k,REL_MOD[k][0]+" "+REL_MOD[k][1]])].map(([k,n])=>`<button type="button" class="chip vsel-m" role="radio" aria-checked="${k===mod}" data-vsm="${k}">${esc(n)}</button>`).join("");
   $("#vSelM").querySelectorAll("[data-vsm]").forEach(b=>b.onclick=()=>{RSEL.mod=b.dataset.vsm;pintarSelVin()});
   // lo ya vinculado aparece primero y marcado (también si no coincide con la búsqueda, para poder quitarlo)
   const ya=[...RSEL.ini].map(itemDe).filter(x=>x&&!x.priv&&(!mod||x.k===mod)&&(!q||normK(x.titulo+" "+(x.sub||"")).includes(normK(q))));
   const L=[...ya,...candRel(key,q,mod).filter(x=>!RSEL.ini.has(x.key))],grupos={};
   for(const x of L)(grupos[x.k]=grupos[x.k]||[]).push(x);
-  $("#vSelR").innerHTML=L.length?[...REL_ORD].filter(k=>grupos[k]).map(k=>`<div class="vsel-g"><h4>${REL_MOD[k][0]} ${esc(REL_MOD[k][1])}</h4>${grupos[k].map(x=>`<label class="vsel-o"><input type="checkbox" data-vsk="${esc(x.key)}" ${RSEL.pend.has(x.key)?"checked":""}><span><b>${esc(x.titulo)}</b><small class="muted">${esc([x.fecha?(typeof fechaLig==="function"?fechaLig(x.fecha):x.fecha):"",x.sub||"",RSEL.ini.has(x.key)?"ya vinculado":""].filter(Boolean).join(" · "))}</small></span></label>`).join("")}</div>`).join("")
+  $("#vSelR").innerHTML=L.length?REL_ORD.filter(k=>grupos[k]).map(k=>`<div class="vsel-g"><h4>${REL_MOD[k][0]} ${esc(REL_MOD[k][1])}</h4>${grupos[k].map(x=>`<label class="vsel-o"><input type="checkbox" data-vsk="${esc(x.key)}" ${RSEL.pend.has(x.key)?"checked":""}><span><b>${esc(x.titulo)}</b><small class="muted">${esc([x.fecha?(typeof fechaLig==="function"?fechaLig(x.fecha):x.fecha):"",x.sub||"",RSEL.ini.has(x.key)?"ya vinculado":""].filter(Boolean).join(" · "))}</small></span></label>`).join("")}</div>`).join("")
     :`<p class="small muted">${q?"No se encontraron registros con esas palabras.":"Escribe para buscar en todos los módulos; sin texto muestro lo de fechas cercanas."}</p>`;
   $("#vSelR").querySelectorAll("[data-vsk]").forEach(c=>c.onchange=()=>{c.checked?RSEL.pend.add(c.dataset.vsk):RSEL.pend.delete(c.dataset.vsk);contarSelVin()});contarSelVin()}
 function difSelVin(){const nu=[...RSEL.pend].filter(k=>!RSEL.ini.has(k)),qu=[...RSEL.ini].filter(k=>!RSEL.pend.has(k));return{nu,qu}}
@@ -59,7 +63,7 @@ function aplicarSelVin(){const key=RSEL.key,{nu,qu}=difSelVin();if(!nu.length&&!
     const ih=box.querySelector(".ih");if(ih){const b=ih.querySelector("b");if(b)b.textContent=`🔗 Relacionado con (${n})`;const s=ih.querySelector(".small.muted");if(s)s.textContent=n?"":"nada aún";
       const m=$("#vMas");if(m){m.textContent="＋ Vincular";m.classList.add("p");m.title="Vincular registros existentes (no copia ni mueve)";m.onclick=()=>abrirSelVin(key)}}
     box.classList.add("rel2");
-    box.querySelectorAll(":scope>.vrow").forEach(row=>{const a=row.querySelector("a.vlink[data-vk]");if(!a||row.querySelector(".vmod"))return;const k=a.dataset.vk[0],sp=a.querySelector("span:not(.vico)");
+    box.querySelectorAll(":scope>.vrow").forEach(row=>{const a=row.querySelector("a.vlink[data-vk]");if(!a||row.querySelector(".vmod"))return;const k=a.dataset.vk.slice(0,a.dataset.vk.indexOf(":")),sp=a.querySelector("span:not(.vico)");
       if(sp&&REL_MOD[k])sp.insertAdjacentHTML("afterbegin",`<span class="vmod">${esc(REL_MOD[k][1])}</span>`);
       const q=row.querySelector("[data-vq]");if(q&&!row.querySelector(".vver")){q.insertAdjacentHTML("beforebegin",`<button class="b s vver" type="button" title="Abrir el registro">Ver ›</button>`);row.querySelector(".vver").onclick=()=>a.click()}
       if(q){q.title="Quitar vínculo (no borra ninguno de los dos)";q.setAttribute("aria-label","Quitar vínculo")}});
