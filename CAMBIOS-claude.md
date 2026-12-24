@@ -169,3 +169,6 @@ Aprobado por JM (prefijos `ho`, `in`, `bo`, `bu`; Cursos queda para después). P
 - **compat.js**: `COMPAT.ver` 2 → 3. Una versión anterior que reciba estos datos avisa y no sincroniza; la versión A además conserva los vínculos.
 - Toca datos: nuevos tipos de vínculo (mismo formato de registro a/b/id/no/nota/creado) y compatVer 3. No cambia campos ni FORMATO.
 - Pruebas: `t_vinculos_b.py` (nueva; incluye la versión A 34b933c: conserva, avisa y no sincroniza) TODO OK. Suite completa (60 archivos) TODO OK. Versión 2026.12.24-editor2. `t_compat`, `t_bodega`, `t_bodega_compat` actualizadas a compatVer 3 (misma comprobación: los datos quedan con la versión actual) y OK.
+
+## Actualización más rápida en el celular (rama, sin publicar)
+- app.js: la app busca versión nueva cada vez que vuelve al frente (máx. una vez por minuto), no solo tras 30 min. En Android la app a veces se reanuda sin recargar y no veía la versión nueva. Versión 2026.12.24-editor3. Prueba: `t_vista.py` OK.
