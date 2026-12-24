@@ -127,3 +127,13 @@ Aprobado por JM: colecciones nuevas, subir compatVer, compartir con la pareja, c
 - `vista-limpia.css`: estilos del editor (fila de tipos sin estirarse: `flex:0 0 auto`) y accesos de «Más» del Inicio con el mismo mosaico que los cuatro principales (el texto se montaba sobre el ícono en el celular).
 - `hogar6.js`: la protección de cambios sin guardar encadena el `close()` existente (antes usaba el del navegador y anulaba otras protecciones).
 - Pruebas: nuevas `t_biblio4.py` (encabezado, tipos compactos, campos por tipo, título, barra de formato, Negrita aplica, secciones cerradas, privada al final, aviso de cambios, guardar, editar con «Guardar cambios» y 🗑, el aviso de Hogar sigue activo) y `t_inicio_mas.py` (mosaico y sin texto montado) TODO OK; suite completa (56 archivos) TODO OK.
+
+## Editor universal · fase 0 (rama feat/editor-universal, sin publicar)
+Decisiones aprobadas por JM (1–5 «Sí»).
+- **libretas.js**: el editor de Notas respeta los límites de cada colección (Diario 300/200 000; Biblioteca 400/300 000). Si se pasa, **no guarda ni recorta**: avisa, marca «Sin guardar» y al salir recuerda que lo último no se guardó.
+- **vinculos.js**: `ligar()` usa el id determinista `idVin()` (dos equipos crean el mismo id); si ese id ya fue borrado se usa `_2`, `_3`… `ligados()` ya mostraba cada par una vez; los duplicados históricos no se borran.
+- **Privacidad (vinculos.js, buscar.js)**: las notas privadas del Diario y la Biblioteca salen como «🔒 Nota privada» en relaciones y no aparecen en sugerencias, buscador de vínculos ni búsqueda global, **aunque estén abiertas con PIN**.
+- **Compatibilidad (vinculos.js)**: `migrarVinculos` conserva, sin mostrarlos, vínculos con claves de tipos futuros bien formadas (dos letras: `ho:`, `bo:`…). No se añade ningún tipo nuevo todavía (versión A).
+- **Nombres**: «📚 Copiar a la Biblioteca» (el botón dice «Mover» si se marca Mover), «📓 Mover al Diario» con confirmación que explica que sale de la Biblioteca, y «🔗 Vincular» como primera opción en el detalle de una nota (abre el buscador de relaciones).
+- Toca datos/guardado: límites del editor (solo deja de guardar texto fuera de límite) e id de vínculos nuevos. No cambia campos ni FORMATO.
+- Pruebas: `t_editor0.py` (nueva, TODO OK en 412 y 1280); `t_notas`, `t_notas2`, `t_biblio4`, `t_compat`, `t_compat_versiones`, `t_diabuscar`, `t_fxdiario`, `t_bodega_compat`: TODO OK.

@@ -9,7 +9,7 @@ const ocultoModo=k=>{const o=(typeof MODO_OCULTA!=="undefined"&&MODO_OCULTA[INI.
 function buscarTodo(q,max){const W=normK(q).split(/\s+/).filter(w=>w.length>=2);if(!W.length)return[];const out=[],num=/^\d[\d.,]*$/.test(q.trim())?parseNum(q):null;
   const prueba=(k,key,ico,tit,cuerpo,fecha,sub,extra)=>{if(ocultoModo(k))return;const T=normK(tit),C=normK(cuerpo);let sc=0;for(const w of W){const enT=T.includes(w);if(!enT&&!C.includes(w))return;sc+=enT?3:1}
     if(T.startsWith(W[0]))sc+=2;const r={k,key,ico,tit:tit||"(sin título)",sub,fecha:fecha||"",sc,cuerpo,...extra};out.push(r)};
-  const priv=x=>typeof verPriv==="function"&&verPriv(x);
+  const priv=x=>!!(x&&x.priv); // las privadas no se buscan, estén cerradas o abiertas con PIN (antes solo las cerradas)
   for(const x of S.biblio||[])if(!priv(x))prueba("b","b:"+x.id,bIco(x.tipo),x.titulo,[x.texto,x.url,x.doi,x.autores.join(" "),x.revista,x.etiquetas.join(" "),x.coleccion,(x.adjuntos||[]).map(a=>a.original||"").join(" ")].join(" "),diaLocal(x.creado),[x.coleccion&&"📂 "+x.coleccion,x.autores[0]&&x.autores[0].split(",")[0],x.anio].filter(Boolean).join(" · "));
 
   for(const e of S.diario||[]){if(e.oculto)continue;if(priv(e)){continue}prueba("d","d:"+e.id,e.tipo==="evento"?"📅":"📓",e.titulo||(e.texto||"").split("\n")[0].slice(0,90),[e.texto,e.lugar,(e.enlaces||[]).map(l=>l.url+" "+l.titulo).join(" ")].join(" "),e.fecha,[e.hora,e.lugar&&"📍 "+e.lugar].filter(Boolean).join(" · "))}

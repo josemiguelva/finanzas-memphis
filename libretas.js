@@ -141,10 +141,18 @@ function pintarTarNU(){try{if(NU.vis&&!NU.leer&&$("#nuVW")&&!$("#nuVW").hidden)v
 function autoAltoNU(){const X=$("#nuX");if(!X||innerWidth<800)return;X.style.height="auto";X.style.height=Math.max(260,X.scrollHeight+8)+"px"}
 // guardar solo
 function programarNU(){clearTimeout(NU.t);const st=$("#nuSt");if(st)st.textContent="Escribiendo…";NU.t=setTimeout(()=>{NU.t=null;guardarNU()},700)}
-function vaciarNU(){try{if($("#nuX")&&document.activeElement!==$("#nuX"))fijarFechasNU()}catch(e){}if(NU.t){clearTimeout(NU.t);NU.t=null;guardarNU()}}
-function asegurarNU(){const s=NU.ses;if(!s)return null;let x=nuObj(s.id);if(!x&&s.obj){x=s.obj;if(x.coleccion===NU_DIA){const e={id:x.id,tipo:"nota",titulo:"",texto:"",fecha:hoyISO(),hora:new Date().toTimeString().slice(0,5),franja:"",horaFin:"",fechaFin:"",todoDia:false,lugar:"",alertas:[],adjuntos:[],enlaces:[],creado:nuAhora(),editado:"",fijado:false,versiones:[]};(S.diario=S.diario||[]).push(e);x=pxDia(e)}else(S.biblio=S.biblio||[]).push(x);s.obj=null}return x}
-function guardarNU(){const s=NU.ses;if(!s||!$("#nuT"))return;const t=$("#nuT").value.trim().slice(0,400),tx=$("#nuX").value.slice(0,300000),lib=nuLibNorm($("#nuLib").value),et=[...new Set($("#nuEt").value.split(",").map(v=>v.replace(/^#/,"").trim()).filter(Boolean))].slice(0,30);
-  let x=nuObj(s.id);if(!x){if(!t&&!tx.trim())return;x=asegurarNU()}
+function vaciarNU(){try{if($("#nuX")&&document.activeElement!==$("#nuX"))fijarFechasNU()}catch(e){}if(NU.t){clearTimeout(NU.t);NU.t=null;guardarNU()}if(NU.ses&&NU.ses.avLim)aviso("⚠️ Lo último que escribiste en esta nota no se guardó porque pasa el límite de caracteres. Vuelve a la nota y acórtala, o copia el texto a otra nota.",9000)}
+function asegurarNU(){const s=NU.ses;if(!s)return null;let x=nuObjSes(s);if(!x&&s.obj){x=s.obj;if(x.coleccion===NU_DIA){const e={id:x.id,tipo:"nota",titulo:"",texto:"",fecha:hoyISO(),hora:new Date().toTimeString().slice(0,5),franja:"",horaFin:"",fechaFin:"",todoDia:false,lugar:"",alertas:[],adjuntos:[],enlaces:[],creado:nuAhora(),editado:"",fijado:false,versiones:[]};(S.diario=S.diario||[]).push(e);x=pxDia(e)}else(S.biblio=S.biblio||[]).push(x);s.obj=null}return x}
+// límites del registro de destino (Diario 300/200 000; Biblioteca 400/300 000): si se pasan, NO se guarda recortado; se avisa
+// y el texto sigue en el editor hasta que vuelva al límite. La sesión recuerda de qué colección es la nota (d o b).
+const NU_LIM={d:{t:300,x:200000,nom:"del Diario"},b:{t:400,x:300000,nom:"de la Biblioteca"}};
+function nuObjSes(s){if(s.k==="d"){const e=(S.diario||[]).find(y=>y.id===s.id&&y.tipo==="nota");return e?pxDia(e):undefined}if(s.k==="b")return(S.biblio||[]).find(y=>y.id===s.id);const x=nuObj(s.id);if(x)s.k=x.__dia?"d":"b";return x}
+function nuLimSes(s,x){return NU_LIM[x?(x.__dia?"d":"b"):(s.k||(s.obj&&s.obj.coleccion===NU_DIA?"d":"b"))]}
+function guardarNU(){const s=NU.ses;if(!s||!$("#nuT"))return;const t=$("#nuT").value.trim(),tx=$("#nuX").value,lib=nuLibNorm($("#nuLib").value),et=[...new Set($("#nuEt").value.split(",").map(v=>v.replace(/^#/,"").trim()).filter(Boolean))].slice(0,30);
+  let x=nuObjSes(s);const L=nuLimSes(s,x),st0=$("#nuSt");
+  if(t.length>L.t||tx.length>L.x){const msg=`⚠️ No se guardó: una nota ${L.nom} admite hasta ${L.t} caracteres de título y ${L.x.toLocaleString("es-CO")} de texto (tiene ${t.length} y ${tx.length.toLocaleString("es-CO")}). Acórtala o cópiala a otra nota.`;
+    if(st0)st0.textContent="⚠️ Sin guardar: pasa el límite";if(!s.avLim){s.avLim=true;aviso(msg)}return false}
+  s.avLim=false;if(!x){if(!t&&!tx.trim())return;x=asegurarNU();if(x)s.k=x.__dia?"d":"b"}
   const igual=x.titulo===t&&x.texto===tx&&(x.coleccion||"")===lib&&JSON.stringify(x.etiquetas||[])===JSON.stringify(et);if(igual&&x.editado)return;
   if(!s.ver&&(x.titulo||x.texto)&&(x.titulo!==t||x.texto!==tx)){(x.versiones=x.versiones||[]).push({t:x.editado||x.creado,titulo:x.titulo,texto:x.texto});x.versiones=x.versiones.slice(-30);s.ver=true}
   Object.assign(x,{titulo:t,texto:tx,coleccion:lib,etiquetas:et,editado:nuAhora()});changed();try{pintarTarNU()}catch(e){}
@@ -177,7 +185,7 @@ function masNU(){vaciarNU();const x=asegurarNU();if(!x){aviso("Escribe algo prim
     <button class="b" data-nm="mov">📓 Mover a libreta…</button>
     <button class="b" data-nm="dup">📄 Duplicar</button>
     <button class="b" data-nm="plant">📋 Guardar una copia como plantilla</button>
-    ${typeof alDiarioB==="function"?`<button class="b" data-nm="dia">📔 Pasar al Diario</button>`:""}
+    ${typeof alDiarioB==="function"?`<button class="b" data-nm="dia">📔 Mover al Diario</button>`:""}
     <button class="b" data-nm="del" style="color:var(--bad)">🗑 Borrar (va a la papelera)</button></div>`,[["Cerrar","",cerrar]]);
   const on=(k,f)=>{const b=document.querySelector(`[data-nm="${k}"]`);if(b)b.onclick=f};
   on("ficha",()=>{cerrar();if(x.__dia)editarD(x.id);else editarB(x.id);$("#dlg").addEventListener("close",()=>{if(TB.vista==="notas"&&MOD==="bib"){NU.ses={id:x.id,obj:null,ver:false};vNotasU()}},{once:true})});

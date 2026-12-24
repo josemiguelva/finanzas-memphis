@@ -6,9 +6,12 @@
 // =====================================================================================================
 "use strict";
 const RE_VK=/^[mdsvrfbpt]:[A-Za-z0-9_-]{1,64}$/;
+// Claves de tipos que esta versión aún no usa (dos letras: "ho:", "bo:", "vj:"…). Se conservan tal cual y no se muestran,
+// para que una versión más nueva pueda añadir tipos de vínculo sin que esta los borre al guardar o sincronizar.
+const RE_VK_FUT=/^[a-z]{2}:[A-Za-z0-9_-]{1,64}$/,vkOk=k=>RE_VK.test(k)||RE_VK_FUT.test(k);
 const idVin=(a,b)=>{const [x,y]=[a,b].sort();return"vi_"+hashTxt(x+"|"+y)+hashTxt(y+"#"+x)};
 function migrarVinculos(st,{ID}){const ah=new Date().toISOString(),s=(v,n)=>v==null?"":String(v).slice(0,n);
-  st.vinculos=(Array.isArray(st.vinculos)?st.vinculos:[]).filter(x=>x&&RE_VK.test(String(x.a))&&RE_VK.test(String(x.b))&&x.a!==x.b).map(x=>({id:ID.test(String(x.id))?String(x.id):uid(),a:String(x.a),b:String(x.b),no:x.no===true,nota:s(x.nota,300),creado:RE_DT.test(String(x.creado))?String(x.creado):ah})).slice(-20000);
+  st.vinculos=(Array.isArray(st.vinculos)?st.vinculos:[]).filter(x=>x&&vkOk(String(x.a))&&vkOk(String(x.b))&&x.a!==x.b).map(x=>({id:ID.test(String(x.id))?String(x.id):uid(),a:String(x.a),b:String(x.b),no:x.no===true,nota:s(x.nota,300),creado:RE_DT.test(String(x.creado))?String(x.creado):ah})).slice(-20000);
   // los gastos que Salud guardaba en r.movs pasan a ser vínculos (id fijo: dos equipos generan el mismo)
   for(const r of st.salud||[]){for(const mid of r.movs||[]){const a="s:"+r.id,b="m:"+mid,id=idVin(a,b);if(!st.vinculos.some(v=>v.id===id||(!v.no&&((v.a===a&&v.b===b)||(v.a===b&&v.b===a)))))st.vinculos.push({id,a,b,no:false,nota:"",creado:ah})}r.movs=[]}}
 const huellaVi=v=>JSON.stringify([v.a,v.b,v.no,v.nota]);
@@ -17,12 +20,12 @@ const huellasVi=L=>{const o={};for(const v of L||[])o[v.id]=huellaVi(v);return o
 // ---------------------------------------------------------------- qué es cada clave
 function itemDe(key){if(!RE_VK.test(key))return null;const k=key[0],id=key.slice(2);let o,t="",f="",sub="",ico="";
   if(k==="m"){o=S.mov.find(x=>x.id===id);if(!o)return null;t=o.estab||o.desc||o.concepto||"Movimiento";f=o.fecha;sub=`${fmt(o.valor)} · ${o.categoria||o.tipo}`;ico=typeof icoCat==="function"?icoCat(o.categoria||""):"💰"}
-  else if(k==="d"){o=(S.diario||[]).find(x=>x.id===id);if(!o)return null;t=o.titulo||(o.texto||"").split("\n")[0].slice(0,80)||"Nota";f=o.fecha;sub=(o.hora||"")+(o.lugar?" · 📍 "+o.lugar:"");ico=o.tipo==="evento"?"📅":"📓"}
+  else if(k==="d"){o=(S.diario||[]).find(x=>x.id===id);if(!o)return null;if(o.priv){t="🔒 Nota privada";f=o.fecha;sub=o.hora||"";ico="🔒";return{key,k,id,o,titulo:t,fecha:f,sub,ico,priv:true}}t=o.titulo||(o.texto||"").split("\n")[0].slice(0,80)||"Nota";f=o.fecha;sub=(o.hora||"")+(o.lugar?" · 📍 "+o.lugar:"");ico=o.tipo==="evento"?"📅":"📓"}
   else if(k==="s"){o=(S.salud||[]).find(x=>x.id===id);if(!o)return null;t=o.titulo;f=o.fecha;sub=o.personas.map(nomPer).join(", ");ico=sIco(o.tipo)}
   else if(k==="v"){o=(S.venc||[]).find(x=>x.id===id);if(!o)return null;t=o.titulo;f=o.vence;sub=o.tipo;ico="⏰"}
   else if(k==="r"){o=(S.rec||[]).find(x=>x.id===id);if(!o)return null;t=o.nombre;f="";sub="Cobro recurrente";ico="🔁"}
   else if(k==="f"){o=(S.fichas||[]).find(x=>x.id===id);if(!o)return null;t=o.nombre;sub=o.tipo==="persona"?(datosP(o).rel||"Persona"):o.tipo==="lugar"?"Lugar":"Tema";ico=o.tipo==="persona"?"👤":o.tipo==="lugar"?"📍":"🏷️"}
-  else if(k==="b"){o=(S.biblio||[]).find(x=>x.id===id);if(!o)return null;t=o.titulo;f=diaLocal(o.creado);sub=typeof bTipoNom==="function"?bTipoNom(o.tipo):"Biblioteca";ico=typeof bIco==="function"?bIco(o.tipo):"📚"}
+  else if(k==="b"){o=(S.biblio||[]).find(x=>x.id===id);if(!o)return null;if(o.priv)return{key,k,id,o,titulo:"🔒 Nota privada",fecha:diaLocal(o.creado),sub:"Biblioteca",ico:"🔒",priv:true};t=o.titulo;f=diaLocal(o.creado);sub=typeof bTipoNom==="function"?bTipoNom(o.tipo):"Biblioteca";ico=typeof bIco==="function"?bIco(o.tipo):"📚"}
   else if(k==="p"){o=(S.proy||[]).find(x=>x.id===id);if(!o)return null;t=o.corto||o.nombre;f=o.inicio||"";sub="Proyecto · "+(o.corto?o.nombre+" · ":"")+(o.area||"");ico="🎯"}
   else if(k==="t"){o=(S.ptar||[]).find(x=>x.id===id);if(!o)return null;const p=(S.proy||[]).find(x=>x.id===o.proy);t=o.titulo;f=o.fin||o.inicio||"";sub=(typeof PT_TIPOS!=="undefined"&&PT_TIPOS[o.tipo]?PT_TIPOS[o.tipo][1]:"Tarea")+(p?" · "+(p.corto||p.nombre):"");ico=typeof PT_TIPOS!=="undefined"&&PT_TIPOS[o.tipo]?PT_TIPOS[o.tipo][0]:"☑️"}
   return{key,k,id,o,titulo:t,fecha:f,sub,ico}}
@@ -32,7 +35,10 @@ function ligados(key){const out=[],vistos=new Set();for(const v of S.vinculos||[
 const nLigados=key=>ligados(key).length;
 const descartado=(a,b)=>(S.vinculos||[]).some(v=>v.no&&((v.a===a&&v.b===b)||(v.a===b&&v.b===a)));
 function ligar(a,b,no){if(a===b)return;S.vinculos=S.vinculos||[];const ex=S.vinculos.find(v=>(v.a===a&&v.b===b)||(v.a===b&&v.b===a));if(ex){if(ex.no===!!no)return;quitarVin(ex)}
-  S.vinculos.push({id:uid(),a,b,no:!!no,nota:"",creado:new Date().toISOString()});changed()}
+  S.vinculos.push({id:idVinNuevo(a,b),a,b,no:!!no,nota:"",creado:new Date().toISOString()});changed()}
+// id determinista: dos equipos que crean el mismo vínculo generan el mismo id (la fusión deja uno). Si ese id ya se borró
+// (hay marca en eliminados), se usa _2, _3…: volver a vincular un par sigue siendo posible y sigue siendo el mismo en todos los equipos.
+function idVinNuevo(a,b){const base=idVin(a,b),borr=new Set((S.eliminados||[]).map(x=>x.id)),usados=new Set((S.vinculos||[]).map(v=>v.id));let id=base,n=1;while((borr.has(id)||usados.has(id))&&n<500){n++;id=base+"_"+n}return id}
 function quitarVin(v){S.vinculos=S.vinculos.filter(x=>x!==v);(S.eliminados=S.eliminados||[]).push({id:v.id,fecha:new Date().toISOString()})}
 function desligar(a,b){for(const v of (S.vinculos||[]).filter(v=>!v.no&&((v.a===a&&v.b===b)||(v.a===b&&v.b===a))))quitarVin(v);changed()}
 function costoDe(L){const m=L.filter(x=>x.k==="m"),tot=m.reduce((a,x)=>a+gastoDe(x.o),0),por={};for(const x of m){const c=x.o.categoria||"Otros";por[c]=(por[c]||0)+gastoDe(x.o)}return{tot,por,n:m.length}}
@@ -47,7 +53,7 @@ function sugerirVin(key){const it=itemDe(key);if(!it||!it.fecha)return[];const o
     if(salud&&RE_SALUDMOV.test(t))p+=4;if(RE_TRANS.test(t)||/transporte/i.test(m.categoria||""))p+=(m.fecha>=ini&&m.fecha<=fin?3:salud&&dd(m.fecha)<=1?3:0);if(lug&&normK(t).includes(lug.split(" ")[0])&&lug.length>3)p+=3;
     if(it.k==="d"&&o.tipo==="evento"&&m.fecha===ini&&/restaur|almuerzo|comida|cafe|mercado/i.test(t+" "+(o.titulo||"")))p+=2;if(p>=5)c.push({key:"m:"+m.id,p})}
   if(it.k!=="s")for(const r of S.salud||[]){if(r.fecha<a||r.fecha>b)continue;let p=3-Math.min(3,dd(r.fecha));if(per.length&&r.personas.some(x=>per.includes(claveF(nomPer(x)))))p+=3;if(lug&&claveF(r.lugar||"")===lug)p+=3;if(it.k==="m"&&RE_SALUDMOV.test([o.estab,o.desc,o.categoria].join(" ")))p+=3;if(it.k==="m"&&RE_TRANS.test([o.estab,o.desc].join(" "))&&r.fecha===ini&&r.tipo==="cita")p+=2;if(p>=5)c.push({key:"s:"+r.id,p})}
-  if(it.k!=="d")for(const e of S.diario||[]){if(e.fecha<a||e.fecha>b)continue;let p=3-Math.min(3,dd(e.fecha));const pe=fichasDeEntrada(e).filter(f=>f.tipo==="persona").map(f=>claveF(f.nombre));if(per.length&&pe.some(x=>per.includes(x)))p+=3;if(lug&&claveF(e.lugar||"")===lug)p+=3;
+  if(it.k!=="d")for(const e of S.diario||[]){if(e.priv||e.fecha<a||e.fecha>b)continue;let p=3-Math.min(3,dd(e.fecha));const pe=fichasDeEntrada(e).filter(f=>f.tipo==="persona").map(f=>claveF(f.nombre));if(per.length&&pe.some(x=>per.includes(x)))p+=3;if(lug&&claveF(e.lugar||"")===lug)p+=3;
     if(it.k==="m"&&e.tipo==="evento"&&e.fecha===ini&&(RE_TRANS.test([o.estab,o.desc].join(" "))||(e.lugar&&normK([o.estab,o.desc].join(" ")).includes(normK(e.lugar).split(" ")[0]))))p+=2;if(p>=5)c.push({key:"d:"+e.id,p})}
   return c.filter(x=>!ya.has(x.key)&&x.key!==key&&!descartado(key,x.key)).sort((x,y)=>y.p-x.p).slice(0,8).map(x=>({...itemDe(x.key),p:x.p}))}
 
@@ -72,13 +78,13 @@ function pintarRel(){const box=$("#relBox");if(!box)return;const key=box.dataset
 function buscaVin(key){const q=normK($("#vQ").value),it=itemDe(key),f0=it&&it.fecha||hoyISO(),ya=new Set([key,...ligados(key).map(x=>x.key)]),res=[];
   const ok=t=>!q||q.split(/\s+/).every(w=>normK(t).includes(w)),cerca=f=>f?Math.abs(diasS(f0,f)):9999;
   for(const m of S.mov){const t=[m.estab,m.desc,m.concepto,m.categoria,m.nota,m.cuenta,String(m.valor)].join(" ");if((q||cerca(m.fecha)<=3)&&ok(t))res.push({key:"m:"+m.id,d:cerca(m.fecha)})}
-  for(const e of S.diario||[]){if((q||cerca(e.fecha)<=3)&&ok([e.titulo,e.texto,e.lugar].join(" ")))res.push({key:"d:"+e.id,d:cerca(e.fecha)})}
+  for(const e of S.diario||[]){if(!e.priv&&(q||cerca(e.fecha)<=3)&&ok([e.titulo,e.texto,e.lugar].join(" ")))res.push({key:"d:"+e.id,d:cerca(e.fecha)})}
   for(const p of S.proy||[])if(ok(p.nombre+" "+(p.corto||"")+" "+p.area+" "+(p.desc||"")))res.push({key:"p:"+p.id,d:q?0:5000});for(const t of S.ptar||[])if(q&&ok(t.titulo+" "+(t.desc||"")))res.push({key:"t:"+t.id,d:cerca(t.fin||t.inicio)});
   for(const r of S.salud||[]){if((q||cerca(r.fecha)<=3)&&ok([r.titulo,r.texto,r.personas.join(" "),r.sintomas.join(" "),r.lugar].join(" ")))res.push({key:"s:"+r.id,d:cerca(r.fecha)})}
   for(const v of S.venc||[])if(q&&ok([v.titulo,v.comercio,v.tipo].join(" ")))res.push({key:"v:"+v.id,d:cerca(v.vence)});
   for(const r of S.rec||[])if(q&&ok(r.nombre))res.push({key:"r:"+r.id,d:5000});
   for(const f of S.fichas||[])if(q&&ok([f.nombre,...f.alias].join(" ")))res.push({key:"f:"+f.id,d:-1});
-  for(const b of S.biblio||[])if(q&&ok([b.titulo,b.texto,(b.etiquetas||[]).join(" ")].join(" ")))res.push({key:"b:"+b.id,d:6000});
+  for(const b of S.biblio||[])if(!b.priv&&q&&ok([b.titulo,b.texto,(b.etiquetas||[]).join(" ")].join(" ")))res.push({key:"b:"+b.id,d:6000});
   const L=res.filter(x=>!ya.has(x.key)).sort((a,b)=>a.d-b.d).slice(0,40).map(x=>itemDe(x.key)).filter(Boolean);
   $("#vRes").innerHTML=L.length?L.map(x=>`<div class="vrow"><span class="vico">${x.ico}</span><span style="flex:1"><b>${esc(x.titulo)}</b><br><span class="small muted">${x.fecha?"<b>"+esc(typeof fechaLig==="function"?fechaLig(x.fecha):x.fecha)+"</b> · ":""}${esc(x.sub||"")}</span></span>${x.k==="m"?`<span class="vval">${fmt(x.o.valor)}</span>`:""}<button class="b s p" data-vadd="${esc(x.key)}">Ligar</button></div>`).join(""):`<p class="small muted">${q?"Nada con esas palabras.":"Escribe para buscar en todo; sin texto muestro lo de esos días."}</p>`;
   $("#vRes").querySelectorAll("[data-vadd]").forEach(b=>b.onclick=()=>{ligar(key,b.dataset.vadd);const q0=$("#vQ").value;pintarRel();$("#vPick").hidden=false;$("#vQ").value=q0;buscaVin(key)})}
@@ -93,3 +99,6 @@ function chipVin(key){const L=ligados(key);if(!L.length)return"";const c=costoDe
 // en fichas de persona, lugar o tema: lo ligado directamente
 function ligadosFichaHtml(f){const L=ligados("f:"+f.id);if(!L.length)return"";const c=costoDe(L);
   return`<div class="card"><h2>🔗 Ligado a ${esc(f.nombre)}</h2>${c.n?`<div class="small vtot">💰 <b>${fmt(c.tot)}</b> en ${c.n} gastos</div>`:""}${L.map(x=>filaVin(x)).join("")}</div>`}
+// 🔗 Vincular: abre el buscador de relaciones del elemento (la opción recomendada frente a copiar o mover)
+function abrirVincular(key){const abre=()=>{const box=$("#relBox"),v=$("#vMas"),p=$("#vPick");if(!box||box.dataset.key!==key||!v||!p)return false;box.scrollIntoView({block:"nearest"});if(p.hidden)v.click();else{const q=$("#vQ");if(q)q.focus()}return true};
+  if(abre())return;if(typeof abrirItem==="function")abrirItem(key);let n=0;const t=setInterval(()=>{if(abre()||++n>20)clearInterval(t)},100)}

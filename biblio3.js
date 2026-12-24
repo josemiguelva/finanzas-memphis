@@ -49,7 +49,7 @@ function fechaB(ids){const X=ids.map(id=>(S.biblio||[]).find(y=>y.id===id)).filt
     <p class="small muted">Sin hora, cada uno conserva la suya.</p>`,[["Cancelar","",cerrar],["Cambiar","p",()=>{const f=$("#cfF").value,hh=$("#cfH").value;if(!f)return;cerrar();
       conDeshacer(`📅 Fecha cambiada (${X.length})`,()=>{const ah=new Date().toISOString();for(const x of X){const d=new Date(x.creado||ah),h=hh||String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");x.creado=new Date(f+"T"+h+":00").toISOString();x.editado=ah}changed();render()})}]])}
 function alDiarioB(ids){const X=ids.map(id=>(S.biblio||[]).find(y=>y.id===id)).filter(x=>x&&!bloqB(x));if(!X.length)return;
-  if(!confirm(`¿Pasar ${X.length} elemento${X.length>1?"s":""} al Diario, cada uno en su fecha?`))return;
+  if(!confirm(`¿Mover ${X.length} elemento${X.length>1?"s":""} al Diario, cada uno en su fecha?\n\nSale${X.length>1?"n":""} de la Biblioteca (queda${X.length>1?"n":""} en la papelera). Si solo quieres relacionarlo${X.length>1?"s":""}, usa «🔗 Vincular».`))return;
   conDeshacer(`📓 ${X.length} al Diario`,()=>{for(const x of X){const t=[x.texto,x.url&&!String(x.texto||"").includes(x.url)?x.url:"",(x.etiquetas||[]).length?x.etiquetas.map(e=>"#["+e+"]").join(" "):""].filter(Boolean).join("\n\n"),d=new Date(x.creado||Date.now());
       (S.diario=S.diario||[]).push(entradaDiario({titulo:tituloVacio(x.titulo)?"":x.titulo,texto:t,fecha:fechaDeB(x),hora:String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"),adjuntos:(x.adjuntos||[]).slice(),creado:x.creado}));borrarConPapelera("biblio",x.id)}
     BV.sel.clear();BV.selOn=false;changed();render()});aviso("📓 Quedaron en el Diario, en su fecha")}
@@ -67,7 +67,7 @@ document.addEventListener("dblclick",ev=>{const sp=ev.target.closest&&ev.target.
 // ---------------------------------------------------------------- barra de selección, menú y gestos
 window.addEventListener("load",()=>{
   if(typeof barraSel==="function"){const bs=barraSel;barraSel=function(L){let h=bs.apply(this,arguments);const n=BV.sel.size;if(!n)return h;
-      return h.replace('<button class="b s" data-bva="est">',`${n>1?'<button class="b s" data-bva="agr" title="Juntar en una sola entrada">🔗 Agrupar</button>':""}<button class="b s" data-bva="fecha">📅 Fecha</button><button class="b s" data-bva="dia" title="Pasar al Diario, cada uno en su fecha">📓 Al Diario</button><button class="b s" data-bva="est">`)}}
+      return h.replace('<button class="b s" data-bva="est">',`${n>1?'<button class="b s" data-bva="agr" title="Juntar en una sola entrada">🔗 Agrupar</button>':""}<button class="b s" data-bva="fecha">📅 Fecha</button><button class="b s" data-bva="dia" title="Mover al Diario, cada uno en su fecha (sale de la Biblioteca)">📓 Mover al Diario</button><button class="b s" data-bva="est">`)}}
   const as=window.accionSel;if(typeof as==="function")window.accionSel=function(a){const ids=[...BV.sel];
     if(a==="agr")return unirEnUnoB(ids);if(a==="fecha")return fechaB(ids);if(a==="dia")return alDiarioB(ids);
     if(a==="etq"||a==="col"||a==="est")armarDeshacer({etq:"🏷 Etiquetas aplicadas",col:"📂 Colección cambiada",est:"Estado cambiado"}[a]);
@@ -75,7 +75,7 @@ window.addEventListener("load",()=>{
     return as.apply(this,arguments)};
   if(typeof accionesB==="function"){const ab=accionesB;accionesB=function(x){const A=ab.apply(this,arguments);
       for(const it of A)if(Array.isArray(it)&&/Mover a colección|Etiquetar/.test(it[1])){const f=it[2];it[2]=()=>{armarDeshacer(/Etiq/.test(it[1])?"🏷 Etiquetas cambiadas":"📂 Colección cambiada");return f()}}
-      const i=A.findIndex(it=>it==="—");const extra=[["📅","Cambiar fecha…",()=>fechaB([x.id])],["🔗","Agrupar con otros…",()=>{BV.selOn=true;BV.sel.clear();BV.sel.add(x.id);if(MOD==="bib")render();aviso("Marca los otros y toca «🔗 Agrupar»")}],["📓","Pasar al Diario",()=>alDiarioB([x.id])]];
+      const i=A.findIndex(it=>it==="—");const extra=[["📅","Cambiar fecha…",()=>fechaB([x.id])],["🔗","Agrupar con otros…",()=>{BV.selOn=true;BV.sel.clear();BV.sel.add(x.id);if(MOD==="bib")render();aviso("Marca los otros y toca «🔗 Agrupar»")}],["📓","Mover al Diario",()=>alDiarioB([x.id])]];
       A.splice(i<0?A.length:i,0,...extra);
       const del=A.find(it=>Array.isArray(it)&&it[1]==="Borrar");if(del)del[2]=()=>{if(!confirm("¿Borrar «"+(x.titulo||"esto")+"»?"))return;conDeshacer("🗑 Borrado",()=>{borrarConPapelera("biblio",x.id);render()})};return A}}
   // Clic derecho sobre cualquier elemento de las vistas de la Biblioteca (lista, tabla, fichas, galería, tablero)
