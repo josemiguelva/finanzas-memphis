@@ -8,7 +8,9 @@ async def c(pg,W):
   await pg.evaluate('()=>{window.confirm=()=>true;irModulo("dia");render();editarD(null,{tipo:"nota"})}'); await pg.wait_for_timeout(600)
   check(await pg.evaluate('!!$("#dscT")&&$("#dscT").getAttribute("aria-pressed")==="false"'),f'[{W}] el editor del Diario trae el interruptor 🕶')
   await pg.fill('#deT','Secreto Z'); await pg.fill('#deX','contenido muy reservado de prueba\n- [ ] tarea reservada de prueba')
-  await pg.evaluate('()=>$("#dscT").click()'); check('Discreta' in await pg.inner_text('#dscT'),f'[{W}] al tocarlo dice «🕶 Discreta»')
+  await pg.evaluate('()=>$("#dscT").click()'); check(await pg.evaluate('$("#dscT").getAttribute("aria-pressed")==="true"&&$("#dscT").classList.contains("on")'),f'[{W}] al tocarlo queda resaltado (activado)')
+  r=await pg.evaluate('(()=>{const b=$("#dscT").getBoundingClientRect(),d=$("#dlg").getBoundingClientRect();return [Math.round(b.right),Math.round(Math.min(d.right,innerWidth))]})()')
+  check(r[0]<=r[1],f'[{W}] el botón 🕶 cabe en la barra del editor (borde {r[0]} ≤ {r[1]})')
   check(await pg.evaluate('!document.querySelector("#dlg .dsc-x,#dlg .dsc-v")'),f'[{W}] en el editor se ve todo')
   await pg.evaluate('()=>document.querySelector("#dlgF button.p").click()'); await pg.wait_for_timeout(600)
   e=await pg.evaluate('(()=>{const e=S.diario.find(x=>x.titulo==="Secreto Z");return e?[e.id,!!e.disc]:null})()')
@@ -55,7 +57,7 @@ DATOS='''{diario:[{id:"dz9",tipo:"nota",titulo:"Discreta Z",texto:"x",fecha:"202
 async def anterior(pg,W):
   r=await pg.evaluate('''()=>{const st=Object.assign(structuredClone(S),'''+DATOS+''');const m=migrar(st);return m.diario.find(x=>x.id==="dz9").disc}''')
   check(r is True,f'[{W}] la versión anterior publicada conserva la marca al cargar y guardar')
-correr(8984,c,(412,1280))
+correr(8984,c,(360,412,1280))
 tmp=tempfile.mkdtemp(prefix='memphis_ref_');data=subprocess.run(['git','archive',REF],cwd=base.ROOT,capture_output=True,check=True).stdout
 tarfile.open(fileobj=io.BytesIO(data)).extractall(tmp)
 raiz=base.ROOT;base.ROOT=tmp

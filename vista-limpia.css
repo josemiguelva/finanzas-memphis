@@ -276,3 +276,11 @@ dialog.vsel::backdrop{background:rgba(0,0,0,.35)}
 /* en las tarjetas del Diario, la marca 🕶 va junto al título */
 .it.dsc-v::after{content:none}
 .it.dsc-v .ih b::after{content:" 🕶";opacity:.75;font-weight:400}
+/* el resumen del clima nunca pasa del ancho de la pantalla; en el celular sin la descripción (el ícono ya la dice) */
+.cli-box{display:flex;min-width:0;max-width:100%}
+.cli-chip{min-width:0;max-width:100%;box-sizing:border-box;overflow:hidden}
+.cli-chip .cli-tx{flex:1 1 auto}
+@media (max-width:600px){.cli-chip .cli-cond{display:none}}
+/* 🕶 en el editor: solo el ícono, como los demás de la barra; resaltado cuando está activo */
+.dsc-tg{margin-left:2px;padding-inline:10px;flex:0 0 auto}
+.dsc-tg.on{background:var(--pri);color:#fff;border-color:var(--pri)}

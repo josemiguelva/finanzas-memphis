@@ -52,7 +52,7 @@ function dscVelo(k,id){const o=dscObj(k,id),B=$("#dlgB");if(!o||!o.disc||!B||!$(
 const DSCE={on:false,k:""};
 function dscEditor(k,o){const H=$("#dlgH");if(!H||$("#dscT"))return;DSCE.k=k;DSCE.on=!!(o&&o.disc);
   H.insertAdjacentHTML("beforeend",'<button type="button" class="b s dsc-tg" id="dscT"></button>');const b=$("#dscT");
-  const pinta=()=>{b.textContent=DSCE.on?"🕶 Discreta":"🕶";b.setAttribute("aria-pressed",DSCE.on?"true":"false");dscCl(b,"on",DSCE.on);
+  const pinta=()=>{b.textContent="🕶";b.setAttribute("aria-label",DSCE.on?"Discreta (activado)":"Marcar como discreta");b.setAttribute("aria-pressed",DSCE.on?"true":"false");dscCl(b,"on",DSCE.on);
     b.title=DSCE.on?"Discreta: en las listas solo se ve el título; el contenido, al tocarla. Toca para quitar":"Marcar como discreta: en las listas solo se verá el título (no es privada ni cifra)"};
   b.onclick=ev=>{ev.preventDefault();ev.stopPropagation();DSCE.on=!DSCE.on;pinta()};pinta()}
 window.addEventListener("load",()=>{

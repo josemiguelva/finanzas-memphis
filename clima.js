@@ -30,7 +30,7 @@ async function cliDatos(l,forzar){const c=cliLee(CLI_C),clave=cliR(l.lat)+","+cl
 function cliProxLluvia(d){const a=(d.ahora||"").slice(0,13);const H=d.h.filter(([t])=>t.slice(0,13)>=a).slice(0,12);const x=H.find(([,p])=>p>=50);return x?{hora:x[0].slice(11,16),p:x[1]}:null}
 function cliHtml(l,d){const [ic,txt]=CLI_COD[d.cod]||["🌡",""],pl=cliProxLluvia(d);
   return`<button type="button" class="cli-chip" id="cliAbre" aria-haspopup="true" title="Clima en ${esc(l.nom)} · toca para el pronóstico por hora y por semana">
-    <span class="cli-ic" aria-hidden="true">${ic}</span><b>${d.t}°</b><span class="cli-tx">${esc(txt)} · ${d.max}°/${d.min}°${d.ll?` · 💧 ${d.ll} %`:""}${pl?` · lluvia ~${esc(pl.hora)}`:""}</span><span class="cli-lu">${esc(l.nom)}</span></button>`}
+    <span class="cli-ic" aria-hidden="true">${ic}</span><b>${d.t}°</b><span class="cli-tx"><span class="cli-cond">${esc(txt)} · </span>${d.max}°/${d.min}°${d.ll?` · 💧 ${d.ll} %`:""}${pl?` · lluvia ~${esc(pl.hora)}`:""}</span><span class="cli-lu">${esc(l.nom)}</span></button>`}
 async function cliPintar(forzar){const box=$("#cliBox");if(!box)return;const l=cliLugar(),cfg=cliLee(CLI_K);
   if(cfg&&cfg.on===false){box.innerHTML="";return}
   if(!l){box.innerHTML=`<button type="button" class="cli-chip cli-vacio" id="cliCfg">🌤 Ver el clima aquí · elegir lugar</button>`;box.querySelector("#cliCfg").onclick=cliConfig;return}

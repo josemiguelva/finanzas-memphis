@@ -15,6 +15,8 @@ async def c(pg,W):
   l=await pg.evaluate('JSON.parse(localStorage.getItem("memphisClima"))')
   check(l['nom']=='Teusaquillo' and l['lat']==4.64 and l['lon']==-74.08,f'[{W}] el lugar se guarda en el equipo con coordenadas redondeadas {l}')
   check(await pg.evaluate('!JSON.stringify(S).includes("memphisClima")&&!("clima" in S)'),f'[{W}] el lugar no entra en tus datos cifrados ni se sincroniza')
+  r=await pg.evaluate('(()=>{const b=$("#cliBox .cli-chip").getBoundingClientRect();return [Math.round(b.right),innerWidth]})()')
+  check(r[0]<=r[1],f'[{W}] el resumen del clima no se sale de la pantalla (borde {r[0]} ≤ {r[1]})')
   t=await pg.inner_text('#cliBox')
   check('14°' in t and '19°/9°' in t and '70 %' in t and 'lluvia ~' in t,f'[{W}] el resumen muestra ahora, máx./mín., lluvia y la próxima hora con lluvia «{t}»')
   us=[u for u in await pg.evaluate('window.__f') if 'open-meteo' in u]
@@ -30,4 +32,4 @@ async def c(pg,W):
   await pg.evaluate('()=>{cliConfig();$("#cliOn").checked=false;[...document.querySelectorAll("#dlgF button")].find(b=>b.textContent==="Guardar").click()}'); await pg.wait_for_timeout(300)
   check((await pg.inner_text('#cliBox')).strip()=='',f'[{W}] se puede apagar')
   await pg.evaluate('()=>{localStorage.removeItem("memphisClima");localStorage.removeItem("memphisClimaCache")}')
-correr(8987,c,(412,1280))
+correr(8987,c,(360,412,1280))

@@ -195,3 +195,8 @@ Aprobado por JM (prefijos `ho`, `in`, `bo`, `bu`; Cursos queda para después). P
 - Con la app quieta: 0–3 cambios en 1,2 s (antes cientos).
 
 Versión 2026.12.24-disc1. Pruebas: `t_discreto.py` (reescrita; incluye la versión publicada b942eae) y `t_quieto.py` (nueva) TODO OK en 412 y 1280. Suite completa TODO OK, sin fallos.
+
+## Arreglos de ancho en el celular (rama, sin publicar)
+- Clima: el resumen ya no se sale de la pantalla; en el celular se omite la descripción (el ícono ya la dice) y lo demás se recorta con «…» si no cabe.
+- 🕶 en el editor: solo el ícono, como los demás botones de la barra; resaltado cuando está activo (antes «🕶 Discreta» se perdía en el borde).
+- Versión 2026.12.24-disc2. Pruebas: `t_clima.py` y `t_discreto.py` con comprobación de bordes en 360, 412 y 1280: TODO OK.
