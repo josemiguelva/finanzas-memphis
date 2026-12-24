@@ -92,6 +92,6 @@ window.addEventListener("load",()=>{
       setTimeout(()=>{if($("#dlg").open&&$("#ho6m"))HO6.ok=false},0)})}
   // cambios sin guardar: confirmar antes de cerrar (Cancelar, deslizar, Esc)
   // «cerrar» es una constante: se protege el close() del diálogo (lo usan Cancelar, deslizar y tocar fuera)
-  const D=$("#dlg");if(D){const c0=HTMLDialogElement.prototype.close;D.close=function(){if(v6Sucio()&&!confirm("Tienes cambios sin guardar en esta actividad. ¿Descartarlos?"))return;return c0.apply(this,arguments)}}
+  const D=$("#dlg");if(D){const c0=D.close;D.close=function(){if(v6Sucio()&&!confirm("Tienes cambios sin guardar en esta actividad. ¿Descartarlos?"))return;return c0.apply(this,arguments)}}
   if(D)D.addEventListener("cancel",ev=>{if(v6Sucio()&&!confirm("Tienes cambios sin guardar en esta actividad. ¿Descartarlos?"))ev.preventDefault()});
 });

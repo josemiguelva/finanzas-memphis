@@ -189,3 +189,21 @@ body[data-mod="ini"] .iqbox.busca .caprow #iq{flex:1 1 auto;min-width:0}
 #dlg:has(#boEdM) #dlgB label:not(.iaP)>input:not([type=checkbox]):not([type=radio]),#dlg:has(#boEdM) #dlgB label:not(.iaP)>select,#dlg:has(#boEdM) #dlgB label:not(.iaP)>textarea{width:100%;box-sizing:border-box;min-width:0}
 #dlg:has(#boEdM) #dlgB .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .bo-rap .b.s{min-width:44px}
+/* Inicio: los accesos de «Más» con el mismo mosaico que los cuatro principales (ícono arriba, texto debajo, sin montarse) */
+body[data-mod="ini"] .iacc.vl-tiles>.vl-otros>.b{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:76px;min-height:64px;border-radius:14px}
+body[data-mod="ini"] .iacc.vl-tiles>.b,body[data-mod="ini"] .iacc.vl-tiles>.vl-otros>.b{text-align:center;white-space:normal;line-height:1.15;overflow-wrap:anywhere}
+body[data-mod="ini"] .iacc.vl-tiles>.vl-otros>.b svg{flex:0 0 auto}
+@media (max-width:640px){body[data-mod="ini"] .iacc.vl-tiles>.vl-otros>.b{min-width:0;font-size:12.5px;padding:6px 2px}}
+/* 📚 Biblioteca 4: editor de notas con el formato moderno */
+#dlgB .b4-tipos{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto;gap:6px;padding:2px 2px 6px;scrollbar-width:thin;background:none!important}
+#dlgB .b4-tipos>button{flex:0 0 auto;display:inline-flex!important;flex-direction:row!important;align-items:center;gap:6px;white-space:nowrap;min-height:40px;padding:6px 12px!important;border:1px solid var(--line)!important;border-radius:999px!important;background:var(--chip)!important;color:var(--ink)!important;font-size:14px}
+#dlgB .b4-tipos>button svg{width:18px;height:18px}
+#dlgB .b4-tipos>button.on{border-color:var(--pri)!important;color:var(--pri)!important;background:color-mix(in srgb,var(--pri) 12%,var(--card))!important;font-weight:600}
+#dlgB .b4-tit{display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--mut);margin-top:6px}
+#dlgB .b4-tit input{color:var(--ink);font-size:16px}
+#dlgB .b4-tb{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto;gap:4px;align-items:center;scrollbar-width:thin}
+#dlgB .b4-tb>*{flex:0 0 auto;white-space:nowrap}
+#dlgB .b4-priv{margin-top:10px}
+#dlgB .b4-tipos{align-items:center!important;grid-template-columns:none!important}#dlgB .b4-tipos>button{height:40px!important;min-height:0!important;width:auto!important;max-width:none!important;aspect-ratio:auto!important}
+#dlgB .b4-tipos{height:auto!important;min-height:0!important;max-height:none!important;border:0!important;padding:2px 2px 6px!important;grid-auto-rows:auto!important}
+#dlgB .b4-tipos{flex:0 0 auto!important}
