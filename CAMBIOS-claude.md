@@ -233,3 +233,7 @@ Versión 2026.12.24-disc1. Pruebas: `t_discreto.py` (reescrita; incluye la versi
 - JM no veía el confeti. Causa probable: el teléfono pide «reducir movimiento» (accesibilidad o ahorro de batería) y la app lo respetaba en silencio. Ahora el panel tiene «Animaciones: Automático / Siempre» (solo en este equipo, localStorage) e indica si el equipo pide reducir; en Automático, al tocar una celebración, un aviso explica cómo activarlo. Las partículas de la franja y el latido siguen el mismo ajuste.
 - Un lienzo de confeti que quedara trabado (la app pasó a segundo plano a mitad de la animación) ya no bloquea los siguientes; la animación se corta si la app pasa a segundo plano.
 - Versión 2026.12.24-fiestas3. Pruebas: `t_fiestas.py` ampliada (reducir movimiento, «siempre», lienzo trabado) TODO OK.
+
+## ↗ de la caja de Inicio (rama, sin publicar)
+- inicio.js: la flecha ↗ («guardar y abrir para completar») con la caja vacía no hacía nada en silencio. Ahora, vacía, abre el editor completo de algo nuevo (nota del Diario; evento, nota de la Biblioteca o gasto si se eligió ese tipo); con texto sigue guardando y abriendo. Descripción: «Abrir en grande…». Las otras ↗ de la app («Ver el tema completo», «Compartir…») funcionan.
+- Versión 2026.12.24-flecha1. Pruebas: `t_iqa.py` (nueva), `t_inicio_mas`, `t_vista` TODO OK.
