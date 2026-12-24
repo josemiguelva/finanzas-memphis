@@ -6,7 +6,9 @@ REF=os.environ.get('DISC_REF','b942eae')
 QUIETO='''async()=>{dscMarcar();await new Promise(r=>setTimeout(r,50));const ob=new MutationObserver(()=>{});ob.observe(document.documentElement,{subtree:true,childList:true,attributes:true});dscMarcar();const R=ob.takeRecords();ob.disconnect();return R.length}'''
 async def c(pg,W):
   await pg.evaluate('()=>{window.confirm=()=>true;irModulo("dia");render();editarD(null,{tipo:"nota"})}'); await pg.wait_for_timeout(600)
-  check(await pg.evaluate('!!$("#dscT")&&$("#dscT").getAttribute("aria-pressed")==="false"'),f'[{W}] el editor del Diario trae el interruptor 🕶')
+  check(await pg.evaluate('!!$("#dscT")&&$("#dscT").getAttribute("aria-pressed")==="false"&&$("#dscT").classList.contains("off")'),f'[{W}] el editor del Diario trae el botón 🕶, apagado')
+  r=await pg.evaluate('(()=>{const b=$("#dscT");return [!!b.closest("#mkBar"),!!b.parentElement.querySelector("[data-mkb]"),b.classList.contains("mkb"),!!b.querySelector("svg")]})()')
+  check(r==[True,True,True,True],f'[{W}] está junto a compartir y trabajo, con su mismo estilo y el ícono de gafas del paquete {r}')
   await pg.fill('#deT','Secreto Z'); await pg.fill('#deX','contenido muy reservado de prueba\n- [ ] tarea reservada de prueba')
   await pg.evaluate('()=>$("#dscT").click()'); check(await pg.evaluate('$("#dscT").getAttribute("aria-pressed")==="true"&&$("#dscT").classList.contains("on")'),f'[{W}] al tocarlo queda resaltado (activado)')
   r=await pg.evaluate('(()=>{const b=$("#dscT").getBoundingClientRect(),d=$("#dlg").getBoundingClientRect();return [Math.round(b.right),Math.round(Math.min(d.right,innerWidth))]})()')

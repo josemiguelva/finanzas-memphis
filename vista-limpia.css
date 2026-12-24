@@ -268,8 +268,6 @@ dialog.vsel::backdrop{background:rgba(0,0,0,.35)}
 /* 🕶 Discreto: se ve el título con la marca 🕶; el contenido no aparece hasta tocarlo */
 .dsc-x{display:none!important}
 .dsc-v::after{content:"🕶";margin-left:6px;font-size:.85em;opacity:.75;flex:0 0 auto;align-self:center}
-.dsc-tg{margin-left:6px;white-space:nowrap}
-.dsc-tg.on{background:var(--chip);color:var(--pri);border-color:var(--pri);font-weight:650}
 #dlgB.dsc-dlg>*:not(.dsc-velo){display:none!important}
 .dsc-velo{display:block;width:100%;margin:4px 0 10px;padding:18px 12px;border:1px dashed var(--line);border-radius:12px;background:var(--card);color:var(--mut);font:inherit;text-align:center;cursor:pointer}
 .dsc-velo b{color:var(--pri)}
@@ -281,6 +279,3 @@ dialog.vsel::backdrop{background:rgba(0,0,0,.35)}
 .cli-chip{min-width:0;max-width:100%;box-sizing:border-box;overflow:hidden}
 .cli-chip .cli-tx{flex:1 1 auto}
 @media (max-width:600px){.cli-chip .cli-cond{display:none}}
-/* 🕶 en el editor: solo el ícono, como los demás de la barra; resaltado cuando está activo */
-.dsc-tg{margin-left:2px;padding-inline:10px;flex:0 0 auto}
-.dsc-tg.on{background:var(--pri);color:#fff;border-color:var(--pri)}

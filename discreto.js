@@ -30,7 +30,7 @@ function dscPartes(row,o,ocultar){const tx=dscN(o.texto),ti=dscN(o.titulo||Strin
       if(t.length>=4&&tx.includes(t)&&!ti.includes(t)){ocultar.add(c);continue}   // todo este trozo viene del texto
       if(c.children.length)ver(c)}};
   ver(row)}
-function dscMarcar(){DSC.raf=0;if(!S)return;const I=dscIds(),hay=I.D.size||I.B.size;
+function dscMarcar(){DSC.raf=0;if(!S)return;if(DSCE.k&&$("#dlg")&&$("#dlg").open&&($("#deT")||$("#bT"))&&!$("#dscT"))dscBtn();const I=dscIds(),hay=I.D.size||I.B.size;
   if(!hay&&!document.querySelector(".dsc-v,.dsc-x,.dsc-dlg"))return;
   if(!document.querySelector("#dlgB .dsc-velo"))dscCl($("#dlgB"),"dsc-dlg",false);
   const enEd=!!($("#dlg")&&$("#dlg").open&&($("#deT")||$("#bT"))),filas=new Map(),ocultar=new Set();
@@ -50,18 +50,22 @@ function dscVelo(k,id){const o=dscObj(k,id),B=$("#dlgB");if(!o||!o.disc||!B||!$(
     B.querySelector(".dsc-velo").onclick=()=>{DSC.ok.add(key);B.querySelector(".dsc-velo").remove();dscCl(B,"dsc-dlg",false)}}}
 // interruptor 🕶 en los editores (Diario y Biblioteca); se guarda con el registro
 const DSCE={on:false,k:""};
-function dscEditor(k,o){const H=$("#dlgH");if(!H||$("#dscT"))return;DSCE.k=k;DSCE.on=!!(o&&o.disc);
-  H.insertAdjacentHTML("beforeend",'<button type="button" class="b s dsc-tg" id="dscT"></button>');const b=$("#dscT");
-  const pinta=()=>{b.textContent="🕶";b.setAttribute("aria-label",DSCE.on?"Discreta (activado)":"Marcar como discreta");b.setAttribute("aria-pressed",DSCE.on?"true":"false");dscCl(b,"on",DSCE.on);
-    b.title=DSCE.on?"Discreta: en las listas solo se ve el título; el contenido, al tocarla. Toca para quitar":"Marcar como discreta: en las listas solo se verá el título (no es privada ni cifra)"};
-  b.onclick=ev=>{ev.preventDefault();ev.stopPropagation();DSCE.on=!DSCE.on;pinta()};pinta()}
+// botón 🕶 igual a los de compartir y trabajo (.mkb, apagado/encendido), al lado de ellos
+function dscBtn(){const H=$("#dlgH");if(!H||$("#dscT"))return;const bar=$("#mkBar");
+  const html='<button type="button" class="mkb off" id="dscT">🕶</button>';
+  if(bar)bar.insertAdjacentHTML("beforeend",html);else H.insertAdjacentHTML("beforeend",'<span class="mkbar">'+html+'</span>');
+  const b=$("#dscT");b.onclick=ev=>{ev.preventDefault();ev.stopPropagation();DSCE.on=!DSCE.on;dscPintaBtn()};dscPintaBtn()}
+function dscPintaBtn(){const b=$("#dscT");if(!b)return;dscCl(b,"on",DSCE.on);dscCl(b,"off",!DSCE.on);b.setAttribute("aria-pressed",DSCE.on?"true":"false");
+  const t=DSCE.on?"Discreta: sí · en las listas solo se ve el título; el contenido, al tocarla · toca para cambiar":"Discreta: no · toca para que en las listas solo se vea el título (no es privada ni cifra)";
+  if(b.title!==t){b.title=t;b.setAttribute("aria-label",t)}}
+function dscEditor(k,o){DSCE.k=k;DSCE.on=!!(o&&o.disc);dscBtn()}
 window.addEventListener("load",()=>{
   new MutationObserver(dscPedir).observe(document.body,{childList:true,subtree:true});
   const ch=window.changed;if(typeof ch==="function")window.changed=function(){const r=ch.apply(this,arguments);dscPedir();return r};
   // abrir un detalle siempre parte oculto
   const vD=window.verD;if(typeof vD==="function")window.verD=function(id){DSC.ok.clear();const r=vD.apply(this,arguments);setTimeout(()=>dscVelo("d",id),0);return r};
   const vB=window.verB;if(typeof vB==="function")window.verB=function(id){DSC.ok.clear();const r=vB.apply(this,arguments);setTimeout(()=>dscVelo("b",id),0);return r};
-  const D=$("#dlg");if(D)D.addEventListener("close",()=>{DSC.ok.clear();dscCl($("#dlgB"),"dsc-dlg",false)});
+  const D=$("#dlg");if(D)D.addEventListener("close",()=>{DSC.ok.clear();DSCE.k="";dscCl($("#dlgB"),"dsc-dlg",false)});
   const eD=window.editarD;if(typeof eD==="function")window.editarD=function(id){const r=eD.apply(this,arguments);setTimeout(()=>{if($("#deT"))dscEditor("d",typeof id==="string"?dscObj("d",id):null)},0);return r};
   const eB=window.editarB;if(typeof eB==="function")window.editarB=function(id){const r=eB.apply(this,arguments);setTimeout(()=>{if($("#bT"))dscEditor("b",typeof id==="string"?dscObj("b",id):null)},0);return r};
   // el editor trabaja sobre una copia que luego se vuelca al registro: la marca se pone en la copia y se ajusta en el guardado

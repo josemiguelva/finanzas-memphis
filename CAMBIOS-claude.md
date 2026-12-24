@@ -200,3 +200,8 @@ Versión 2026.12.24-disc1. Pruebas: `t_discreto.py` (reescrita; incluye la versi
 - Clima: el resumen ya no se sale de la pantalla; en el celular se omite la descripción (el ícono ya la dice) y lo demás se recorta con «…» si no cabe.
 - 🕶 en el editor: solo el ícono, como los demás botones de la barra; resaltado cuando está activo (antes «🕶 Discreta» se perdía en el borde).
 - Versión 2026.12.24-disc2. Pruebas: `t_clima.py` y `t_discreto.py` con comprobación de bordes en 360, 412 y 1280: TODO OK.
+
+## 🕶 Botón igual a compartir y trabajo (rama, sin publicar)
+- discreto.js: el botón 🕶 del editor es un `.mkb` dentro de `#mkBar`, junto a compartir y trabajo, con su mismo apagado (gris tenue) y encendido (resaltado). Si la barra de marcas se rehace, se vuelve a poner sin perder el estado.
+- iconos.js: ícono «glasses» de Lucide (ISC) añadido al registrar el paquete lucide (los paquetes generados no lo traen; los demás paquetes usan este de respaldo) y 🕶 → glasses en el mapa de emojis.
+- Versión 2026.12.24-disc3. Pruebas: `t_discreto.py` (posición, estilo e ícono; 360/412/1280), `t_iconos`, `t_icopack`, `t_icotipo`, `t_icocolor`, `t_vista`, `t_fxdiario`, `t_editor1`, `t_biblio4`, `t_quieto`: TODO OK.
