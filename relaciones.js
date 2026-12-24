@@ -51,7 +51,7 @@ function difSelVin(){const nu=[...RSEL.pend].filter(k=>!RSEL.ini.has(k)),qu=[...
 function contarSelVin(){const{nu,qu}=difSelVin();$("#vSelN").textContent=`${RSEL.pend.size} vínculo${RSEL.pend.size===1?"":"s"} seleccionado${RSEL.pend.size===1?"":"s"}`+(nu.length||qu.length?` · ${nu.length?"+"+nu.length:""}${nu.length&&qu.length?" ":""}${qu.length?"−"+qu.length:""}`:"");$("#vSelA").disabled=!nu.length&&!qu.length}
 function aplicarSelVin(){const key=RSEL.key,{nu,qu}=difSelVin();if(!nu.length&&!qu.length){$("#vSel").close();return}
   for(const k of nu)ligar(key,k);for(const k of qu)desligar(key,k);changed();$("#vSel").close();
-  try{if($("#relBox")&&$("#relBox").dataset.key===key)pintarRel()}catch(e){}
+  try{if($("#relBox")&&$("#relBox").dataset.key===key)pintarRel()}catch(e){}try{if($("#edRel")&&typeof pintaRelEd==="function")pintaRelEd()}catch(e){}
   if(typeof deshacer==="function")deshacer(`🔗 ${nu.length?nu.length+" vinculado"+(nu.length>1?"s":""):""}${nu.length&&qu.length?" · ":""}${qu.length?qu.length+" quitado"+(qu.length>1?"s":""):""}`,()=>{for(const k of nu)desligar(key,k);for(const k of qu)ligar(key,k);changed();try{if($("#relBox")&&$("#relBox").dataset.key===key)pintarRel()}catch(e){}})}
 // el panel de siempre, con el encabezado y las filas del diseño nuevo (los ids vMas, vPick, vQ y vRes se conservan)
 (function(){const o=window.pintarRel;if(typeof o!=="function")return;

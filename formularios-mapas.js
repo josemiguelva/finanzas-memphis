@@ -18,7 +18,7 @@ function fxErrCampo(inp,msg){inp.classList.toggle("fx-mal",!!msg);inp.setAttribu
   if(msg){if(!m){m=document.createElement("span");m.className="fx-msg";inp.after(m)}m.textContent=msg}else if(m)m.remove()}
 
 // =============================================================== NOTAS Y EVENTOS (editarD)
-const FXD_SEC=[["fecha","cal","Fecha y hora"],["contexto","ctx","Contexto"],["recordatorios","campana","Recordatorios"],["relacionar","rel","Relacionar"],["adjuntos","clip","Adjuntos y multimedia"],["otros","mas","Otros"]];
+const FXD_SEC=[["fecha","cal","Fecha y hora"],["contexto","ctx","Contexto"],["recordatorios","campana","Recordatorios"],["relacionar","rel","Relacionado con"],["adjuntos","clip","Adjuntos y multimedia"],["otros","mas","Otros"]];
 function fxTipoD(){const b=document.querySelector("#dlgB [data-tp].on");return b?b.dataset.tp:"nota"}
 function fxDestinoD(el){const id=el.id||"",has=s=>!!(el.matches&&el.matches(s))||!!el.querySelector(s);
   if(el.classList.contains("fx-zona")||el.classList.contains("fx-secs")||el.classList.contains("fx-pie2"))return null;
@@ -33,6 +33,7 @@ function fxDestinoD(el){const id=el.id||"",has=s=>!!(el.matches&&el.matches(s))|
   if(el.classList.contains("gdesc"))return"editor";
   if(el.classList.contains("tb")||id==="deX"||id==="deV"||id==="deSug")return"editor";
   if(id==="edRel")return"relacionar";
+  if(id==="relBox"||el.classList.contains("edn-cnt"))return"editor"; // «Relacionado con (n) ＋ Vincular» del editor universal, debajo del texto
   if(has("#deFo")||id==="adjT"||id==="adjL"||id==="deEnl"||id==="ocrB")return"adjuntos";
   if(el.classList.contains("tss"))return"seguridad";
   return"otros"}

@@ -232,3 +232,14 @@ dialog.vsel::backdrop{background:rgba(0,0,0,.35)}
 .vsel footer .sp{flex:1}
 @media (max-width:600px){dialog.vsel{width:100vw;max-width:100vw;max-height:92vh;margin:auto 0 0;border-radius:14px 14px 0 0}}
 @media (max-width:600px){.vsel footer small{flex:1 1 100%}.vsel footer .sp{display:none}.vsel footer .b{flex:1}}
+
+/* ✍️ Editor universal (fase 1): origen, contador cerca del límite y relaciones dentro del editor */
+.edn-cnt{margin:4px 2px 0;color:var(--mut)}
+.edn-cnt.mal{color:var(--bad);font-weight:650}
+#dlg:has(#ednm) .relbox.edn-rel{margin:10px 0}
+.edn-orig{font-size:.78em;font-weight:650;color:var(--pri);background:var(--chip);border-radius:999px;padding:2px 9px;white-space:nowrap;margin-right:6px}
+@media (max-width:600px){.nuEh .edn-orig{max-width:46vw;overflow:hidden;text-overflow:ellipsis}}
+.fx-sec #edRel details.edn-enfx>summary{display:none}
+#edRel .edn-ya .vrow{display:flex;align-items:center;gap:6px}
+#edRel .edn-ya .vmod,.relbox .vmod{display:inline-block;font-size:.72em;font-weight:650;color:var(--pri);background:var(--chip);border-radius:999px;padding:1px 8px;margin:0 6px 2px 0;vertical-align:middle;white-space:nowrap}
+#edRel .edn-vinw{margin:6px 0}

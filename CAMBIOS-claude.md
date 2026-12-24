@@ -146,3 +146,18 @@ Según el diseño 06 y el punto 11 del documento aprobado.
 - Versión 2026.12.24-editor1 (app.js y sw.js).
 - Pruebas: `t_relaciones.py` (nueva) y `t_editor0.py` TODO OK en 412 y 1280; `t_notas`, `t_notas2`, `t_compat`, `t_fxdiario`, `t_diabuscar` TODO OK.
 - No toca datos ni modelo: usa ligar()/desligar() existentes.
+
+## Editor universal · fase 1: capa común de los editores (rama feat/editor-universal, sin publicar)
+Según el diseño 01 y los puntos 5, 6 y 8 del documento aprobado.
+- **editor-notas.js** (nuevo, después de vista-limpia.js; en index.html y FILES de sw.js): un adaptador por editor (Diario `editarD`, Biblioteca `editarB`, Notas `abrirNU`) con colección, título, texto, límites, contexto y clave de relación. Mueve o envuelve lo existente; no clona controles ni cambia ids.
+  - Encabezado con origen en el Diario: «📓 Nueva nota / Editar nota» o «📅 Nuevo evento / Editar evento» + «Diario · Nota/Evento» (la Biblioteca ya lo tenía con biblio4).
+  - Contador de caracteres que aparece desde el 80 % del límite y se pone en rojo al pasarlo.
+  - **Guardado protegido** en Diario (300/200 000) y Biblioteca (400/300 000): si se pasa, no guarda, avisa y no recorta. Antes se guardaba y la carga siguiente lo recortaba sin avisar (hallazgo del punto 8).
+  - Biblioteca: «Relacionado con (n) ＋ Vincular» dentro del editor de una nota existente, debajo del texto.
+  - Diario: su sección «Relacionar» (escritura.js, que liga al guardar también en notas nuevas) se conserva; ahora se llama «Relacionado con», lista lo ya vinculado con «Ver ›» y quitar, y trae «＋ Vincular» (el selector común). No se duplica el panel.
+  - Notas: el origen («📓 Diario · Nota» / «📚 Biblioteca · tipo») junto al estado de guardado.
+- formularios-mapas.js: el panel de relaciones y el contador van en la zona del editor (no caen en «Otros»); la sección se llama «Relacionado con».
+- relaciones.js: al aplicar el selector también se repinta la sección del Diario.
+- Toca guardado: solo impide guardar texto que pasa el límite. No cambia campos, límites persistentes ni FORMATO.
+- Pruebas: `t_editor1.py` (nueva) TODO OK en 412 y 1280. Suite completa (59 archivos) TODO OK; las que tocan los últimos ajustes (`t_fxdiario`, `t_editor1`, `t_relaciones`, `t_biblio4`) se repitieron después y siguen OK.
+- Fase 3 (tipos nuevos de relación para Hogar, Bodega y Cursos): propuesta en el documento del editor universal, pendiente de aprobación. No se activa ningún tipo.
