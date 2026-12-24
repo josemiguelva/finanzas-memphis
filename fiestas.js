@@ -10,11 +10,14 @@
 //    animó hoy» viven solo en este equipo (localStorage).
 // =====================================================================================================
 const FZ_P=["co","cl","mx"],FZ_PN={co:"Colombia",cl:"Chile",mx:"México",int:"Internacional"};
-MIGRAR_EXTRA.push(st=>{const f=st.fiestas&&typeof st.fiestas==="object"?st.fiestas:{};const on=f.on,pa=f.paises,ma=f.marcas,pe=f.personas,an=f.aniv;
+MIGRAR_EXTRA.push(st=>{const f=st.fiestas&&typeof st.fiestas==="object"?st.fiestas:{};const on=f.on,pa=f.paises,ma=f.marcas,pe=f.personas,an=f.aniv,pr=f.propias;
   const m={};if(ma&&typeof ma==="object")for(const [k,v] of Object.entries(ma).slice(0,300))if(/^[a-z0-9-]{2,24}$/.test(k)&&typeof v==="boolean")m[k]=v;
   st.fiestas={on:on!==false,paises:Array.isArray(pa)?[...new Set(pa.filter(p=>FZ_P.includes(p)))]:FZ_P.slice(),marcas:m,
     personas:Array.isArray(pe)?[...new Set(pe.map(String).filter(x=>/^[A-Za-z0-9_-]{1,64}$/.test(x)))].slice(0,40):[],
-    aniv:/^\d{4}-\d{2}-\d{2}$/.test(String(an||""))?String(an):""}});
+    aniv:/^\d{4}-\d{2}-\d{2}$/.test(String(an||""))?String(an):"",
+    // celebraciones propias: nombre, fecha, cada año, estilo y mensaje
+    propias:(Array.isArray(pr)?pr:[]).filter(x=>x&&typeof x==="object").map(x=>({id:String(x.id||""),nom:String(x.nom||"").trim().slice(0,60),f:String(x.f||""),anual:x.anual!==false,kit:String(x.kit||""),msg:String(x.msg||"").trim().slice(0,80)}))
+      .filter(x=>/^[A-Za-z0-9_-]{1,40}$/.test(x.id)&&x.nom&&/^\d{4}-\d{2}-\d{2}$/.test(x.f)).map(x=>({...x,kit:/^[a-z]{2,12}$/.test(x.kit)?x.kit:"cumple"})).slice(0,60)}});
 CONFIG_EXTRA.push("fiestas");
 // ---------------------------------------------------------------- fechas
 const fzIso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
@@ -37,7 +40,7 @@ const FZ_K={navidad:["#1f7a4a","#b3261e","🎄","❄","caer"],fuegos:["#2b4c9b",
   aniv:["#c0392b","#f5b7b1","💍","❤","subir"],clases:["#2e86c1","#f1c40f","🎒","✏️","subir"],cafe:["#6f4e37","#c8a27a","☕","✨","subir"],
   reyes:["#b7950b","#7d3c98","👑","⭐","caer"],trabajo:["#c0392b","#7f8c8d","🛠","✨","subir"],paz:["#5dade2","#ffffff","🕊","✨","subir"],
   agua:["#2e86c1","#85c1e9","💧","💧","caer"],salud:["#e74c3c","#58d68d","🩺","✨","subir"],animal:["#a04000","#f5cba7","🐾","🐾","subir"],
-  musica:["#8e44ad","#f39c12","🎵","🎶","subir"],foto:["#34495e","#95a5a6","📷","✨","subir"],adn:["#16a085","#2980b9","🧬","✨","subir"]};
+  musica:["#8e44ad","#f39c12","🎵","🎶","subir"],foto:["#34495e","#95a5a6","📷","✨","subir"],adn:["#16a085","#2980b9","🧬","✨","subir"],viaje:["#2e86c1","#48c9b0","✈️","☁️","subir"]};
 // catálogo: [id, nombre, país, kit, mensaje, marcado por omisión, regla(año) → [[inicio, fin], …]]
 // banderas dibujadas (los emojis de bandera salen como letras en Windows)
 const FZ_BANDERA={patriaco:'<svg viewBox="0 0 30 20" width="1.5em" height="1em" aria-hidden="true"><rect width="30" height="10" fill="#FCD116"/><rect y="10" width="30" height="5" fill="#003893"/><rect y="15" width="30" height="5" fill="#CE1126"/></svg>',
@@ -120,6 +123,8 @@ function fzHoy(iso,cfg){cfg=cfg||fzCfg();const out=[];if(!S)return out;const md=
   for(const id of cfg.personas||[]){const f=(S.fichas||[]).find(x=>x.id===id);const c=f&&f.datos&&f.datos.cumple;if(!c||c.slice(5)!==md)continue;
     const y0=+c.slice(0,4),edad=y0>1900?+iso.slice(0,4)-y0:0;out.push({id:"cumple-"+id,kit:"cumple",tit:`¡Hoy cumple ${f.nombre.split(" ")[0]}! 🎂`,sub:edad>0?`${edad} años`:"Cumpleaños",per:1})}
   if(cfg.aniv&&cfg.aniv.slice(5)===md){const a=+iso.slice(0,4)-(+cfg.aniv.slice(0,4));out.push({id:"aniv",kit:"aniv",tit:"¡Feliz aniversario! 💍",sub:a>0?`${a} año${a===1?"":"s"} juntos`:"Aniversario",per:1})}
+  for(const x of cfg.propias||[]){if(!(x.anual?x.f.slice(5)===md:x.f===iso))continue;const n2=x.anual?+iso.slice(0,4)-(+x.f.slice(0,4)):0;
+    out.push({id:"propia-"+x.id,kit:FZ_K[x.kit]?x.kit:"cumple",tit:x.msg||x.nom,sub:x.msg?x.nom+(n2>0?` · ${n2} año${n2===1?"":"s"}`:""):(n2>0?`${n2} año${n2===1?"":"s"}`:"Celebración propia"),per:1})}
   try{if(typeof C!=="undefined"&&C&&Array.isArray(C.sem))for(const s of C.sem)if(s&&s.ini===iso)out.push({id:"clases-"+(s.id||s.ini),kit:"clases",tit:"¡Hoy comienzan las clases! 🎒",sub:s.nombre||"Nuevo semestre",per:1})}catch(e){}
   for(const c of FZ_CAT){if(!fzMarcada(c,cfg))continue;const r=fzEnRango(iso,c);if(!r)continue;
     const dia=Math.round((new Date(iso)-new Date(r[0]))/864e5)+1;out.push({id:c[0],kit:c[3],tit:c[4].replace("{n}",con).replace("{dia}",dia),sub:FZ_PN[c[2]]==="Internacional"?c[1]:c[1]+" · "+FZ_PN[c[2]]})}
@@ -156,12 +161,33 @@ function fzConfig(prev){const cfg=JSON.parse(JSON.stringify(fzCfg())),hoy=fzHoyI
     <label class="small" for="fzAniv">💍 Aniversario de matrimonio</label><input type="date" id="fzAniv" value="${esc(cfg.aniv)}">
     <p class="small muted" style="margin:6px 0">🎂 Cumpleaños: ${per.length?per.map(f=>esc(f.nombre)).join(", "):"ninguno aún"}. Se marcan en la ficha de cada persona («🎉 Celebrar en Inicio»).</p>
     <p class="small muted" style="margin:0 0 8px">🎒 Inicio de clases: el primer día de cada semestre de Cursos.</p>
+    <div class="small" style="margin:10px 0 4px"><b>Mis celebraciones</b></div><div id="fzPro"></div>
+    <div id="fzNueva" class="fz-nueva" hidden><input id="fzNn" placeholder="Nombre (ej.: Aniversario del grupo)" maxlength="60"><div class="fz-fila"><input type="date" id="fzNf"><label class="small fz-op"><input type="checkbox" id="fzNa" checked> Cada año</label></div>
+      <div class="fz-fila"><select id="fzNk">${Object.entries(FZ_KN).map(([k,n])=>`<option value="${k}">${esc((FZ_K[k]||[])[2]||"")} ${esc(n)}</option>`).join("")}</select></div><input id="fzNm" placeholder="Mensaje (opcional, ej.: ¡Feliz aniversario, equipo!)" maxlength="80">
+      <div class="fz-fila"><button type="button" class="b" id="fzNc">Cancelar</button><button type="button" class="b p" id="fzNg">Añadir</button></div></div>
+    <button type="button" class="b" id="fzNb">＋ Añadir una celebración</button>
     <div class="small" style="margin:10px 0 4px"><b>Fechas</b> <span class="muted">· marca las que quieres ver</span></div>${grupos}`,
     [["Cancelar","",cerrar],["Guardar","p",()=>{const f=fzCfg();const n={on:$("#fzOn").checked,paises:FZ_P.filter(p=>$(`[data-fzpa="${p}"]`).checked),marcas:{},personas:(f.personas||[]).slice(),aniv:$("#fzAniv").value||""};
       document.querySelectorAll("[data-fzm]").forEach(c=>{const d=FZ_IDX[c.dataset.fzm];if(d&&c.checked!==d[5])n.marcas[c.dataset.fzm]=c.checked});
-      S.fiestas=n;changed();cerrar();aviso("🎉 Celebraciones guardadas");if(MOD==="ini")render()}]]);
+      n.propias=FZP.slice();S.fiestas=n;changed();cerrar();aviso("🎉 Celebraciones guardadas");if(MOD==="ini")render()}]]);
+  FZP=(cfg.propias||[]).map(x=>({...x}));fzPintarPropias();
+  $("#fzNb").onclick=()=>{$("#fzNueva").hidden=false;$("#fzNb").hidden=true;$("#fzNn").focus()};
+  $("#fzNc").onclick=()=>{$("#fzNueva").hidden=true;$("#fzNb").hidden=false};
+  $("#fzNg").onclick=()=>{const nom=$("#fzNn").value.trim(),f=$("#fzNf").value;if(!nom||!/^\d{4}-\d{2}-\d{2}$/.test(f)){aviso("Escribe un nombre y elige la fecha");return}
+    FZP.push({id:(typeof uid==="function"?uid():Date.now().toString(36)).replace(/[^A-Za-z0-9_-]/g,"").slice(0,40)||("p"+Date.now()),nom:nom.slice(0,60),f,anual:$("#fzNa").checked,kit:$("#fzNk").value,msg:$("#fzNm").value.trim().slice(0,80)});
+    ["#fzNn","#fzNf","#fzNm"].forEach(s=>$(s).value="");$("#fzNueva").hidden=true;$("#fzNb").hidden=false;fzPintarPropias()};
   document.querySelectorAll("[data-fzp]").forEach(b=>b.onclick=ev=>{ev.preventDefault();ev.stopPropagation();fzVistaPrevia(b.dataset.fzp)})}
-function fzVistaPrevia(id){const c=FZ_IDX[id];if(!c)return;const K=FZ_K[c[3]];const w=document.createElement("div");w.className="fz-prev";
+let FZP=[];
+// nombres de los estilos para elegir en «Mis celebraciones»
+const FZ_KN={cumple:"Globos y pastel",aniv:"Corazones (aniversario)",amor:"Amor",fuegos:"Fuegos artificiales",patriaco:"Confeti",navidad:"Nieve",clases:"Clases",ciencia:"Ciencia",adn:"Biología",libro:"Libros",tierra:"Naturaleza",verde:"Plantas",cafe:"Café",musica:"Música",animal:"Mascotas",foto:"Fotografía",velitas:"Velitas",primavera:"Flores",verano:"Sol",maestro:"Maestro",nino:"Niños",madre:"Ramo de flores",padre:"Celebración",paz:"Paz",salud:"Salud",viaje:"Viaje"};
+function fzPintarPropias(){const box=$("#fzPro");if(!box)return;
+  box.innerHTML=FZP.length?FZP.map((x,i)=>`<div class="fz-op"><span>${fzEmo(x.kit)} ${esc(x.nom)}</span><small class="muted">${esc(typeof fechaCorta==="function"?fechaCorta(x.f):x.f)}${x.anual?" · cada año":""}</small><button type="button" class="b s" data-fzpv="${i}">Ver</button><button type="button" class="b s" data-fzpq="${i}" aria-label="Quitar">✕</button></div>`).join(""):'<p class="small muted" style="margin:0">Ninguna aún.</p>';
+  box.querySelectorAll("[data-fzpq]").forEach(b=>b.onclick=()=>{FZP.splice(+b.dataset.fzpq,1);fzPintarPropias()});
+  box.querySelectorAll("[data-fzpv]").forEach(b=>b.onclick=()=>{const x=FZP[+b.dataset.fzpv];fzVistaPrevia(null,{kit:x.kit,tit:x.msg||x.nom,sub:x.nom})})}
+function fzVistaPrevia(id,propia){if(propia){const K=FZ_K[propia.kit]||FZ_K.cumple;const w=document.createElement("div");w.className="fz-prev";
+    w.innerHTML=`<div class="fiesta" style="--fa:${K[0]};--fb:${K[1]}"><div class="fz-anim" aria-hidden="true">${fzParticulas(propia.kit,true)}</div><span class="fz-emo">${fzEmo(propia.kit)}</span><span class="fz-tx"><b>${esc(propia.tit)}</b><small>${esc(propia.sub)} · vista previa</small></span></div>`;
+    const D=$("#dlgB");if(!D)return;const v=D.querySelector(".fz-prev");if(v)v.remove();D.prepend(w);w.scrollIntoView({block:"nearest"});setTimeout(()=>{if(w.isConnected)w.remove()},7000);return}
+  const c=FZ_IDX[id];if(!c)return;const K=FZ_K[c[3]];const w=document.createElement("div");w.className="fz-prev";
   w.innerHTML=`<div class="fiesta" style="--fa:${K[0]};--fb:${K[1]}"><div class="fz-anim" aria-hidden="true">${fzParticulas(c[3],true)}</div><span class="fz-emo">${fzEmo(c[3])}</span><span class="fz-tx"><b>${esc(c[4].replace("{n}",fzNombre()?", "+fzNombre():"").replace("{dia}","1"))}</b><small>${esc(c[1])} · vista previa</small></span></div>`;
   const D=$("#dlgB");if(!D)return;const v=D.querySelector(".fz-prev");if(v)v.remove();D.prepend(w);w.scrollIntoView({block:"nearest"});setTimeout(()=>{if(w.isConnected)w.remove()},7000)}
 // interruptor en la ficha de la persona

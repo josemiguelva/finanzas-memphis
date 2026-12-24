@@ -321,3 +321,5 @@ body.kb-abierto #view,body.kb-abierto .nuE,body.kb-abierto dialog[open] #dlgB{pa
 .fz-cel{display:inline-flex;align-items:center;gap:6px;margin-left:8px}
 .fz-emo svg{display:block;border-radius:3px;box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 15%,transparent)}
 .fz-op>span svg{width:1.3em;height:.9em;vertical-align:-1px}
+.fz-nueva{display:flex;flex-direction:column;gap:6px;padding:8px;border:1px dashed var(--line);border-radius:12px;margin:6px 0}
+.fz-fila{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.fz-fila>*{flex:1}
