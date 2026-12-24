@@ -198,7 +198,9 @@ body.locked #btnBandeja{display:none}
 /* biblioteca */
 .it.bib{border-left-color:#7b4fc4}.it.bib.t-referencia{border-left-color:#2f6ea5}.it.bib.t-documento{border-left-color:#a86b00}.it.bib.t-idea{border-left-color:#d8a20a}
 a.wiki{color:var(--pri2);text-decoration:none;border-bottom:1px solid currentColor}a.wiki.nueva{border-bottom-style:dashed;opacity:.8}.refpre{white-space:pre-wrap;font-size:11px;background:var(--chip);padding:6px;border-radius:6px;margin:4px 0}
-.tarea-f{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}.tarea-f:last-child{border-bottom:0}.tarea-f .tt{flex:1}.tarea-f.hecha .tt{text-decoration:line-through;opacity:.6}
+.tarea-f{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}.tarea-f:last-child{border-bottom:0}.tarea-f .tt{flex:1 1 200px;min-width:0;overflow-wrap:break-word}.tarea-f{flex-wrap:wrap}.tarea-f .tfa{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:auto}
+/* en el celular el texto de la tarea usa todo el ancho y la fecha y los botones van debajo */
+@media (max-width:640px){.tarea-f{align-items:flex-start}.tarea-f>input{margin-top:3px}.tarea-f .tt{flex-basis:calc(100% - 40px)}.tarea-f .tfa{flex-basis:100%;margin-left:30px;justify-content:flex-start}}.tarea-f.hecha .tt{text-decoration:line-through;opacity:.6}
 .g2x{margin-bottom:10px}.pcost{margin:-2px 0 4px;color:var(--mod)}
 .dblq{font-size:.95rem;margin:10px 0 6px;color:var(--mut)}
 #btnSync .ico{display:inline-block;font-size:1.05rem;line-height:1}#btnSync.girando .ico{animation:gira 1s linear infinite}#btnSync{position:relative}#btnSync.conerr::after{content:"";position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:var(--bad,#c33)}

@@ -246,3 +246,7 @@ Versión 2026.12.24-disc1. Pruebas: `t_discreto.py` (reescrita; incluye la versi
 ## Barra de la caja de Inicio con el teclado cerrado (rama, sin publicar)
 - La caja de anotar de Inicio usa otra barra (#kbCtx: Fecha, Hora, De–a, Alarma, Tarea…), distinta de la de los editores (#kbBar). Al bajar el teclado con la flecha ↓ el campo seguía enfocado y esa barra tapaba la barra de módulos y el ＋. vista-limpia.css: #kbCtx y #kbPop solo se ven con el teclado abierto. teclado.js: el espacio reservado abajo (--kbh) también cuenta esa barra.
 - Versión 2026.12.24-tecl2. Pruebas: `t_teclado.py` ampliada con Inicio, TODO OK.
+
+## Fila de tarea en el celular (rama, sin publicar)
+- extras.js/styles.css: en «Tareas de hoy y vencidas» (y la lista de Tareas) el texto quedaba en una columna de pocas letras porque la fecha y los botones ocupaban el resto de la fila. La fecha y los botones van ahora en un grupo (.tfa); en el celular el texto usa todo el ancho y el grupo baja a la línea siguiente; en el PC siguen a la derecha si caben.
+- Versión 2026.12.24-tarea1. Pruebas: `t_tarea_fila.py` (nueva), `t_tareas`, `t_lote1`, `t_pegar` TODO OK.
