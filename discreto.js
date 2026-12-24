@@ -25,13 +25,13 @@ function dscDe(el,I){const g=a=>el.getAttribute(a);let v;
   for(const a of["data-vk","data-tk","data-ntk","data-rsk","data-rso","data-gk","data-tad","data-tar","data-tres"])if((v=g(a))){const k=v.split("|")[0],i=k.indexOf(":"),p=k.slice(0,i),id=k.slice(i+1);if((p==="d"&&I.D.has(id))||(p==="b"&&I.B.has(id)))return p+":"+id}
   return""}
 // dentro de la fila: qué partes vienen del texto de la nota (no del título) → se ocultan
-function dscPartes(row,o,ocultar){const tx=dscN(o.texto),ti=dscN(o.titulo||String(o.texto||"").split("\n")[0]);if(tx.length<4)return;
+function dscPartes(row,o,ocultar){const tx=dscN(o.texto),ti=dscN(o.titulo);if(tx.length<4)return; // sin título propio, la primera línea que la app muestra como título también es contenido
   const ver=el=>{for(const c of el.children){const t=dscN(c.textContent);
       if(t.length>=4&&tx.includes(t)&&!ti.includes(t)){ocultar.add(c);continue}   // todo este trozo viene del texto
       if(c.children.length)ver(c)}};
   ver(row)}
 function dscMarcar(){DSC.raf=0;if(!S)return;if(DSCE.k&&$("#dlg")&&$("#dlg").open&&($("#deT")||$("#bT"))&&!$("#dscT"))dscBtn();const I=dscIds(),hay=I.D.size||I.B.size;
-  if(!hay&&!document.querySelector(".dsc-v,.dsc-x,.dsc-dlg"))return;
+  if(!hay&&!document.querySelector(".dsc-v,.dsc-x,.dsc-dlg,.dsc-bd"))return;
   if(!document.querySelector("#dlgB .dsc-velo"))dscCl($("#dlgB"),"dsc-dlg",false);
   const enEd=!!($("#dlg")&&$("#dlg").open&&($("#deT")||$("#bT"))),filas=new Map(),ocultar=new Set();
   if(hay)document.querySelectorAll(DSC_SEL).forEach(el=>{if(el.closest("#dlgH"))return;if(enEd&&el.closest("#dlg"))return; // en el editor se ve todo
@@ -42,11 +42,18 @@ function dscMarcar(){DSC.raf=0;if(!S)return;if(DSCE.k&&$("#dlg")&&$("#dlg").open
   filas.forEach((k,row)=>{const i=k.indexOf(":"),o=dscObj(k.slice(0,i),k.slice(i+1));if(o)dscPartes(row,o,ocultar)});
   document.querySelectorAll(".dsc-v").forEach(el=>{if(!filas.has(el))dscCl(el,"dsc-v",false)});
   document.querySelectorAll(".dsc-x").forEach(el=>{if(!ocultar.has(el))dscCl(el,"dsc-x",false)});
-  filas.forEach((k,el)=>dscCl(el,"dsc-v",true));ocultar.forEach(el=>dscCl(el,"dsc-x",true))}
+  filas.forEach((k,el)=>dscCl(el,"dsc-v",true));ocultar.forEach(el=>dscCl(el,"dsc-x",true));
+  // la marca: ícono de gafas junto a la hora o el título (también si la nota no tiene título); solo se agrega o quita si falta o sobra
+  document.querySelectorAll(".dsc-bd").forEach(bd=>{const r=bd.closest(".dsc-v");if(!r||!filas.has(r)||dscDonde(r)!==bd.parentElement)bd.remove()});
+  filas.forEach((k,row)=>{const d=dscDonde(row);if(d&&!d.querySelector(":scope>.dsc-bd"))d.insertAdjacentHTML("beforeend",dscMarca())})}
+const dscIco=()=>{try{const s=typeof icoSvg==="function"?icoSvg("glasses"):"";return s||"🕶"}catch(e){return"🕶"}};
+function dscMarca(){return`<span class="dsc-bd" title="Toca para ver" aria-label="Contenido oculto · toca para ver">${dscIco()}</span>`}
+// dónde va la marca: en la cabecera de la tarjeta (hora y título) si la hay; si no, en la fila misma
+function dscDonde(row){return row.querySelector(":scope>.ih,:scope>.vlink,:scope .ih")||row}
 function dscPedir(){if(!DSC.raf)DSC.raf=requestAnimationFrame(dscMarcar)}
 // detalle: el título se ve; el contenido, al tocar
 function dscVelo(k,id){const o=dscObj(k,id),B=$("#dlgB");if(!o||!o.disc||!B||!$("#dlg").open)return;const key=k+":"+id;if(DSC.ok.has(key))return;
-  dscCl(B,"dsc-dlg",true);if(!B.querySelector(".dsc-velo")){B.insertAdjacentHTML("afterbegin",`<button type="button" class="dsc-velo">🕶 ${k==="d"&&o.tipo==="evento"?"Evento discreto":"Nota discreta"} · <b>Toca para ver</b></button>`);
+  dscCl(B,"dsc-dlg",true);if(!B.querySelector(".dsc-velo")){B.insertAdjacentHTML("afterbegin",`<button type="button" class="dsc-velo" aria-label="Contenido oculto · toca para ver"><span class="dsc-vi">${dscIco()}</span><b>Toca para ver</b></button>`);
     B.querySelector(".dsc-velo").onclick=()=>{DSC.ok.add(key);B.querySelector(".dsc-velo").remove();dscCl(B,"dsc-dlg",false)}}}
 // interruptor 🕶 en los editores (Diario y Biblioteca); se guarda con el registro
 const DSCE={on:false,k:""};

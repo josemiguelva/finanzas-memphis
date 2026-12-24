@@ -23,6 +23,10 @@ async def c(pg,W):
     t=await pg.inner_text('#view')
     check('contenido muy reservado' not in t and 'tarea reservada' not in t,f'[{W}] {vista}: el contenido no se ve')
     if vista=='Diario': check('Secreto Z' in t and await pg.evaluate(f'!!document.querySelector(\'.dsc-v[data-d="{e[0]}"],.dsc-v [data-d="{e[0]}"],[data-d="{e[0]}"].dsc-v\')||!!document.querySelector(".dsc-v")'),f'[{W}] Diario: se ve el título con la marca 🕶')
+  # nota discreta SIN título (como la de la captura de JM): se ve la hora y las gafas, no el contenido
+  await pg.evaluate('()=>{S.diario.push({...entradaDiario({titulo:"",texto:"recordatorio sin titulo muy reservado",fecha:hoyISO(),hora:"11:42"}),id:"dsin",disc:true});changed();irModulo("ini");render()}'); await pg.wait_for_timeout(500)
+  r=await pg.evaluate('(()=>{const el=document.querySelector(\'[data-d="dsin"]\');if(!el)return null;return [el.classList.contains("dsc-v"),!!el.querySelector(".dsc-bd svg,.dsc-bd"),el.innerText.includes("reservado")]})()')
+  check(r and r[0] and r[1] and not r[2],f'[{W}] una nota discreta sin título muestra las gafas y no el contenido {r}')
   check(await pg.evaluate(QUIETO)==0,f'[{W}] una pasada repetida no toca la página (sin bucles con otros observadores)')
   # Tareas: la tarea de la nota discreta no se lee
   await pg.evaluate('()=>{irModulo("dia");TD.vista="tareas";render()}'); await pg.wait_for_timeout(500)
@@ -31,6 +35,7 @@ async def c(pg,W):
   await pg.evaluate(f'()=>verD("{e[0]}")'); await pg.wait_for_timeout(400)
   check('Secreto Z' in await pg.inner_text('#dlgH'),f'[{W}] el detalle muestra el título')
   check(await pg.evaluate('!!$("#dlgB .dsc-velo")') and 'contenido muy reservado' not in await pg.inner_text('#dlgB'),f'[{W}] el contenido queda oculto con «Toca para ver»')
+  v=await pg.inner_text('#dlgB .dsc-velo'); check('Toca para ver' in v and 'iscret' not in v and await pg.evaluate('!!$("#dlgB .dsc-velo svg")'),f'[{W}] el aviso muestra las gafas y «Toca para ver», sin la palabra «discreta» («{v.strip()}»)')
   await pg.evaluate('()=>$("#dlgB .dsc-velo").click()'); await pg.wait_for_timeout(200)
   check('contenido muy reservado' in await pg.inner_text('#dlgB'),f'[{W}] al tocar se ve el contenido')
   await pg.evaluate(f'()=>{{cerrar();verD("{e[0]}")}}'); await pg.wait_for_timeout(300)
@@ -41,7 +46,7 @@ async def c(pg,W):
   await pg.evaluate('()=>{$("#dscT").click();document.querySelector("#dlgF button.p").click()}'); await pg.wait_for_timeout(500)
   check(await pg.evaluate(f'!S.diario.find(x=>x.id==="{e[0]}").disc'),f'[{W}] se puede quitar la marca')
   await pg.evaluate('()=>{irModulo("dia");TD.vista="dia";render()}'); await pg.wait_for_timeout(400)
-  check(not await pg.evaluate('!!document.querySelector(".dsc-v,.dsc-x")'),f'[{W}] sin la marca vuelve a verse todo')
+  check(not await pg.evaluate(f'!!document.querySelector(\'[data-d="{e[0]}"].dsc-v,[data-d="{e[0]}"] .dsc-x,[data-d="{e[0]}"] .dsc-bd\')') and 'contenido muy reservado' in await pg.inner_text('#view'),f'[{W}] sin la marca vuelve a verse todo')
   # Biblioteca
   await pg.evaluate('()=>{irModulo("bib");render();editarB(null,{tipo:"nota"})}'); await pg.wait_for_timeout(600)
   await pg.fill('#bT','Bib discreta Z'); await pg.fill('#bX','contenido reservado de biblioteca')

@@ -138,7 +138,8 @@ function pintarTarNU(){try{if(NU.vis&&!NU.leer&&$("#nuVW")&&!$("#nuVW").hidden)v
   if(!T.length||!NU.leer&&T.length<1){W.innerHTML="";return}const n=T.filter(t=>t.h).length;
   W.innerHTML=`<div class="nuTarH">☑️ Tareas de esta nota <span class="muted">${n}/${T.length}</span></div>${T.map(t=>`<label class="nuTarI${t.h?" hecha":""}"><input type="checkbox" data-nti="${t.i}" ${t.h?"checked":""}><span>${mdInline(t.t)}</span>${t.f?`<span class="chip ${!t.h&&t.f<hoy?"bad":""}">${t.f===hoy?"hoy":esc(fechaCorta(t.f))}${t.hr?" "+esc(t.hr)+" 🔔":""}</span>`:""}</label>`).join("")}`;
   W.querySelectorAll("[data-nti]").forEach(c=>c.onchange=()=>{const X=$("#nuX"),L=X.value.split("\n"),i=+c.dataset.nti;L[i]=L[i].replace(RE_TAREA,(_,a,b,cc,d)=>a+(c.checked?"x":" ")+cc+d);X.value=L.join("\n");guardarNU();pintarTarNU();pintarLeerNU()})}
-function autoAltoNU(){const X=$("#nuX");if(!X||innerWidth<800)return;X.style.height="auto";X.style.height=Math.max(260,X.scrollHeight+8)+"px"}
+function autoAltoNU(){const X=$("#nuX");if(!X||innerWidth<800||(typeof CSS!=="undefined"&&CSS.supports&&CSS.supports("field-sizing","content")))return; // donde el navegador crece solo (field-sizing), no se fija altura
+  X.style.height="auto";X.style.height=Math.max(260,X.scrollHeight+8)+"px"}
 // guardar solo
 function programarNU(){clearTimeout(NU.t);const st=$("#nuSt");if(st)st.textContent="Escribiendo…";NU.t=setTimeout(()=>{NU.t=null;guardarNU()},700)}
 function vaciarNU(){try{if($("#nuX")&&document.activeElement!==$("#nuX"))fijarFechasNU()}catch(e){}if(NU.t){clearTimeout(NU.t);NU.t=null;guardarNU()}if(NU.ses&&NU.ses.avLim)aviso("⚠️ Lo último que escribiste en esta nota no se guardó porque pasa el límite de caracteres. Vuelve a la nota y acórtala, o copia el texto a otra nota.",9000)}

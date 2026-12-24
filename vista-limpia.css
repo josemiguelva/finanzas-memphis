@@ -267,15 +267,25 @@ dialog.vsel::backdrop{background:rgba(0,0,0,.35)}
 
 /* 🕶 Discreto: se ve el título con la marca 🕶; el contenido no aparece hasta tocarlo */
 .dsc-x{display:none!important}
-.dsc-v::after{content:"🕶";margin-left:6px;font-size:.85em;opacity:.75;flex:0 0 auto;align-self:center}
 #dlgB.dsc-dlg>*:not(.dsc-velo){display:none!important}
 .dsc-velo{display:block;width:100%;margin:4px 0 10px;padding:18px 12px;border:1px dashed var(--line);border-radius:12px;background:var(--card);color:var(--mut);font:inherit;text-align:center;cursor:pointer}
 .dsc-velo b{color:var(--pri)}
 /* en las tarjetas del Diario, la marca 🕶 va junto al título */
-.it.dsc-v::after{content:none}
-.it.dsc-v .ih b::after{content:" 🕶";opacity:.75;font-weight:400}
 /* el resumen del clima nunca pasa del ancho de la pantalla; en el celular sin la descripción (el ícono ya la dice) */
 .cli-box{display:flex;min-width:0;max-width:100%}
 .cli-chip{min-width:0;max-width:100%;box-sizing:border-box;overflow:hidden}
 .cli-chip .cli-tx{flex:1 1 auto}
 @media (max-width:600px){.cli-chip .cli-cond{display:none}}
+/* 🕶 marca de lo oculto: ícono de gafas del paquete junto a la hora o el título */
+.dsc-bd{display:inline-flex;align-items:center;justify-content:center;margin-left:8px;color:var(--pri);opacity:.8;vertical-align:middle;flex:0 0 auto}
+.dsc-bd svg{width:1.15em;height:1.15em}
+.dsc-velo{display:flex;align-items:center;justify-content:center;gap:8px}
+.dsc-velo .dsc-vi svg{width:1.4em;height:1.4em}
+
+/* ⌨️ Celular: la barra sobre el teclado solo con el teclado abierto; mientras se ve, la página deja ese espacio abajo */
+body:not(.kb-abierto) #kbBar{display:none!important}
+body.kb-abierto #view,body.kb-abierto .nuE,body.kb-abierto dialog[open] #dlgB{padding-bottom:calc(var(--kbh,0px) + 16px)}
+/* editores: ~3 líneas al empezar y crecen solos con el texto; la esquina se puede arrastrar */
+@supports (field-sizing:content){#nuX,#deX,#bX,#seX,.fx textarea{field-sizing:content}}
+#nuX,#deX,#bX,#seX,.fx textarea{min-height:5.5em;resize:vertical}
+@media (max-width:799px){#nuX{min-height:5.5em}}
