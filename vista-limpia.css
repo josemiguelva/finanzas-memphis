@@ -243,3 +243,14 @@ dialog.vsel::backdrop{background:rgba(0,0,0,.35)}
 #edRel .edn-ya .vrow{display:flex;align-items:center;gap:6px}
 #edRel .edn-ya .vmod,.relbox .vmod{display:inline-block;font-size:.72em;font-weight:650;color:var(--pri);background:var(--chip);border-radius:999px;padding:1px 8px;margin:0 6px 2px 0;vertical-align:middle;white-space:nowrap}
 #edRel .edn-vinw{margin:6px 0}
+
+/* 🌤 Clima en Inicio */
+.cli-box{margin-top:4px}
+.cli-chip{display:inline-flex;align-items:center;gap:6px;max-width:100%;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:3px 10px;font:inherit;font-size:.86em;cursor:pointer;text-align:left}
+.cli-chip b{font-size:1.05em}
+.cli-chip .cli-tx{color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.cli-chip .cli-lu{color:var(--pri);font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:9em}
+.cli-chip.cli-vacio{color:var(--mut)}
+.cli-links{display:flex;gap:8px;flex-wrap:wrap}
+.cli-links .b{text-decoration:none;flex:1;text-align:center}
+@media (max-width:600px){.cli-chip .cli-lu{display:none}}

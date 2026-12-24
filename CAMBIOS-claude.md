@@ -172,3 +172,9 @@ Aprobado por JM (prefijos `ho`, `in`, `bo`, `bu`; Cursos queda para después). P
 
 ## Actualización más rápida en el celular (rama, sin publicar)
 - app.js: la app busca versión nueva cada vez que vuelve al frente (máx. una vez por minuto), no solo tras 30 min. En Android la app a veces se reanuda sin recargar y no veía la versión nueva. Versión 2026.12.24-editor3. Prueba: `t_vista.py` OK.
+
+## 🌤 Clima en Inicio (rama, sin publicar)
+- **clima.js** (nuevo, después de editor-notas.js; en index.html y FILES de sw.js): resumen bajo la fecha de Inicio (ahora, condición, máx./mín., lluvia del día y la próxima hora con lluvia ≥ 50 % en 12 h). Al tocarlo: «Por hora» y «Próximos 10 días» en Yr, «Cambiar lugar», «Actualizar». Lugar por búsqueda (Nominatim) o «Usar mi ubicación».
+- index.html: `connect-src` + `https://api.open-meteo.com`. Detalles de privacidad en SEGURIDAD.md.
+- No toca datos: el lugar y la caché viven solo en localStorage del equipo. Versión 2026.12.24-clima1.
+- Pruebas: `t_clima.py` (nueva; respuestas simuladas, sin red) TODO OK en 412 y 1280; `t_inicio_mas`, `t_vista` OK.

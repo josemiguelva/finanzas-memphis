@@ -190,3 +190,9 @@ Revisión independiente + 12 pruebas con dos dispositivos simulados (celular y c
 - «Buscar en internet» abre una pestaña del navegador con el nombre y el fabricante que escribes; Memphis no envía nada más.
 - CSP: `connect-src` agrega `https://world.openfoodfacts.org`. Solo se consulta al tocar «Buscar este código en Open Food Facts», tras confirmar, y solo se envían los dígitos del código de barras (sin credenciales ni referer). Nunca fotos, inventario, precios ni notas. Los datos recibidos se validan y se muestran como sugerencias que hay que confirmar.
 - Compatibilidad: `compatVer` sube a 2. Una versión anterior que abra estos datos los conserva, avisa y no sincroniza con Dropbox hasta actualizarse. `FORMATO` no cambia.
+
+## 🌤 Clima en Inicio (dic 2026)
+- Servicio nuevo en `connect-src`: `https://api.open-meteo.com` (sin cuenta ni clave). Solo recibe coordenadas redondeadas a 2 decimales (~1 km), sin cookies ni referer (`credentials:"omit"`, `referrerPolicy:"no-referrer"`).
+- No consulta nada hasta que eliges un lugar. El lugar (nombre y coordenadas redondeadas) y el último pronóstico (30 min) viven solo en `localStorage` de ese equipo: no entran en los datos cifrados ni se sincronizan.
+- Para buscar el lugar por nombre usa Nominatim (ya permitido). «Usar mi ubicación» pide permiso al navegador y guarda solo la versión redondeada.
+- El detalle por hora y de 10 días se abre en Yr (MET Noruega) en otra pestaña (`rel="noopener noreferrer"`). Se puede apagar desde el mismo recuadro.
