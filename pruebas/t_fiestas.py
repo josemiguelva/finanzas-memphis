@@ -3,7 +3,7 @@
 import os, subprocess, tempfile, tarfile, io
 import base
 from base import *
-REF=os.environ.get('FZ_REF','f50ef97')
+REF=os.environ.get('FZ_REF','e7d89a6')
 async def c(pg,W):
   f=await pg.evaluate('[fzIso(fzPascua(2026)),fzIso(fzPascua(2027)),fzIso(fzNth(2026,9,6,3)),fzIso(fzNth(2026,5,0,2)),fzIso(fzNth(2026,6,0,3)),fzIso(fzNth(2026,4,6,-1)),fzIso(fzNth(2026,8,0,2))]')
   check(f==['2026-04-05','2027-03-28','2026-09-19','2026-05-10','2026-06-21','2026-04-25','2026-08-09'],f'[{W}] fechas calculadas: Pascua, Amor y Amistad, Madre, Padre, Niño (Col. y Chile) {f}')
@@ -16,9 +16,36 @@ async def c(pg,W):
   await pg.wait_for_timeout(2800); await pg.evaluate('()=>render()'); await pg.wait_for_timeout(300)
   check(await pg.evaluate('$("#fiesta")&&$("#fiesta .fz-anim").children.length===0'),f'[{W}] la segunda vez del día queda quieta')
   r=await pg.evaluate('(()=>{const b=$("#fiesta").getBoundingClientRect();return [Math.round(b.right),innerWidth]})()'); check(r[0]<=r[1],f'[{W}] la franja no se sale de la pantalla {r}')
-  await pg.evaluate('()=>$("#fiesta .fz-x").click()'); await pg.wait_for_timeout(200)
-  check(await pg.evaluate('!$("#fiesta")'),f'[{W}] «cerrar por hoy» la quita')
-  await pg.evaluate('()=>render()'); await pg.wait_for_timeout(300); check(await pg.evaluate('!$("#fiesta")'),f'[{W}] y sigue cerrada hoy')
+  # × recoge en una línea; la línea la vuelve a abrir; sigue recogida durante la celebración
+  await pg.evaluate('()=>{localStorage.removeItem("memphisFiestaMin");$("#fiesta .fz-x").click()}'); await pg.wait_for_timeout(200)
+  r=await pg.evaluate('(()=>{const l=$("#fzLinea");return [!$("#fiesta"),!!l,l?Math.round(l.querySelector("span").getBoundingClientRect().height):0,l?Math.round(l.getBoundingClientRect().height):0]})()')
+  check(r[0] and r[1] and r[2]==2 and r[3]>=12,f'[{W}] la × deja una línea de 2 px (área táctil {r[3]} px) en vez de quitarla {r}')
+  await pg.evaluate('()=>{window.__fzFecha="2026-12-25";render()}'); await pg.wait_for_timeout(300)
+  check(await pg.evaluate('!!$("#fzLinea")'),f'[{W}] al día siguiente de la misma celebración sigue recogida')
+  await pg.evaluate('()=>$("#fzLinea").click()'); await pg.wait_for_timeout(200)
+  check(await pg.evaluate('!!$("#fiesta")'),f'[{W}] tocar la línea vuelve a abrir la franja')
+  # la celebración en grande, con confeti a pantalla completa (dentro de la ventana)
+  await pg.evaluate('()=>{window.__fzFecha="2026-12-24";render()}'); await pg.wait_for_timeout(300)
+  await pg.evaluate('()=>$("#fiesta").click()'); await pg.wait_for_timeout(250)
+  r=await pg.evaluate('[!!$("#dlg").open&&$("#dlgB").innerText.includes("Navidad"),!!$("#fzOcA"),!!$("#fzOcN"),!!document.querySelector("dialog[open] #fzCanvas")]')
+  check(r==[True,True,True,True],f'[{W}] tocarla abre la celebración en grande con confeti y los dos cierres {r}')
+  await pg.evaluate('()=>$("#fzOcA").click()'); await pg.wait_for_timeout(300)
+  r=await pg.evaluate('[!$("#fiesta")&&!$("#fzLinea"),fzOcultaAno("navidad","2026-12-24"),fzOcultaAno("navidad","2027-12-24"),Object.keys(S.fiestas.marcas).some(k=>/^h[a-z0-9]+-2026$/.test(k))]')
+  check(r==[True,True,False,True],f'[{W}] «ocultar hasta el próximo año» la quita este año y vuelve el siguiente {r}')
+  await pg.evaluate('()=>{window.__fzFecha="2026-12-31";render()}'); await pg.wait_for_timeout(300)
+  await pg.evaluate('()=>{$("#fiesta").click()}'); await pg.wait_for_timeout(200); await pg.evaluate('()=>$("#fzOcN").click()'); await pg.wait_for_timeout(300)
+  check(await pg.evaluate('S.fiestas.marcas.anionuevo===false&&!$("#fiesta")'),f'[{W}] «no volver a mostrar» la desmarca')
+  await pg.evaluate('()=>{const m={...S.fiestas.marcas};delete m.anionuevo;S.fiestas={...S.fiestas,marcas:m};changed();window.__fzFecha="2026-12-24"}')
+  # acceso desde Hogar
+  await pg.evaluate('()=>{irModulo("hog");if(typeof HO!=="undefined")HO.tab="casa";render()}'); await pg.wait_for_timeout(400)
+  h=await pg.evaluate('(()=>{const t=document.querySelector("#tabsH [data-th=\'casa\']");if(t)t.click();return true})()'); await pg.wait_for_timeout(400)
+  if await pg.evaluate('!!document.querySelector("[data-fzhog]")'):
+    await pg.evaluate('()=>document.querySelector("[data-fzhog]").click()'); await pg.wait_for_timeout(300)
+    check('Celebraciones en Inicio' in await pg.inner_text('#dlgH'),f'[{W}] el botón «🎉 Celebraciones» de Hogar abre el panel')
+    await pg.evaluate('()=>{const y=Object.keys(S.fiestas.marcas).length;[...document.querySelectorAll("#dlgF button")].find(b=>b.textContent==="Guardar").click()}'); await pg.wait_for_timeout(300)
+    check(await pg.evaluate('fzOcultaAno("navidad","2026-12-24")'),f'[{W}] guardar el panel conserva lo oculto hasta el próximo año')
+  else: check(False,f'[{W}] Hogar › Casa muestra el botón «🎉 Celebraciones»')
+  await pg.evaluate('()=>{const m={};S.fiestas={...S.fiestas,marcas:m};changed();irModulo("ini");render()}'); await pg.wait_for_timeout(300)
   # cumpleaños marcado desde la ficha
   await pg.evaluate('()=>{localStorage.removeItem("memphisFiestaX");S.fichas=S.fichas||[];S.fichas.push({id:"pz1",tipo:"persona",nombre:"Ana Prueba",alias:[],datos:{cumple:"1990-12-24"}});changed();editarPersona(S.fichas.find(x=>x.id==="pz1"))}'); await pg.wait_for_timeout(600)
   check(await pg.evaluate('!!$("#fzCel")&&!$("#fzCel").checked'),f'[{W}] la ficha trae «🎉 Celebrar en Inicio»')
@@ -52,8 +79,8 @@ async def c(pg,W):
   v=await pg.evaluate('''(()=>{const st=Object.assign(structuredClone(S),{fiestas:{on:"x",paises:["co","zz"],marcas:{"navidad":false,"<img>":true,"pi":"si"},personas:["ok1","<b>"],aniv:"ayer",propias:[{id:"a1",nom:"Mía",f:"2020-01-02",kit:"<x>",msg:"hola"},{id:"<b>",nom:"Mala",f:"2020-01-02"},{id:"a2",nom:"",f:"2020-01-02"}]}});return migrar(st).fiestas})()''')
   check(v['on'] is True and v['paises']==['co'] and v['marcas']=={'navidad':False} and v['personas']==['ok1'] and v['aniv']=='' and [x['id'] for x in v['propias']]==['a1'] and v['propias'][0]['kit']=='cumple',f'[{W}] el ajuste se valida al cargar {v}')
 async def anterior(pg,W):
-  r=await pg.evaluate('''()=>{const st=Object.assign(structuredClone(S),{fiestas:{on:true,paises:["co"],marcas:{navidad:false},personas:["p1"],aniv:"2015-12-24"}});const m=migrar(st);return m.fiestas&&m.fiestas.aniv}''')
-  check(r=='2015-12-24',f'[{W}] la versión publicada conserva el ajuste')
+  r=await pg.evaluate('''()=>{const st=Object.assign(structuredClone(S),{fiestas:{on:true,paises:["co"],marcas:{navidad:false,"h1a2b3c-2026":true},personas:["p1"],aniv:"2015-12-24",propias:[{id:"a1",nom:"Mía",f:"2020-01-02",anual:true,kit:"aniv",msg:""}]}});const m=migrar(st);return [m.fiestas.aniv,m.fiestas.marcas["h1a2b3c-2026"],m.fiestas.propias.length]}''')
+  check(r==['2015-12-24',True,1],f'[{W}] la versión publicada (fiestas1) conserva el ajuste, lo oculto hasta el próximo año y las propias {r}')
 correr(8970,c,(412,1280))
 tmp=tempfile.mkdtemp(prefix='memphis_ref_');data=subprocess.run(['git','archive',REF],cwd=base.ROOT,capture_output=True,check=True).stdout
 tarfile.open(fileobj=io.BytesIO(data)).extractall(tmp)

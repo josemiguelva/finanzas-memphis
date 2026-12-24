@@ -323,3 +323,13 @@ body.kb-abierto #view,body.kb-abierto .nuE,body.kb-abierto dialog[open] #dlgB{pa
 .fz-op>span svg{width:1.3em;height:.9em;vertical-align:-1px}
 .fz-nueva{display:flex;flex-direction:column;gap:6px;padding:8px;border:1px dashed var(--line);border-radius:12px;margin:6px 0}
 .fz-fila{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.fz-fila>*{flex:1}
+/* 🎉 la franja recogida: una línea de ~2 px con área táctil más alta */
+.fz-linea{display:block;width:100%;height:14px;padding:6px 0;margin:4px 0 0;border:0;background:transparent;cursor:pointer}
+.fz-linea span{display:block;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--fa),var(--fb))}
+.fz-linea:hover span,.fz-linea:focus-visible span{height:4px}
+/* la celebración en grande */
+.fz-ver{text-align:center;padding:14px 8px 4px;border-radius:16px;background:linear-gradient(140deg,color-mix(in srgb,var(--fa) 22%,var(--card)),color-mix(in srgb,var(--fb) 22%,var(--card)))}
+.fz-ver-emo{font-size:4em;line-height:1.1;display:flex;justify-content:center;animation:fzLatir 1.6s ease-in-out 2}
+.fz-ver-emo svg{width:1.5em;height:1em}
+.fz-ver h2{margin:8px 0 4px}
+#fzCanvas{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:2147483000}

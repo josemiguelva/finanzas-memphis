@@ -221,3 +221,10 @@ Versión 2026.12.24-disc1. Pruebas: `t_discreto.py` (reescrita; incluye la versi
 - Colores de cada fiesta mezclados con los del tema (color-mix con --card/--line), texto con --ink/--mut.
 - Versión 2026.12.24-fiestas1. Pruebas: `t_fiestas.py` (nueva; fechas calculadas, franja, cerrar por hoy, animación una vez, cumpleaños, aniversario, países, desmarcar, apagar, validación, versión anterior f50ef97) TODO OK en 412 y 1280. Suite completa (66) TODO OK.
 - **Mis celebraciones** (pedido por JM): en el panel se añaden celebraciones propias (nombre, fecha, cada año o una sola vez, estilo y mensaje), con «Ver» y «✕». Se guardan en `fiestas.propias` (dentro del ajuste aprobado; aún no publicado), validadas al cargar; si se repiten cada año muestran los años. `t_fiestas.py` ampliada: TODO OK.
+
+## 🎉 Celebraciones: confeti a pantalla completa, línea para reabrir y cierres (rama, sin publicar)
+- fiestas.js: serpentinas y confeti a pantalla completa (canvas, ~3 s, sin bloquear; dentro de la ventana abierta si la hay; respeta «reducir movimiento») la primera vez del día y al tocar la celebración.
+- La «×» recoge la franja en una línea de 2 px (área táctil 14 px) que la vuelve a abrir; queda recogida mientras dure esa celebración (localStorage del equipo).
+- Tocar la franja abre la celebración en grande con «Ocultar hasta el próximo año» (marca `h<hash>-<año>` dentro de `fiestas.marcas`: formato ya publicado, se sincroniza; se limpian años pasados) y «No volver a mostrar» (desmarca la fecha; en personales quita la persona, el aniversario, la propia o el inicio de clases). El panel conserva esas marcas al guardar y permite apagar «Inicio de clases».
+- Acceso: botón «🎉 Celebraciones» en Hogar › Casa (además de Apariencia y la franja).
+- Versión 2026.12.24-fiestas2. Pruebas: `t_fiestas.py` ampliada (línea, reabrir, vista grande con confeti, dos cierres, Hogar, conservar marcas; versión publicada e7d89a6 conserva todo) TODO OK; t_quieto, t_vista, t_inicio_mas, t_bodega, t_hogar6, t_clima OK.
