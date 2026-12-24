@@ -64,7 +64,8 @@ async def c(pg,W):
   check('Vincular' in f and 'Copiar a la Biblioteca' in f and 'A la Biblioteca\n' not in f,f'[{W}] el detalle ofrece «🔗 Vincular» y «📚 Copiar a la Biblioteca»')
   if 'Vincular' in f:
     await pg.evaluate('()=>$("#vdVin").click()'); await pg.wait_for_timeout(700)
-    check(await pg.evaluate('!!$("#vPick")&&!$("#vPick").hidden'),f'[{W}] «Vincular» abre el buscador de relaciones')
+    check(await pg.evaluate('!!$("#vSel")&&$("#vSel").open'),f'[{W}] «Vincular» abre el selector de relaciones')
+    await pg.evaluate('()=>$("#vSel").close()')
   await pg.evaluate('()=>{cerrar();aBiblioteca([{k:"d",o:S.diario.find(x=>x.id==="dz1")}])}'); await pg.wait_for_timeout(300)
   b=lambda: pg.evaluate('[...document.querySelectorAll("#dlgF button")].map(x=>x.textContent.trim()).join("|")')
   check('Copiar' in await b() and 'Copiar a la Biblioteca' in await pg.inner_text('#dlgH'),f'[{W}] el diálogo se llama «Copiar a la Biblioteca» y su botón «Copiar»')

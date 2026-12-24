@@ -207,3 +207,28 @@ body[data-mod="ini"] .iacc.vl-tiles>.vl-otros>.b svg{flex:0 0 auto}
 #dlgB .b4-tipos{align-items:center!important;grid-template-columns:none!important}#dlgB .b4-tipos>button{height:40px!important;min-height:0!important;width:auto!important;max-width:none!important;aspect-ratio:auto!important}
 #dlgB .b4-tipos{height:auto!important;min-height:0!important;max-height:none!important;border:0!important;padding:2px 2px 6px!important;grid-auto-rows:auto!important}
 #dlgB .b4-tipos{flex:0 0 auto!important}
+
+/* 🔗 Relaciones · editor universal (fase 2): panel «Relacionado con (n)» y selector «Vincular esta nota» */
+.relbox.rel2 .ih b{font-size:1.02em}
+.relbox.rel2>.vrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center;gap:6px}
+.relbox.rel2 .vmod{display:inline-block;font-size:.72em;font-weight:650;color:var(--pri);background:var(--chip);border-radius:999px;padding:1px 8px;margin:0 6px 2px 0;vertical-align:middle;white-space:nowrap}
+.relbox.rel2 .vver{white-space:nowrap}
+dialog.vsel{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);padding:0;width:min(560px,96vw);max-height:88vh;display:none;flex-direction:column}
+dialog.vsel[open]{display:flex}
+dialog.vsel::backdrop{background:rgba(0,0,0,.35)}
+.vsel header,.vsel footer{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.vsel footer{border-bottom:0;border-top:1px solid var(--line);flex-wrap:wrap}
+.vsel header h3{margin:0;flex:1;font-size:1.05em}
+.vsel .vsel-b{padding:10px 14px;overflow:auto;flex:1;min-height:180px}
+.vsel #vSelQ{width:100%;margin:4px 0 8px}
+.vsel-mods{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}
+.vsel-mods .chip{flex:0 0 auto;border:1px solid var(--line);cursor:pointer;background:var(--card);color:var(--ink);font:inherit;font-size:.85em;padding:4px 10px;border-radius:999px}
+.vsel-mods .chip[aria-checked="true"]{background:var(--pri);color:#fff;border-color:var(--pri)}
+.vsel-g h4{margin:10px 0 2px;font-size:.85em;color:var(--mut);font-weight:650}
+.vsel-o{display:flex;gap:10px;align-items:flex-start;padding:8px 2px;border-bottom:1px solid var(--line);cursor:pointer}
+.vsel-o input{margin-top:3px;flex:0 0 auto;width:18px;height:18px}
+.vsel-o span{min-width:0;overflow-wrap:anywhere}
+.vsel-o b,.vsel-o small{display:block}
+.vsel footer .sp{flex:1}
+@media (max-width:600px){dialog.vsel{width:100vw;max-width:100vw;max-height:92vh;margin:auto 0 0;border-radius:14px 14px 0 0}}
+@media (max-width:600px){.vsel footer small{flex:1 1 100%}.vsel footer .sp{display:none}.vsel footer .b{flex:1}}

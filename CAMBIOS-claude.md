@@ -137,3 +137,12 @@ Decisiones aprobadas por JM (1–5 «Sí»).
 - **Nombres**: «📚 Copiar a la Biblioteca» (el botón dice «Mover» si se marca Mover), «📓 Mover al Diario» con confirmación que explica que sale de la Biblioteca, y «🔗 Vincular» como primera opción en el detalle de una nota (abre el buscador de relaciones).
 - Toca datos/guardado: límites del editor (solo deja de guardar texto fuera de límite) e id de vínculos nuevos. No cambia campos ni FORMATO.
 - Pruebas: `t_editor0.py` (nueva, TODO OK en 412 y 1280); `t_notas`, `t_notas2`, `t_biblio4`, `t_compat`, `t_compat_versiones`, `t_diabuscar`, `t_fxdiario`, `t_bodega_compat`: TODO OK.
+
+## Editor universal · fase 2: relaciones (rama feat/editor-universal, sin publicar)
+Según el diseño 06 y el punto 11 del documento aprobado.
+- **relaciones.js** (nuevo, después de vinculos.js; en index.html y FILES de sw.js): el panel de siempre (ventanas y Notas) pasa a «🔗 Relacionado con (n)» con «＋ Vincular»; cada relación muestra su módulo, «Ver ›» y ✕ «Quitar vínculo (no borra ninguno de los dos)». Selector propio «Vincular esta nota/este evento» (dialog nativo): buscador, filtro por módulo, resultados agrupados, casillas (lo ya vinculado aparece marcado y se puede desmarcar), contador, «Aplicar vínculos» y «Cancelar» (no guarda). Deshacer disponible.
+- Solo los 9 tipos existentes (RE_VK). No crea registros, no copia contenido, no muestra privadas ni entradas ocultas. Los vínculos de tipos futuros conservados no se tocan.
+- vinculos.js: «🔗 Vincular» abre este selector. vista-limpia.css: estilos con variables del tema (en el celular el selector sale como hoja inferior).
+- Versión 2026.12.24-editor1 (app.js y sw.js).
+- Pruebas: `t_relaciones.py` (nueva) y `t_editor0.py` TODO OK en 412 y 1280; `t_notas`, `t_notas2`, `t_compat`, `t_fxdiario`, `t_diabuscar` TODO OK.
+- No toca datos ni modelo: usa ligar()/desligar() existentes.

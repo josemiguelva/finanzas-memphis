@@ -100,5 +100,5 @@ function chipVin(key){const L=ligados(key);if(!L.length)return"";const c=costoDe
 function ligadosFichaHtml(f){const L=ligados("f:"+f.id);if(!L.length)return"";const c=costoDe(L);
   return`<div class="card"><h2>🔗 Ligado a ${esc(f.nombre)}</h2>${c.n?`<div class="small vtot">💰 <b>${fmt(c.tot)}</b> en ${c.n} gastos</div>`:""}${L.map(x=>filaVin(x)).join("")}</div>`}
 // 🔗 Vincular: abre el buscador de relaciones del elemento (la opción recomendada frente a copiar o mover)
-function abrirVincular(key){const abre=()=>{const box=$("#relBox"),v=$("#vMas"),p=$("#vPick");if(!box||box.dataset.key!==key||!v||!p)return false;box.scrollIntoView({block:"nearest"});if(p.hidden)v.click();else{const q=$("#vQ");if(q)q.focus()}return true};
+function abrirVincular(key){if(typeof abrirSelVin==="function"&&itemDe(key)){abrirSelVin(key);return}const abre=()=>{const box=$("#relBox"),v=$("#vMas"),p=$("#vPick");if(!box||box.dataset.key!==key||!v||!p)return false;box.scrollIntoView({block:"nearest"});if(p.hidden)v.click();else{const q=$("#vQ");if(q)q.focus()}return true};
   if(abre())return;if(typeof abrirItem==="function")abrirItem(key);let n=0;const t=setInterval(()=>{if(abre()||++n>20)clearInterval(t)},100)}
