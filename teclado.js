@@ -13,7 +13,7 @@ function tecMedir(){const vv=window.visualViewport;if(!vv)return;const h=vv.heig
   // altura sin teclado: la mayor vista en esta orientación (se reinicia al girar)
   if(!TEC.base||h>TEC.base)TEC.base=h;const ab=TEC.base-vv.height>Math.max(120,TEC.base*.2);
   if(ab!==TEC.abierto){TEC.abierto=ab;document.body.classList.toggle("kb-abierto",ab)}
-  const b=document.getElementById("kbBar"),hb=ab&&b?b.offsetHeight:0,v=hb+"px";
+  const b=document.getElementById("kbBar")||document.getElementById("kbCtx"),hb=ab&&b?b.offsetHeight:0,v=hb+"px";
   if(document.documentElement.style.getPropertyValue("--kbh")!==v)document.documentElement.style.setProperty("--kbh",v)}
 // crecer con el texto (respaldo para navegadores sin field-sizing)
 const TEC_FS=typeof CSS!=="undefined"&&CSS.supports&&CSS.supports("field-sizing","content");

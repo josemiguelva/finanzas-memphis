@@ -283,7 +283,8 @@ dialog.vsel::backdrop{background:rgba(0,0,0,.35)}
 .dsc-velo .dsc-vi svg{width:1.4em;height:1.4em}
 
 /* ⌨️ Celular: la barra sobre el teclado solo con el teclado abierto; mientras se ve, la página deja ese espacio abajo */
-body:not(.kb-abierto) #kbBar{display:none!important}
+/* las barras sobre el teclado (#kbBar en editores, #kbCtx en la caja de Inicio y su ventanita #kbPop) solo con el teclado abierto */
+body:not(.kb-abierto) #kbBar,body:not(.kb-abierto) #kbCtx,body:not(.kb-abierto) #kbPop{display:none!important}
 body.kb-abierto #view,body.kb-abierto .nuE,body.kb-abierto dialog[open] #dlgB{padding-bottom:calc(var(--kbh,0px) + 16px)}
 /* editores: ~3 líneas al empezar y crecen solos con el texto; la esquina se puede arrastrar */
 @supports (field-sizing:content){#nuX,#deX,#bX,#seX,.fx textarea{field-sizing:content}}

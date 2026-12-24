@@ -25,6 +25,15 @@ async def c(pg,W):
     check(await pg.evaluate('parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--kbh"))>0'),f'[{W}] y la página deja su espacio abajo')
     await pg.evaluate(TECLADO,False); await pg.wait_for_timeout(100)
     check(await pg.evaluate('!document.body.classList.contains("kb-abierto")&&getComputedStyle($("#kbBar")).display==="none"'),f'[{W}] al cerrar el teclado (aunque el campo siga enfocado) la barra se va')
+    # Inicio: la barra de Fecha/Hora/De–a… (#kbCtx) de la caja de anotar
+    await pg.evaluate('()=>{vaciarNU&&vaciarNU();cerrar&&cerrar();irModulo("ini");render()}'); await pg.wait_for_timeout(500)
+    await pg.evaluate('()=>{$("#iq").focus()}'); await pg.wait_for_timeout(500)
+    check(await pg.evaluate('!!$("#kbCtx")&&getComputedStyle($("#kbCtx")).display==="none"'),f'[{W}] Inicio: con el teclado cerrado la barra Fecha/Hora/Tarea… no tapa la barra de abajo')
+    await pg.evaluate(TECLADO,True); await pg.wait_for_timeout(100)
+    check(await pg.evaluate('getComputedStyle($("#kbCtx")).display!=="none"&&parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--kbh"))>0'),f'[{W}] Inicio: con el teclado abierto la barra aparece y deja su espacio')
+    await pg.evaluate(TECLADO,False); await pg.wait_for_timeout(100)
+    check(await pg.evaluate('getComputedStyle($("#kbCtx")).display==="none"'),f'[{W}] Inicio: al cerrar el teclado con «atrás» la barra se va')
+    await pg.evaluate('()=>{$("#iq").blur()}'); await pg.wait_for_timeout(400)
   # Diario
   await pg.evaluate('()=>{vaciarNU&&vaciarNU();irModulo("dia");render();editarD(null,{tipo:"nota"})}'); await pg.wait_for_timeout(700)
   h0=await pg.evaluate('$("#deX").getBoundingClientRect().height')
