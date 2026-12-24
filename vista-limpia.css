@@ -289,3 +289,35 @@ body.kb-abierto #view,body.kb-abierto .nuE,body.kb-abierto dialog[open] #dlgB{pa
 @supports (field-sizing:content){#nuX,#deX,#bX,#seX,.fx textarea{field-sizing:content}}
 #nuX,#deX,#bX,#seX,.fx textarea{min-height:5.5em;resize:vertical}
 @media (max-width:799px){#nuX{min-height:5.5em}}
+
+/* 🎉 Celebraciones en Inicio: franja con dibujo; los colores de cada fiesta se mezclan con los del tema */
+.fz-box{margin-top:8px;max-width:100%}
+.fiesta{position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;padding:12px 40px 12px 14px;border-radius:16px;cursor:pointer;color:var(--ink);
+  border:1px solid color-mix(in srgb,var(--fa) 40%,var(--line));
+  background:linear-gradient(120deg,color-mix(in srgb,var(--fa) 22%,var(--card)),color-mix(in srgb,var(--fb) 22%,var(--card)))}
+.fz-emo{font-size:2.1em;line-height:1;flex:0 0 auto;position:relative;z-index:1;animation:fzLatir 1.6s ease-in-out 2}
+.fz-tx{display:flex;flex-direction:column;min-width:0;position:relative;z-index:1}
+.fz-tx b{font-size:1.05em}.fz-tx small{color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fz-x{position:absolute;top:6px;right:10px;z-index:2;font-size:1.3em;line-height:1;color:var(--mut);padding:2px 6px;border-radius:999px}
+.fz-x:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.fz-anim{position:absolute;inset:0;pointer-events:none;z-index:0}
+.fz-p{position:absolute;top:-1.5em;opacity:0}
+.fz-caer{animation:fzCaer 3.2s linear 2 forwards}
+.fz-subir{top:auto;bottom:-1.5em;animation:fzSubir 3.4s ease-out 2 forwards}
+.fz-cf{position:absolute;top:-10px;width:7px;height:11px;border-radius:2px;background:var(--c);opacity:0;transform:rotate(var(--r));animation:fzCaer 2.6s ease-in 2 forwards}
+.fz-fw{position:absolute;width:2px;height:2px}
+.fz-fw i{position:absolute;left:0;top:0;width:5px;height:5px;border-radius:50%;background:var(--c);opacity:0;transform:rotate(var(--a)) translateY(0);animation:fzBum 1.4s ease-out 3 forwards;animation-delay:inherit}
+@keyframes fzCaer{0%{opacity:0;transform:translateY(0) rotate(var(--r,0deg))}10%{opacity:.9}100%{opacity:0;transform:translateY(130px) rotate(calc(var(--r,0deg) + 200deg))}}
+@keyframes fzSubir{0%{opacity:0;transform:translateY(0)}15%{opacity:.9}100%{opacity:0;transform:translateY(-120px)}}
+@keyframes fzBum{0%{opacity:1;transform:rotate(var(--a)) translateY(0)}70%{opacity:1}100%{opacity:0;transform:rotate(var(--a)) translateY(-34px)}}
+@keyframes fzLatir{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
+@media (prefers-reduced-motion:reduce){.fz-emo{animation:none}.fz-anim{display:none}}
+.fz-prev{margin-bottom:10px}
+.fz-g{border:1px solid var(--line);border-radius:12px;padding:6px 10px;margin:6px 0}
+.fz-g summary{cursor:pointer;font-weight:600}
+.fz-op{display:flex;align-items:center;gap:8px;padding:5px 0}
+.fz-op>span{flex:1;min-width:0}.fz-op small{white-space:nowrap}
+.fz-pa{display:flex;gap:14px;flex-wrap:wrap}
+.fz-cel{display:inline-flex;align-items:center;gap:6px;margin-left:8px}
+.fz-emo svg{display:block;border-radius:3px;box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 15%,transparent)}
+.fz-op>span svg{width:1.3em;height:.9em;vertical-align:-1px}
