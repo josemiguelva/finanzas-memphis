@@ -4,10 +4,15 @@
 const UI3={prim:4};
 function clasificarMods(){const m=$("#mods");if(!m)return;const T=[...m.querySelectorAll("button[data-mod]")];
   // ocultos por el modo Trabajo/Personal: se miden sin la clase .sec
+  const antes=T.map(b=>b.classList.contains("sec"));
   T.forEach(b=>b.classList.remove("sec"));const V=T.filter(b=>!b.hidden&&getComputedStyle(b).display!=="none");
-  const mas=$("#modsMas"),hay=V.length>UI3.prim+1;V.forEach((b,i)=>b.classList.toggle("sec",hay&&i>=UI3.prim));if(mas){mas.hidden=!hay;
+  const mas=$("#modsMas"),hay=V.length>UI3.prim+1;V.forEach((b,i)=>b.classList.toggle("sec",hay&&i>=UI3.prim));
+  // medir obliga a quitar y poner .sec: si al final ningún botón cambió, esos cambios se descartan para que los observadores
+  // de la barra no vuelvan a llamar aquí (antes era un bucle de ~26 llamadas por segundo con la app abierta)
+  if(mas){if(mas.hidden!==!hay)mas.hidden=!hay;
     const act=V.find(b=>b.classList.contains("on"));const enMas=!!(act&&act.classList.contains("sec"));mas.classList.toggle("on",enMas);
-    {const mi=mas.querySelector(".mi"),nv=enMas?((act.querySelector(".mi")||{}).innerHTML||"⋯"):(mas.dataset.ico||"⋯");if(mi.innerHTML!==nv)mi.innerHTML=nv}{const ml=mas.querySelector(".ml"),nv=enMas?(act.querySelector(".ml")||{}).textContent||"Más":"Más";if(ml.textContent!==nv)ml.textContent=nv}}}
+    {const mi=mas.querySelector(".mi"),nv=enMas?((act.querySelector(".mi")||{}).innerHTML||"⋯"):(mas.dataset.ico||"⋯");if(mi.dataset.src!==nv){mi.innerHTML=nv;mi.dataset.src=nv}}/* el navegador reescribe el SVG a su manera: se compara con lo último escrito */{const ml=mas.querySelector(".ml"),nv=enMas?(act.querySelector(".ml")||{}).textContent||"Más":"Más";if(ml.textContent!==nv)ml.textContent=nv}}
+  if(T.every((b,i)=>b.classList.contains("sec")===antes[i])){try{UI3.obsM&&UI3.obsM.takeRecords();typeof UI4!=="undefined"&&UI4.obsM&&UI4.obsM.takeRecords()}catch(e){}}}
 function abrirMas(){const m=$("#mods");if(!m)return;let sh=$("#masSheet");if(sh){sh.remove();return}
   const L=[...m.querySelectorAll("button[data-mod].sec")];sh=document.createElement("div");sh.id="masSheet";
   sh.innerHTML=`<div class="msfondo"></div><div class="mspanel" role="menu"><div class="msgrid">${L.map(b=>`<button type="button" data-ir="${esc(b.dataset.mod)}" class="${b.classList.contains("on")?"on":""}"><span class="mi">${(b.querySelector(".mi")||{}).innerHTML||""}</span><span class="ml">${esc((b.querySelector(".ml")||{}).textContent||b.textContent)}</span></button>`).join("")}
@@ -24,7 +29,7 @@ function puntoSt(){const st=$("#st");if(!st)return;const t=st.textContent.trim()
 window.addEventListener("load",()=>{
   document.body.classList.add("ui3");
   setTimeout(()=>{prepararNav();puntoSt()},0);
-  const m=$("#mods");if(m)new MutationObserver(()=>{clearTimeout(UI3.t);UI3.t=setTimeout(()=>{prepararNav()},30)}).observe(m,{childList:true,subtree:true,attributes:true,attributeFilter:["class","hidden"]});
+  const m=$("#mods");if(m)(UI3.obsM=new MutationObserver(()=>{clearTimeout(UI3.t);UI3.t=setTimeout(()=>{prepararNav()},30)})).observe(m,{childList:true,subtree:true,attributes:true,attributeFilter:["class","hidden"]});
   new MutationObserver(()=>clasificarMods()).observe(document.body,{attributes:true,attributeFilter:["data-modo","data-mod"]});
   const st=$("#st");if(st){new MutationObserver(puntoSt).observe(st,{childList:true,characterData:true,subtree:true});st.addEventListener("click",()=>{if(innerWidth<768&&st.textContent.trim())aviso(st.textContent.trim())})}
   addEventListener("resize",()=>clasificarMods());

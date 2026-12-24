@@ -37,7 +37,9 @@ const FX={
   // sección plegable con fila de resumen; el cuerpo recibe nodos existentes con FX.mover
   seccion({id,ico,nombre,resumen="",indicador="",abierta=false}){const d=document.createElement("details");d.className="fx-sec";d.dataset.fx=id;if(abierta)d.open=true;
     d.innerHTML=`<summary>${FX.ico(ico)}<span class="fx-st"><span class="fx-sn">${FX.esc(nombre)}</span><span class="fx-sr">${FX.esc(resumen)}</span></span>${indicador}<span class="fx-chev">${FX.ico("chev")}</span></summary><div class="fx-cuerpo"></div>`;return d},
-  resumen(sec,txt,ind){const r=sec.querySelector(".fx-sr");if(r)r.textContent=txt||"";const v=sec.querySelector("summary>.fx-cnt,summary>.fx-dot");if(v)v.remove();if(ind)sec.querySelector(".fx-chev").insertAdjacentHTML("beforebegin",ind)},
+  // no repinta si el resumen no cambió: reescribirlo igual disparaba los observadores del formulario (y el de íconos),
+  // que volvían a pedir el resumen → bucle de ~30 cambios por segundo con el editor quieto
+  resumen(sec,txt,ind){if(!sec)return;const t0=txt||"",i0=ind||"";if(sec.dataset.fxr===t0&&sec.dataset.fxi===i0)return;sec.dataset.fxr=t0;sec.dataset.fxi=i0;const r=sec.querySelector(".fx-sr");if(r)r.textContent=txt||"";const v=sec.querySelector("summary>.fx-cnt,summary>.fx-dot");if(v)v.remove();if(ind)sec.querySelector(".fx-chev").insertAdjacentHTML("beforebegin",ind)},
   // mover sin clonar: conserva eventos, valores, foco y selección
   mover(nodos,destino){const a=document.activeElement,s=a&&"selectionStart" in a?[a.selectionStart,a.selectionEnd]:null;for(const n of nodos)if(n&&n.parentNode&&n!==destino&&!n.contains(destino)){n.dataset.fxMovido="1";destino.appendChild(n)}
     if(a&&document.activeElement!==a&&a.isConnected){a.focus({preventScroll:true});if(s)try{a.setSelectionRange(s[0],s[1])}catch(e){}}},

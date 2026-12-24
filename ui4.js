@@ -65,7 +65,7 @@ window.addEventListener("load",()=>{
   const ap=window.apariencia;if(typeof ap==="function"){window.apariencia=function(){const r=ap.apply(this,arguments);ui4Apariencia();return r};const bt=$("#btnTema");if(bt)bt.onclick=()=>apariencia()}
   if(!UI4_ON)return;document.body.classList.add("ui4");
   const todo=()=>{iconosNav();iconosHd();ponerFab();if(typeof pintarBadgeHd==="function")pintarBadgeHd()};setTimeout(todo,40);
-  const m=$("#mods");if(m)new MutationObserver(()=>{clearTimeout(UI4.t);UI4.t=setTimeout(todo,60)}).observe(m,{childList:true,subtree:true,attributes:true,attributeFilter:["class"]});
+  const m=$("#mods");if(m)(UI4.obsM=new MutationObserver(()=>{clearTimeout(UI4.t);UI4.t=setTimeout(todo,60)})).observe(m,{childList:true,subtree:true,attributes:true,attributeFilter:["class"]});
   const v=$("#view");if(v)new MutationObserver(()=>{clearTimeout(UI4.v);UI4.v=setTimeout(()=>{suavizarTitulos(v);filasMov(v)},20)}).observe(v,{childList:true,subtree:true});
   addEventListener("resize",()=>{const f=$("#fabMas");if(f)f.hidden=innerWidth>=768;else ponerFab()});
   // monto grande con teclado numérico al anotar un gasto

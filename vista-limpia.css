@@ -265,17 +265,14 @@ dialog.vsel::backdrop{background:rgba(0,0,0,.35)}
 }
 
 
-/* 🕶 Discreto: texto borroso (los íconos de línea siguen visibles) hasta revelarlo */
-body:not(.dsc-ver) .dsc-v,body:not(.dsc-ver) .dsc-v *{color:transparent!important;text-shadow:0 0 9px color-mix(in srgb,var(--ink) 75%,transparent)!important;-webkit-text-fill-color:transparent}
-body:not(.dsc-ver) .dsc-v img,body:not(.dsc-ver) .dsc-v video{filter:blur(10px)}
-body:not(.dsc-ver) .dsc-v input,body:not(.dsc-ver) .dsc-v textarea{color:transparent!important}
-#btnDisc.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+/* 🕶 Discreto: se ve el título con la marca 🕶; el contenido no aparece hasta tocarlo */
+.dsc-x{display:none!important}
+.dsc-v::after{content:"🕶";margin-left:6px;font-size:.85em;opacity:.75;flex:0 0 auto;align-self:center}
 .dsc-tg{margin-left:6px;white-space:nowrap}
 .dsc-tg.on{background:var(--chip);color:var(--pri);border-color:var(--pri);font-weight:650}
-#dlgB.dsc-dlg{position:relative;min-height:160px}
-#dlgB.dsc-dlg>*:not(.dsc-velo){filter:blur(9px);pointer-events:none;user-select:none}
-.dsc-velo{position:sticky;top:0;z-index:5;display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;margin:0 0 10px;padding:22px 12px;border:1px dashed var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer}
-.dsc-velo span{font-size:1.8em}.dsc-velo small{color:var(--mut)}
-/* título del detalle de algo discreto: borroso hasta «Toca para ver» */
-#dlgH.dsc-dlgh{color:transparent;text-shadow:0 0 9px color-mix(in srgb,var(--ink) 75%,transparent)}
-#dlgH.dsc-dlgh button{color:var(--ink);text-shadow:none}
+#dlgB.dsc-dlg>*:not(.dsc-velo){display:none!important}
+.dsc-velo{display:block;width:100%;margin:4px 0 10px;padding:18px 12px;border:1px dashed var(--line);border-radius:12px;background:var(--card);color:var(--mut);font:inherit;text-align:center;cursor:pointer}
+.dsc-velo b{color:var(--pri)}
+/* en las tarjetas del Diario, la marca 🕶 va junto al título */
+.it.dsc-v::after{content:none}
+.it.dsc-v .ih b::after{content:" 🕶";opacity:.75;font-weight:400}
