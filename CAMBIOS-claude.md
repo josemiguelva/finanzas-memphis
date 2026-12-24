@@ -228,3 +228,8 @@ Versión 2026.12.24-disc1. Pruebas: `t_discreto.py` (reescrita; incluye la versi
 - Tocar la franja abre la celebración en grande con «Ocultar hasta el próximo año» (marca `h<hash>-<año>` dentro de `fiestas.marcas`: formato ya publicado, se sincroniza; se limpian años pasados) y «No volver a mostrar» (desmarca la fecha; en personales quita la persona, el aniversario, la propia o el inicio de clases). El panel conserva esas marcas al guardar y permite apagar «Inicio de clases».
 - Acceso: botón «🎉 Celebraciones» en Hogar › Casa (además de Apariencia y la franja).
 - Versión 2026.12.24-fiestas2. Pruebas: `t_fiestas.py` ampliada (línea, reabrir, vista grande con confeti, dos cierres, Hogar, conservar marcas; versión publicada e7d89a6 conserva todo) TODO OK; t_quieto, t_vista, t_inicio_mas, t_bodega, t_hogar6, t_clima OK.
+
+## 🎉 Confeti: «Animaciones: automático / siempre» (rama, sin publicar)
+- JM no veía el confeti. Causa probable: el teléfono pide «reducir movimiento» (accesibilidad o ahorro de batería) y la app lo respetaba en silencio. Ahora el panel tiene «Animaciones: Automático / Siempre» (solo en este equipo, localStorage) e indica si el equipo pide reducir; en Automático, al tocar una celebración, un aviso explica cómo activarlo. Las partículas de la franja y el latido siguen el mismo ajuste.
+- Un lienzo de confeti que quedara trabado (la app pasó a segundo plano a mitad de la animación) ya no bloquea los siguientes; la animación se corta si la app pasa a segundo plano.
+- Versión 2026.12.24-fiestas3. Pruebas: `t_fiestas.py` ampliada (reducir movimiento, «siempre», lienzo trabado) TODO OK.

@@ -311,7 +311,7 @@ body.kb-abierto #view,body.kb-abierto .nuE,body.kb-abierto dialog[open] #dlgB{pa
 @keyframes fzSubir{0%{opacity:0;transform:translateY(0)}15%{opacity:.9}100%{opacity:0;transform:translateY(-120px)}}
 @keyframes fzBum{0%{opacity:1;transform:rotate(var(--a)) translateY(0)}70%{opacity:1}100%{opacity:0;transform:rotate(var(--a)) translateY(-34px)}}
 @keyframes fzLatir{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
-@media (prefers-reduced-motion:reduce){.fz-emo{animation:none}.fz-anim{display:none}}
+@media (prefers-reduced-motion:reduce){body:not(.fz-siempre) .fz-emo,body:not(.fz-siempre) .fz-ver-emo{animation:none}body:not(.fz-siempre) .fz-anim{display:none}}
 .fz-prev{margin-bottom:10px}
 .fz-g{border:1px solid var(--line);border-radius:12px;padding:6px 10px;margin:6px 0}
 .fz-g summary{cursor:pointer;font-weight:600}

@@ -36,6 +36,14 @@ async def c(pg,W):
   await pg.evaluate('()=>{$("#fiesta").click()}'); await pg.wait_for_timeout(200); await pg.evaluate('()=>$("#fzOcN").click()'); await pg.wait_for_timeout(300)
   check(await pg.evaluate('S.fiestas.marcas.anionuevo===false&&!$("#fiesta")'),f'[{W}] «no volver a mostrar» la desmarca')
   await pg.evaluate('()=>{const m={...S.fiestas.marcas};delete m.anionuevo;S.fiestas={...S.fiestas,marcas:m};changed();window.__fzFecha="2026-12-24"}')
+  # «reducir movimiento» del teléfono: en Automático no hay confeti y avisa; en «Siempre» sí; un lienzo trabado no bloquea
+  await pg.emulate_media(reduced_motion='reduce'); await pg.evaluate('()=>{localStorage.removeItem("memphisFiestaMov");window.__fzAvR=0;window.__av=[];const a=window.aviso;window.aviso=t=>{window.__av.push(String(t));return a(t)};document.querySelectorAll("#fzCanvas").forEach(c=>c.remove());fzConfeti("navidad",true)}')
+  check(await pg.evaluate('!$("#fzCanvas")&&window.__av.some(t=>t.includes("reducir animaciones"))'),f'[{W}] si el teléfono pide reducir movimiento, en Automático no hay confeti y avisa cómo activarlo')
+  await pg.evaluate('()=>{localStorage.setItem("memphisFiestaMov","siempre");fzConfeti("navidad")}')
+  check(await pg.evaluate('!!$("#fzCanvas")'),f'[{W}] con «Animaciones: siempre» sí hay confeti')
+  await pg.evaluate('()=>{const c=$("#fzCanvas");c.dataset.t=Date.now()-10000;fzConfeti("cumple")}')
+  check(await pg.evaluate('document.querySelectorAll("#fzCanvas").length===1&&+$("#fzCanvas").dataset.t>Date.now()-3000'),f'[{W}] un lienzo trabado se reemplaza y no bloquea')
+  await pg.evaluate('()=>{localStorage.removeItem("memphisFiestaMov");document.querySelectorAll("#fzCanvas").forEach(c=>c.remove())}'); await pg.emulate_media(reduced_motion='no-preference')
   # acceso desde Hogar
   await pg.evaluate('()=>{irModulo("hog");if(typeof HO!=="undefined")HO.tab="casa";render()}'); await pg.wait_for_timeout(400)
   h=await pg.evaluate('(()=>{const t=document.querySelector("#tabsH [data-th=\'casa\']");if(t)t.click();return true})()'); await pg.wait_for_timeout(400)
