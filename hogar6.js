@@ -73,6 +73,8 @@ function v6Valores(){return{estado:v6Est()==="curso"?"curso":"",fechaFin:$("#ho6
 function v6Aplicar(rec,v){if(!rec)return;for(const k of ["estado","fechaFin","horaFin"])delete rec[k];Object.assign(rec,periodoHo({...rec,...v}));rec.editado=new Date().toISOString();if(typeof tocaHo==="function")tocaHo(rec)}
 
 window.addEventListener("load",()=>{
+  // tarjetas de Hogar en el Inicio u otras vistas: tocarlas abre la actividad (el Diario ya lo hace con su propio manejador)
+  document.addEventListener("click",ev=>{const el=ev.target.closest&&ev.target.closest("[data-hoag]");if(!el||ev.defaultPrevented||ev.target.closest("input,a,button:not(.click)"))return;if(typeof editarHo==="function"&&(S.hogar||[]).some(x=>x.id===el.dataset.hoag)){ev.preventDefault();editarHo(el.dataset.hoag)}});
   const eh=window.editarHo;if(typeof eh==="function")window.editarHo=function(id){const r=eh.apply(this,arguments);try{v6Armar(id)}catch(x){console.warn("hogar6",x)}return r};
   // al marcar «hecho» (aquí o en la lista) deja de estar «en curso»
   const mh=window.marcarHechoHo;if(typeof mh==="function")window.marcarHechoHo=function(x,ok){if(ok&&x)delete x.estado;return mh.apply(this,arguments)};
