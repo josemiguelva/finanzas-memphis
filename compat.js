@@ -10,7 +10,7 @@
 //    Dropbox hasta actualizarse (los cambios siguen guardándose en este dispositivo).
 // No cambia el formato ni migra datos. Cargar justo después de app.js.
 // =====================================================================================================
-const COMPAT={ver:1,nuevo:null,avisado:false,stats:{conservados:0}};
+const COMPAT={ver:2,nuevo:null,avisado:false,stats:{conservados:0}};
 const COMPAT_KEY=/^[A-Za-z_$][\w$-]{0,40}$/,COMPAT_MAL=new Set(["__proto__","constructor","prototype"]);
 function compatLimpio(v,d=0){if(v===null||typeof v==="boolean")return v;if(typeof v==="number")return Number.isFinite(v)?v:undefined;if(typeof v==="string")return v.slice(0,20000);
   if(d>=4)return undefined;if(Array.isArray(v))return v.slice(0,200).map(x=>compatLimpio(x,d+1)).filter(x=>x!==undefined);

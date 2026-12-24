@@ -24,8 +24,8 @@ const arreglosDe=x=>(S.hogar||[]).filter(h=>h.inv===x.id||(x.nombre.length>3&&no
 const lunes=f=>{const d=dDe(f||hoyISO()),w=(d.getDay()+6)%7;d.setDate(d.getDate()-w);return fISO(d)};
 // ---------------------------------------------------------------- vistas
 function vCasa(){document.querySelectorAll("#tabsH button").forEach(b=>b.classList.toggle("on",b.dataset.th==="casa"));
-  const S3=[["inv","🔌 Equipos"],["doc","📄 Documentos"],["menu","🍽️ Menú"]];
-  return`<div class="opc essub">${S3.map(([k,t])=>`<button class="fchip ${CA.sub===k?"on":"off"}" data-casub="${k}">${t}</button>`).join("")}</div>`+(CA.sub==="doc"?vDocs():CA.sub==="menu"?vMenu():vInv())}
+  const S3=[["inv","🔌 Equipos"],["doc","📄 Documentos"],["menu","🍽️ Menú"],...(typeof vBodega==="function"?[["bod","🍷 Bodega"]]:[])];
+  return`<div class="opc essub">${S3.map(([k,t])=>`<button class="fchip ${CA.sub===k?"on":"off"}" data-casub="${k}">${t}</button>`).join("")}</div>`+(CA.sub==="doc"?vDocs():CA.sub==="menu"?vMenu():CA.sub==="bod"&&typeof vBodega==="function"?vBodega():vInv())}
 function vInv(){const L=(S.inventario||[]).filter(x=>!x.baja).sort((a,b)=>a.nombre.localeCompare(b.nombre,"es")),B=(S.inventario||[]).filter(x=>x.baja);
   const fila=x=>{const g=x.garantia?diasA(x.garantia):null,A=arreglosDe(x);return`<div class="it" data-inv="${esc(x.id)}"><div class="ih"><b class="click">🔌 ${esc(x.nombre)}</b>${x.priv?" 🔒":""}${typeof chipCasaFin==="function"?chipCasaFin("invId",x.id):""}<span class="sp"></span>${g!=null?`<span class="chip ${g<0?"":g<=30?"warn":"ok"}">${g<0?"garantía vencida":"garantía "+(g<=60?g+" días":"hasta "+fechaCorta(x.garantia))}</span>`:""}</div>
     <div class="small muted">${esc([x.ubic,[x.marca,x.modelo].filter(Boolean).join(" "),x.compra?"comprado "+fechaCorta(x.compra):"",x.valor?pesosHo(x.valor):"",A.length?"🔧 "+A.length+" arreglo"+(A.length>1?"s":""):""].filter(Boolean).join(" · "))}</div></div>`};
@@ -72,7 +72,7 @@ function menuACompras(){const l=CA.sem||lunes(),fin=masDias(l,6),hoy=hoyISO(),in
 function bindCasa(){const v=$("#view");v.querySelectorAll("[data-casub]").forEach(b=>b.onclick=()=>{CA.sub=b.dataset.casub;render()});
   const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};on("#inNuevo",()=>editarInv(null));on("#doNuevo",()=>editarDoc(null));on("#meCompras",menuACompras);
   v.querySelectorAll("[data-inv]").forEach(e=>e.onclick=()=>editarInv(e.dataset.inv));v.querySelectorAll("[data-doc]").forEach(e=>e.onclick=()=>editarDoc(e.dataset.doc));
-  v.querySelectorAll("[data-mesem]").forEach(b=>b.onclick=()=>{CA.sem=masDias(CA.sem||lunes(),+b.dataset.mesem);render()});v.querySelectorAll("[data-mef]").forEach(e=>e.onclick=()=>editarMenu(e.dataset.mef,e.dataset.mec))}
+  v.querySelectorAll("[data-mesem]").forEach(b=>b.onclick=()=>{CA.sem=masDias(CA.sem||lunes(),+b.dataset.mesem);render()});v.querySelectorAll("[data-mef]").forEach(e=>e.onclick=()=>editarMenu(e.dataset.mef,e.dataset.mec));if(CA.sub==="bod"&&typeof bindBodega==="function")bindBodega()}
 // ---------------------------------------------------------------- avisos, agenda, Inicio
 window.addEventListener("load",()=>{
   const la=window.listaAvisos;if(typeof la==="function")window.listaAvisos=function(){const out=la.apply(this,arguments);try{const disc=S.avisos&&S.avisos.discreto,lim=Date.now()+8*864e5;

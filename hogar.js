@@ -232,7 +232,7 @@ async function syncHogar(){const P=S.pareja;if(!P||P.estado!=="activo")return fa
     try{await dbxUp(ruta,await hoCifrar(out),rev?{".tag":"update",update:rev}:{".tag":"add"});break}catch(e){if(e.message==="DBX_409"&&intento<2)continue;throw e}}
   await subirAdjHo();if(cambio){changed();if(MOD==="hog"&&!document.querySelector("dialog[open]"))render()}return cambio}
 async function subirAdjHo(){const P=S.pareja;if(!P||typeof bytesAdj!=="function")return;P.com=P.com||{rev:"",vistos:{}};P.com.adj=P.com.adj||{};let n=0;
-  for(const x of [...(S.hogar||[]),...(S.espItems||[]),...(S.inventario||[]),...(S.documentos||[])]){if(x.priv)continue;for(const a of x.adjuntos||[]){if(!a.sha||a.tipo==="enlace"||P.com.adj[a.sha]||n>=15)continue;
+  for(const x of [...(S.hogar||[]),...(S.espItems||[]),...(S.inventario||[]),...(S.documentos||[]),...(S.bodega||[])]){if(x.priv)continue;for(const a of x.adjuntos||[]){if(!a.sha||a.tipo==="enlace"||P.com.adj[a.sha]||n>=15)continue;
     try{const p=await bytesAdj(a,{silencio:true}),kp=await llavePar(),iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv,additionalData:enc.encode("padj|"+a.sha)},kp,p)),buf=new Uint8Array(12+ct.length);buf.set(iv);buf.set(ct,12);
       await dbxUp(`/pareja/${P.pid}/adj/${a.sha}.fmp`,buf,{".tag":"overwrite"});P.com.adj[a.sha]=1;n++}catch(e){}}}if(n)changed()}
 // ---------------------------------------------------------------- enganches
