@@ -254,3 +254,12 @@ Versión 2026.12.24-disc1. Pruebas: `t_discreto.py` (reescrita; incluye la versi
 ## Tarjetas con el tono del módulo (rama, sin publicar)
 - tinte.css/tinte.js: con el tinte activo, las tarjetas y los botones grises (--card, --chip) toman una parte del color del módulo, como un blanco translúcido sobre el fondo. Las copias --card0/--chip0 en :root evitan que la variable se use a sí misma. En 🎨 Apariencia hay una casilla «Tarjetas con un toque del color», marcada por defecto, para volver al blanco puro; las miniaturas la reflejan. Solo en este dispositivo (localStorage memphisTinteCard).
 - Versión 2026.12.25-tinte2. Pruebas: `t_tinte.py` ampliada, `t_vista`, `t_quieto`, `t_inicio_mas` TODO OK.
+
+## Ambientes y colores propios (rama, sin publicar)
+- temas.js + temas.css (nuevos): galería de 20 ambientes en 🎨 Apariencia. Son 12 inspirados en paletas reconocibles de cine y series, sin nombres, logos ni personajes (Galaxia lejana, Castillo de magia, Reinos antiguos, Explorador, Metal y robots, Rosa con lazos, Código verde, Neón de los 80, Puente de mando, Reino de hielo, Bosque luminoso, Cielo y amarillo), y 8 paisajes (Lago del sur, Bosque templado, Atardecer, Amanecer, Lago de noche, Montaña y nieve, Desierto florido, Océano), con decoración de fondo suave hecha solo con CSS.
+- «Mis colores»: botones, fondo y el color de cada módulo, con paleta o selector libre. Al elegir un fondo propio, Memphis sugiere solo tarjetas, letras, líneas y grises.
+- Contraste automático (WCAG): letras ≥7:1, textos secundarios, botones y avisos ≥4,5:1, íconos de módulo ≥3:1, y letra del botón blanca u oscura según convenga. El panel dice qué ajustó.
+- Con ambiente o colores propios, los botones resaltados (Ambos, Anotar, Día, menú) usan el color principal ajustado (data-amc → --mod).
+- Elegir un tema clásico (Automático, Claro…) quita el ambiente. «Sin ambiente» y «Restaurar mis colores» vuelven a lo de antes.
+- Solo en este dispositivo (localStorage memphisAmb y memphisCol). No toca datos ni sincronización.
+- Versión 2026.12.25-amb1. Pruebas: `t_temas.py` (nueva: revisa el contraste de los 20 ambientes en ambos anchos), `t_tinte`, `t_vista`, `t_quieto`, `t_fiestas`, `t_inicio_mas` TODO OK.
