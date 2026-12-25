@@ -31,7 +31,7 @@ window.addEventListener("load",async()=>{if(!PERFIL)return;try{const db=await ne
   const L=await new Promise(ok=>{const g=db.transaction("kv").objectStore("kv").get("capPend");g.onsuccess=()=>ok(g.result);g.onerror=()=>ok(null)});
   if(Array.isArray(L)&&L.length){const mio=(await DB.get("capPend"))||[];await DB.set("capPend",[...mio,...L].slice(-100));await new Promise(ok=>{const t=db.transaction("kv","readwrite");t.objectStore("kv").delete("capPend");t.oncomplete=ok;t.onerror=ok})}db.close()}catch(e){}});
 // ---------------------------------------------------------------- nombre e ícono
-const ICONOS_APP=[["clasico","Clásico"],["agenda","Agenda"],["flor","Flor"],["libreta","Libreta"],["hoja","Hoja"],["estrella","Estrella"],["corazon","Corazón"],["hogar","Hogar"]];
+const ICONOS_APP=[["clasico","Clásico"],["agenda","Agenda"],["flor","Flor"],["libreta","Libreta"],["hoja","Hoja"],["estrella","Estrella"],["corazon","Corazón"],["hogar","Hogar"],["lago","Lago"],["montana","Montaña"],["molecula","Molécula"],["cohete","Cohete"],["brujula","Brújula"],["cafe","Café"],["libro","Libro"],["planeta","Planeta"]];
 const NOMBRES_APP=["Memphis","Agenda MP","Mi agenda","Agenda"];
 function marcaApp(){let m=null;try{m=JSON.parse(LS0.get("memphisMarca")||"null")}catch(e){}if(S&&S.marca)m=S.marca;return{nombre:(m&&typeof m.nombre==="string"&&m.nombre.trim())?m.nombre.trim().slice(0,30):"Memphis",icono:m&&ICONOS_APP.some(x=>x[0]===m.icono)?m.icono:"clasico"}}
 const nombreApp=()=>marcaApp().nombre;
@@ -39,12 +39,15 @@ function aplicarMarca(){const m=marcaApp(),pf=PERFIL?" · "+nombrePerfil(PERFIL)
   const t=document.querySelector('meta[name="apple-mobile-web-app-title"]');if(t)t.content=m.nombre;
   const svg=m.icono==="clasico"?"icons/icon.svg":`icons/v/${m.icono}.svg`,png=m.icono==="clasico"?"icons/icon-192.png":`icons/v/${m.icono}-192.png`;
   const fi=document.querySelector('link[rel="icon"]');if(fi&&fi.getAttribute("href")!==svg)fi.setAttribute("href",svg);const ap=document.querySelector('link[rel="apple-touch-icon"]');if(ap&&ap.getAttribute("href")!==png)ap.setAttribute("href",png);
-  const i=NOMBRES_APP.indexOf(m.nombre),mf=(m.icono==="clasico"&&i<=0)?"manifest.webmanifest":`icons/v/m-${m.icono}-${Math.max(0,i)}.webmanifest`;const ml=document.querySelector('link[rel="manifest"]');if(ml&&ml.getAttribute("href")!==mf)ml.setAttribute("href",mf);
+  const i=NOMBRES_APP.indexOf(m.nombre),ml=document.querySelector('link[rel="manifest"]'),pon=mf=>{if(ml&&ml.getAttribute("href")!==mf)ml.setAttribute("href",mf)};
+  // nombre de la lista → manifiesto fijo; nombre libre → marca.webmanifest, que el service worker arma con tu nombre e ícono (guardados en este dispositivo)
+  if(i>=0||!("caches" in window))pon((m.icono==="clasico"&&i<=0)?"manifest.webmanifest":`icons/v/m-${m.icono}-${Math.max(0,i)}.webmanifest`);
+  else caches.open("memphis-marca").then(c=>c.put("marca",new Response(JSON.stringify({nombre:m.nombre,icono:m.icono}),{headers:{"Content-Type":"application/json"}}))).then(()=>pon("marca.webmanifest")).catch(()=>pon(`icons/v/m-${m.icono}-0.webmanifest`));
   LS0.set("memphisMarca",JSON.stringify(m));void pf}
 aplicarMarca();
 // elegir nombre e ícono ANTES de instalar (en iPhone el ícono se toma al «Agregar a inicio»)
 function dialogoMarca(){const m=marcaApp();let d=$("#mkDlg");if(!d){d=document.createElement("dialog");d.id="mkDlg";document.body.appendChild(d)}
-  d.innerHTML=`<h2 style="margin-top:0">🎨 Nombre e ícono</h2><p class="small">Elígelos antes de instalar la app en la pantalla de inicio: el celular los toma en ese momento.</p>
+  d.innerHTML=`<h2 style="margin-top:0">🎨 Nombre e ícono</h2><p class="small">Elígelos antes de instalar la app en la pantalla de inicio: el celular los toma en ese momento. Puedes escribir cualquier nombre (en el inicio del celular se ven unas 12 letras). Si ya está instalada, Chrome actualiza nombre e ícono solo (puede pedirte confirmar); si no cambia, quita el acceso y vuelve a instalar.</p>
    <label>Nombre<input id="mkN" list="ajNomL2" value="${esc(m.nombre)}" maxlength="30"></label><datalist id="ajNomL2">${NOMBRES_APP.map(n=>`<option value="${esc(n)}">`).join("")}</datalist>
    <div class="icosel" style="margin-top:8px">${ICONOS_APP.map(([k,l])=>`<button type="button" class="ico ${m.icono===k?"on":""}" data-mki="${k}" title="${esc(l)}"><img src="${k==="clasico"?"icons/icon.svg":"icons/v/"+k+".svg"}" alt="${esc(l)}"></button>`).join("")}</div>
    <div class="filters" style="justify-content:flex-end;margin-top:10px"><button class="b p" id="mkOK">Listo</button></div>`;

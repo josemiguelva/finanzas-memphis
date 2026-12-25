@@ -7,11 +7,16 @@
 // =====================================================================================================
 const WORKER_REQ=12,WORKER_POR={12:"compartir planes",11:"enlaces cortos de mapas",10:"buscar por significado",9:"leer recibos",8:"resumir",7:"transcribir"};
 const EST2={px:null,pxT:0,integ:null};
-async function revisarIntermediario(forzar){const X=S&&S.calext;if(!X||!X.proxy||!X.clave){EST2.px={no:true};return EST2.px}if(!forzar&&EST2.px&&Date.now()-EST2.pxT<6*36e5)return EST2.px;
-  const ac=new AbortController(),t=setTimeout(()=>ac.abort(),7000);let r;
-  try{const res=await fetch(X.proxy+"/version",{headers:{"X-Memphis-Clave":X.clave},signal:ac.signal,cache:"no-store"});
-    if(res.status===403)r={err:"clave"};else if(!res.ok)r={err:"http",s:res.status};else{const j=await res.json();r={v:+j.v||0,kv:!!j.avisos,ai:!!j.ai}}}
-  catch(e){r={err:navigator.onLine?"red":"offline"}}finally{clearTimeout(t)}
+async function revisarIntermediario(forzar){const X=S&&S.calext;if(!X||!X.proxy||!X.clave){EST2.px={no:true};return EST2.px}// un fallo de red se guarda solo 5 min (antes 6 h): al abrir la app el teléfono a veces tarda en tener red
+  if(!forzar&&EST2.px&&Date.now()-EST2.pxT<(EST2.px.err&&EST2.px.err!=="clave"?5*6e4:6*36e5))return EST2.px;
+  const una=async ms=>{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms);
+    try{const res=await fetch(X.proxy+"/version",{headers:{"X-Memphis-Clave":X.clave},signal:ac.signal,cache:"no-store"});
+      if(res.status===403)return{err:"clave"};if(!res.ok)return{err:"http",s:res.status};const j=await res.json();return{v:+j.v||0,kv:!!j.avisos,ai:!!j.ai}}
+    catch(e){return{err:navigator.onLine?"red":"offline"}}finally{clearTimeout(t)}};
+  let r=await una(7000);
+  // si falló por red o por un error pasajero del servidor, espera un poco y prueba otra vez con más paciencia
+  if(r.err==="red"||(r.err==="http"&&r.s>=500)){await new Promise(ok=>setTimeout(ok,2500));const r2=await una(15000);r=r2.err?{...r2,rep:1}:r2}
+  EST2.fallas=r.err&&r.err!=="clave"&&r.err!=="offline"?(EST2.fallas||0)+1:0;r.fallas=EST2.fallas;
   EST2.px=r;EST2.pxT=Date.now();if(typeof puntoEstado==="function")puntoEstado();return r}
 function revisarIntegridad(){if(!S)return{n:0,mal:0};let mal=0,dup=0;const ids=new Set(),fe=/^\d{4}-\d\d-\d\d$/;
   for(const m of S.mov||[]){if(!m||!m.id||!fe.test(m.fecha||"")||!isFinite(+m.valor))mal++;else if(ids.has(m.id))dup++;else ids.add(m.id)}
@@ -23,6 +28,7 @@ function lineasPx(){const p=EST2.px,ok=s=>`<span class="ok">✅</span> ${s}`,am=
   if(!p)return[gr("Intermediario de Cloudflare: revisando…")];if(p.no)return[gr("Intermediario de Cloudflare sin configurar (lo necesitan avisos, IA, mapas cortos y compartir)")];
   if(p.err==="clave")return[ro("Intermediario: <b>la clave no coincide</b>. Revisa MEMPHIS_CLAVE en Cloudflare y la clave en Ajustes › Calendarios externos.")];
   if(p.err==="offline")return[gr("Intermediario: sin internet para revisarlo")];
+  if(p.err&&p.fallas<2)return[am(`Intermediario: no respondió esta vez${p.s?" ("+p.s+")":""} (suele ser la red del momento). Vuelvo a probar solo en unos minutos, o pulsa «Probar intermediario».`)];
   if(p.err)return[ro(`Intermediario: <b>no responde</b>${p.s?" ("+p.s+")":""}. Abre Cloudflare y revisa que el Worker esté implementado.`)];
   const L=[];if(p.v>=WORKER_REQ)L.push(ok(`Intermediario al día (versión ${p.v})`));
   else{const falta=Object.entries(WORKER_POR).filter(([v])=>+v>p.v).map(([,t])=>t);const f=(usaCompartir()&&p.v<12)?ro:am;

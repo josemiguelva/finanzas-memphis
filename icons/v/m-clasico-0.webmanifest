@@ -20,7 +20,13 @@
    "type": "image/png"
   },
   {
-   "src": "clasico-512.png",
+   "src": "clasico-mask-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "clasico-mask-512.png",
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "maskable"
@@ -33,7 +39,7 @@
   "params": {
    "title": "title",
    "text": "text",
-   "url": "url",
+   "url": "../../url",
    "files": [
     {
      "name": "files",
@@ -52,24 +58,36 @@
  "id": "../../",
  "shortcuts": [
   {
-   "name": "Nota rápida",
-   "short_name": "Nota",
-   "url": "../../nota.html",
+   "name": "Anotar gasto",
+   "short_name": "Gasto",
+   "url": "../../?ir=gasto",
    "icons": [
     {
-     "src": "clasico-192.png",
+     "src": "../../icons/icon-192.png",
      "sizes": "192x192",
      "type": "image/png"
     }
    ]
   },
   {
-   "name": "Anotar gasto",
-   "short_name": "Gasto",
-   "url": "../../?ir=gasto",
+   "name": "Notas",
+   "short_name": "Notas",
+   "url": "../../?ir=notas",
    "icons": [
     {
-     "src": "clasico-192.png",
+     "src": "../../icons/icon-192.png",
+     "sizes": "192x192",
+     "type": "image/png"
+    }
+   ]
+  },
+  {
+   "name": "Nota rápida",
+   "short_name": "Nota",
+   "url": "../../nota.html",
+   "icons": [
+    {
+     "src": "../../icons/icon-192.png",
      "sizes": "192x192",
      "type": "image/png"
     }
@@ -81,7 +99,19 @@
    "url": "../../?ir=recibo",
    "icons": [
     {
-     "src": "clasico-192.png",
+     "src": "../../icons/icon-192.png",
+     "sizes": "192x192",
+     "type": "image/png"
+    }
+   ]
+  },
+  {
+   "name": "Anotar en Salud",
+   "short_name": "Salud",
+   "url": "../../?ir=salud",
+   "icons": [
+    {
+     "src": "../../icons/icon-192.png",
      "sizes": "192x192",
      "type": "image/png"
     }
@@ -93,11 +123,14 @@
    "url": "../../?ir=compras",
    "icons": [
     {
-     "src": "clasico-192.png",
+     "src": "../../icons/icon-192.png",
      "sizes": "192x192",
      "type": "image/png"
     }
    ]
   }
- ]
+ ],
+ "launch_handler": {
+  "client_mode": "navigate-existing"
+ }
 }
