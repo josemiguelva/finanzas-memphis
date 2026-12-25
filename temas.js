@@ -49,6 +49,15 @@ const amHex=r=>"#"+r.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16)
 const amMix=(a,b,t)=>{const A=amRGB(a),B=amRGB(b);return A&&B?amHex(A.map((v,i)=>v+(B[i]-v)*t)):a};
 function amLum(c){const r=amRGB(c);if(!r)return.5;const f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};return .2126*f(r[0])+.7152*f(r[1])+.0722*f(r[2])}
 const amRatio=(a,b)=>{const x=amLum(a),y=amLum(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+function amHSL(c){const x=amRGB(c);if(!x)return null;const [R,G,B]=x.map(v=>v/255),mx=Math.max(R,G,B),mn=Math.min(R,G,B),l=(mx+mn)/2;let h=0,s=0;
+  if(mx!==mn){const d=mx-mn;s=l>.5?d/(2-mx-mn):d/(mx+mn);h=mx===R?(G-B)/d+(G<B?6:0):mx===G?(B-R)/d+2:(R-G)/d+4;h/=6}return[h,s,l]}
+function amDeHSL(h,s,l){const f=(p,q,t)=>{t=(t+1)%1;return t<1/6?p+(q-p)*6*t:t<.5?q:t<2/3?p+(q-p)*(2/3-t)*6:p};if(!s)return amHex([l,l,l].map(v=>v*255));
+  const q=l<.5?l*(1+s):l+s-l*s,p=2*l-q;return amHex([f(p,q,h+1/3),f(p,q,h),f(p,q,h-1/3)].map(v=>v*255))}
+// viveza: s = suave (menos saturado, más claro en temas claros / más apagado en oscuros), i = intensa (más saturado)
+function amLeerViv(){try{const v=localStorage.getItem("memphisViv");return v==="s"||v==="i"?v:"n"}catch(e){return"n"}}
+function amViv(c,v){v=v||amLeerViv();if(v==="n")return c;const x=amHSL(c);if(!x)return c;let [h,s,l]=x;
+  if(v==="s"){s*=.55;l=l+(.62-l)*.25}else{s=Math.min(1,s*1.35+.05)}return amDeHSL(h,s,Math.max(0,Math.min(1,l)))}
+const amDecoOn=()=>{try{return localStorage.getItem("memphisAmbDeco")!=="0"}catch(e){return true}};
 // acerca fg a negro o blanco (lo que más contraste dé con bg) hasta llegar a min
 function amAjusta(fg,bg,min){if(!amRGB(fg)||!amRGB(bg)||amRatio(fg,bg)>=min)return fg;const hacia=amLum(bg)>.35?"#000000":"#ffffff";
   for(let t=.06;t<=1.001;t+=.06){const c=amMix(fg,hacia,t);if(amRatio(c,bg)>=min)return c}return hacia}
@@ -64,7 +73,7 @@ function amAplicar(){const r=document.documentElement,id=amLeer(),C=amCol(),A=AM
   AM_PROPS.forEach(p=>r.style.removeProperty(p));delete r.dataset.amb;delete r.dataset.amc;AM.aj=[];
   let t="auto";try{t=localStorage.getItem("memphisTema")||"auto"}catch(e){}
   if(t==="auto")delete r.dataset.tema;else r.dataset.tema=t;
-  const hay=A||C.pri||C.bg||Object.keys(C.mc).length;if(!hay)return;
+  const viv=amLeerViv(),hay=A||C.pri||C.bg||Object.keys(C.mc).length||viv!=="n";if(!hay)return;
   const cs=getComputedStyle(r),g=p=>cs.getPropertyValue(p).trim();
   const V={bg:g("--bg"),card:g("--card"),ink:g("--ink"),mut:g("--mut"),line:g("--line"),chip:g("--chip"),pri:g("--pri"),ok:g("--ok"),bad:g("--bad"),warn:g("--warn")};
   const MC={};AM_MODS.forEach(m=>MC[m]=g("--mc-"+m)||"#5f6b7d");
@@ -76,6 +85,7 @@ function amAplicar(){const r=document.documentElement,id=amLeer(),C=amCol(),A=AM
     else Object.assign(V,{card:amMix(b,"#ffffff",.72),ink:amMix(b,"#000000",.86),mut:amMix(b,"#000000",.56),line:amMix(b,"#000000",.1),chip:amMix(b,"#000000",.045)});
     if(!A)AM_MODS.forEach((m,i)=>MC[m]=(oscuro?AM_MC_OSCURO:AM_MC_CLARO)[i])}
   if(C.pri)V.pri=C.pri;AM_MODS.forEach(m=>{if(C.mc[m])MC[m]=C.mc[m]});
+  if(viv!=="n"){V.pri=amViv(V.pri,viv);AM_MODS.forEach(m=>MC[m]=amViv(MC[m],viv))}
   r.dataset.tema=oscuro?"oscuro":"claro";r.dataset.amc="";
   // contraste automático
   const fija=(k,nombre,fondo,min)=>{const n=amAjusta(V[k],fondo,min);if(n!==V[k]){AM.aj.push(nombre);V[k]=n}};
@@ -91,21 +101,23 @@ function amAplicar(){const r=document.documentElement,id=amLeer(),C=amCol(),A=AM
   const set=(p,v)=>{if(v)r.style.setProperty(p,v)};
   ["bg","card","ink","mut","line","chip","pri","ok","bad","warn"].forEach(k=>set("--"+k,V[k]));set("--pri2",pri2);set("--onpri",onpri);
   AM_MODS.forEach(m=>set("--mc-"+m,MC[m]));
-  if(A&&A.deco){const [img,size]=A.deco.split("; background-size:");set("--amb-deco",img);if(size)r.style.setProperty("--amb-deco-size",size);else r.style.removeProperty("--amb-deco-size")}
+  if(A&&A.deco&&amDecoOn()){const [img,size]=A.deco.split("; background-size:");set("--amb-deco",img);if(size)r.style.setProperty("--amb-deco-size",size);else r.style.removeProperty("--amb-deco-size")}
   else r.style.removeProperty("--amb-deco-size");
   AM.aj=[...new Set(AM.aj)]}
 try{amAplicar()}catch(e){}
 
 // ---------- panel en 🎨 Apariencia
-function amMini(a){const dot=i=>`<i style="background:${a.mc[i]}"></i>`;
-  return`<button type="button" class="am-it ${amLeer()===a.id?"on":""}" data-amb="${a.id}" title="${a.nombre}" style="--b:${a.bg};--c:${a.card};--p:${a.pri};--k:${a.ink};${a.deco?`--d:${a.deco.split("; background-size:")[0]}`:""}">
+function amMini(a){const dot=i=>`<i style="background:${amViv(a.mc[i])}"></i>`;
+  return`<button type="button" class="am-it ${amLeer()===a.id?"on":""}" data-amb="${a.id}" title="${a.nombre}" style="--b:${a.bg};--c:${a.card};--p:${amViv(a.pri)};--k:${a.ink};${a.deco&&amDecoOn()?`--d:${a.deco.split("; background-size:")[0]}`:""}">
     <span class="am-sc"><span class="am-cd"><b></b><span>${dot(1)}${dot(2)}${dot(3)}${dot(4)}</span></span></span><span class="am-nm">${a.nombre}</span></button>`}
 function amSw(lista,attr,sel){return lista.map(c=>`<button type="button" class="am-sw ${sel===c?"on":""}" ${attr}="${c}" style="background:${c}" title="${c}"></button>`).join("")+
   `<label class="am-sw am-lib" title="Elegir otro color"><input type="color" ${attr}-lib value="${sel||"#888888"}">＋</label>`}
 function amPanel(){const box=$("#dlgB .aparien");if(!box||$("#amBox"))return;const C=amCol(),id=amLeer();
   const grupos=["Pantalla","Paisajes"].map(gr=>`<div class="am-gt">${gr==="Pantalla"?"Ambientes de cine y series":"Paisajes"}</div><div class="am-gal">${AMB.filter(a=>a.grupo===gr).map(amMini).join("")}</div>`).join("");
   const h=`<div id="amBox"><label>Ambiente</label><p class="small muted" style="margin:0 0 4px">Cambia fondo, tarjetas, botones y el color de cada módulo. Memphis ajusta solo los colores para que todo se lea.</p>
-    <button type="button" class="b ${id?"":"p"}" data-amb="">Sin ambiente (usar el tema de arriba)</button>${grupos}
+    <button type="button" class="b ${id?"":"p"}" data-amb="">Sin ambiente (usar el tema de arriba)</button>
+    <div class="am-fila"><span>Viveza</span><div class="am-pal">${[["s","Suave"],["n","Normal"],["i","Intensa"]].map(([k,l])=>`<button type="button" class="b ${amLeerViv()===k?"p":""}" data-viv="${k}">${l}</button>`).join("")}</div></div>
+    <label class="tn-chk"><input type="checkbox" id="amDeco" ${amDecoOn()?"checked":""}> Decoración de fondo (estrellas, cielo, luz…)</label>${grupos}
     <details class="am-det" ${C.pri||C.bg||Object.keys(C.mc).length?"open":""}><summary>Mis colores</summary>
       <div class="am-fila"><span>Botones</span><div class="am-pal">${amSw(AM_PAL,"data-cpri",C.pri)}</div></div>
       <div class="am-fila"><span>Fondo</span><div class="am-pal">${amSw(AM_FONDOS,"data-cbg",C.bg)}</div></div>
@@ -117,6 +129,8 @@ function amPanel(){const box=$("#dlgB .aparien");if(!box||$("#amBox"))return;con
   const re=()=>{const d=$("#amBox");if(d)d.remove();amPanel();const n=$("#amBox");if(n&&AM.scroll!=null){const b=$("#dlgB");if(b)b.scrollTop=AM.scroll}};
   const guardaY=(fn)=>{const b=$("#dlgB");AM.scroll=b?b.scrollTop:null;fn();amAplicar();re()};
   box.querySelectorAll("#amBox [data-amb]").forEach(b=>b.onclick=()=>guardaY(()=>{try{localStorage.setItem("memphisAmb",b.dataset.amb)}catch(e){}}));
+  box.querySelectorAll("[data-viv]").forEach(b=>b.onclick=()=>guardaY(()=>{try{localStorage.setItem("memphisViv",b.dataset.viv)}catch(e){}}));
+  const dc=$("#amDeco");if(dc)dc.onchange=()=>guardaY(()=>{try{localStorage.setItem("memphisAmbDeco",dc.checked?"1":"0")}catch(e){}});
   const pon=(k,v,m)=>guardaY(()=>{const C2=amCol();if(k==="mc"){if(v)C2.mc[m]=v;else delete C2.mc[m]}else C2[k]=v;amGuardarCol(C2)});
   box.querySelectorAll("[data-cpri]").forEach(b=>b.onclick=()=>pon("pri",b.dataset.cpri===C.pri?"":b.dataset.cpri));
   box.querySelectorAll("[data-cbg]").forEach(b=>b.onclick=()=>pon("bg",b.dataset.cbg===C.bg?"":b.dataset.cbg));
