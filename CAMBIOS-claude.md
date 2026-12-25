@@ -271,3 +271,7 @@ Versión 2026.12.24-disc1. Pruebas: `t_discreto.py` (reescrita; incluye la versi
 - Nombre libre en la pantalla de inicio: si el nombre no está en la lista, perfiles.js guarda {nombre, icono} en la caché «memphis-marca» de este dispositivo y apunta el manifiesto a marca.webmanifest. sw.js lo arma con ese nombre (short_name de hasta 12 letras) y el ícono adaptable. activate ya no borra «memphis-marca». marca.webmanifest en la raíz es el respaldo, igual al principal.
 - estado2.js: «Intermediario: no responde» salía rojo por un fallo pasajero de red al abrir la app y quedaba así 6 horas. Ahora reintenta una vez (2,5 s y luego 15 s), guarda los fallos solo 5 minutos y muestra un primer fallo aislado en amarillo; el rojo sale solo si vuelve a fallar.
 - Versión 2026.12.25-icono1. Pruebas: `t_marca.py` y `t_estado_px.py` (nuevas), `t_estado`, `t_vista`, `t_temas` TODO OK.
+
+## Página de fondo quieta con ventanas abiertas
+- vista-limpia.css: con un diálogo abierto, el menú «Más», el ＋ o el menú de la cabecera, html y body quedan con overflow:hidden. La rueda del mouse y el dedo ya no mueven la página de fondo, y al cerrar queda donde estaba. overscroll-behavior:contain en ventanas y menús, para que al llegar al final no empujen la página. scrollbar-gutter:stable evita que el contenido salte en el PC al ocultarse la barra.
+- Versión 2026.12.25-scroll1. Pruebas: `t_scroll_modal.py` (nueva), `t_vista`, `t_teclado`, `t_quieto`, `t_inicio_mas` TODO OK.

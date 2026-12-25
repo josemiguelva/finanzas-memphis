@@ -334,3 +334,10 @@ body.kb-abierto #view,body.kb-abierto .nuE,body.kb-abierto dialog[open] #dlgB{pa
 .fz-ver-emo svg{width:1.5em;height:1em}
 .fz-ver h2{margin:8px 0 4px}
 #fzCanvas{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:2147483000}
+
+/* Con una ventana o menú abierto, la página de fondo no se desplaza (rueda del mouse ni dedo),
+   y el desplazamiento dentro de la ventana no «empuja» a la página al llegar al final. */
+html{scrollbar-gutter:stable}
+html:has(dialog[open]),html:has(#masSheet.on),html:has(#fabSheet.on),html:has(#hdMenu.on),
+html:has(dialog[open]) body,html:has(#masSheet.on) body,html:has(#fabSheet.on) body,html:has(#hdMenu.on) body{overflow:hidden}
+dialog,dialog .bd,dialog [class*="scroll"],#masSheet,#masSheet *,#fabSheet,#fabSheet *,#hdMenu,#hdMenu *,#ctxMenu,#atPop,#kbPop{overscroll-behavior:contain}

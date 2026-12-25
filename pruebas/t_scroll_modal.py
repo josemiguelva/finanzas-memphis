@@ -1,0 +1,20 @@
+from base import *
+# Con una ventana abierta, la rueda/el dedo no mueven la página de fondo. Datos sintéticos.
+async def c(pg,W):
+  await pg.evaluate('()=>{irModulo("ini");render();document.body.style.minHeight="4000px";window.scrollTo(0,600)}'); await pg.wait_for_timeout(300)
+  y0=await pg.evaluate('scrollY')
+  await pg.evaluate('()=>apariencia()'); await pg.wait_for_timeout(400)
+  b=await pg.evaluate('(()=>{const r=$("#dlg").getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()')
+  await pg.mouse.move(b[0],b[1])
+  for _ in range(15): await pg.mouse.wheel(0,600); await pg.wait_for_timeout(30)
+  await pg.wait_for_timeout(300)
+  dentro=await pg.evaluate('(()=>{const d=$("#dlg .bd");return d?d.scrollTop:0})()')
+  y1=await pg.evaluate('scrollY')
+  check(y1==y0,f'[{W}] con Apariencia abierta, la rueda no mueve la página de fondo ({y0} → {y1})')
+  check(dentro>0,f'[{W}] la rueda sí desplaza el contenido de la ventana ({dentro})')
+  await pg.evaluate('()=>cerrar()'); await pg.wait_for_timeout(300)
+  check(await pg.evaluate('scrollY')==y0,f'[{W}] al cerrar, la página queda donde estaba')
+  await pg.mouse.wheel(0,300); await pg.wait_for_timeout(300)
+  check(await pg.evaluate('scrollY')>y0,f'[{W}] sin ventana abierta, la página se desplaza normal')
+  await pg.evaluate('()=>{document.body.style.minHeight="";window.scrollTo(0,0)}')
+correr(8950,c,(412,1280))
