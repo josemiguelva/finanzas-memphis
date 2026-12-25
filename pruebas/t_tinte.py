@@ -12,6 +12,15 @@ async def c(pg,W):
   await pg.evaluate('()=>document.querySelector("[data-tn=\'3\']").click()'); await pg.wait_for_timeout(300)
   check(await pg.evaluate('document.documentElement.dataset.tinte')=="3",f'[{W}] «Notorio» se aplica')
   await pg.evaluate('()=>{document.querySelector("[data-tn=\'1\']").click();cerrar()}')
+  # tarjetas con toque de color (predeterminado) y opción de volver al blanco
+  await pg.evaluate('()=>{irModulo("dia");render()}'); await pg.wait_for_timeout(300)
+  cc=lambda: pg.evaluate('(()=>{const v=getComputedStyle(document.body).getPropertyValue("--card").trim();if(!v)throw new Error("--card vacío");const d=document.createElement("i");d.style.background="var(--card)";document.body.appendChild(d);const c=getComputedStyle(d).backgroundColor;d.remove();return c})()')
+  c1=await cc(); r0=await pg.evaluate('getComputedStyle(document.documentElement).getPropertyValue("--card").trim()')
+  check(await pg.evaluate('document.documentElement.hasAttribute("data-tcard")'),f'[{W}] por defecto las tarjetas toman el tono')
+  await pg.evaluate('()=>{apariencia()}'); await pg.wait_for_timeout(300)
+  await pg.evaluate('()=>{const c=$("#tnCard");c.checked=false;c.dispatchEvent(new Event("change"));cerrar()}'); await pg.wait_for_timeout(300)
+  c2=await cc(); check(c1!=c2,f'[{W}] al desmarcar, las tarjetas vuelven al blanco ({c1} → {c2})')
+  await pg.evaluate('()=>{localStorage.setItem("memphisTinteCard","1");tnPoner(tnLeer())}')
   # confeti con reducción de movimiento: al tocar sí aparece
   await pg.emulate_media(reduced_motion="reduce")
   await pg.evaluate('()=>{window.__fzFecha="2026-12-24";localStorage.removeItem("memphisFiestaMov");localStorage.removeItem("memphisFiestaMin");irModulo("ini");render()}'); await pg.wait_for_timeout(500)

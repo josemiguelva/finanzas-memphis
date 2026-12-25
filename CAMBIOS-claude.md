@@ -250,3 +250,7 @@ Versión 2026.12.24-disc1. Pruebas: `t_discreto.py` (reescrita; incluye la versi
 ## Fila de tarea en el celular (rama, sin publicar)
 - extras.js/styles.css: en «Tareas de hoy y vencidas» (y la lista de Tareas) el texto quedaba en una columna de pocas letras porque la fecha y los botones ocupaban el resto de la fila. La fecha y los botones van ahora en un grupo (.tfa); en el celular el texto usa todo el ancho y el grupo baja a la línea siguiente; en el PC siguen a la derecha si caben.
 - Versión 2026.12.24-tarea1. Pruebas: `t_tarea_fila.py` (nueva), `t_tareas`, `t_lote1`, `t_pegar` TODO OK.
+
+## Tarjetas con el tono del módulo (rama, sin publicar)
+- tinte.css/tinte.js: con el tinte activo, las tarjetas y los botones grises (--card, --chip) toman una parte del color del módulo, como un blanco translúcido sobre el fondo. Las copias --card0/--chip0 en :root evitan que la variable se use a sí misma. En 🎨 Apariencia hay una casilla «Tarjetas con un toque del color», marcada por defecto, para volver al blanco puro; las miniaturas la reflejan. Solo en este dispositivo (localStorage memphisTinteCard).
+- Versión 2026.12.25-tinte2. Pruebas: `t_tinte.py` ampliada, `t_vista`, `t_quieto`, `t_inicio_mas` TODO OK.
