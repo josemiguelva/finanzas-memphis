@@ -126,3 +126,45 @@ window.addEventListener("load",()=>{
 // marcar una subtarea desde la Agenda o Inicio
 document.addEventListener("change",ev=>{const c=ev.target.closest&&ev.target.closest("[data-ssk]");if(!c)return;const [hid,sid]=c.dataset.ssk.split("|"),x=(S.hogar||[]).find(y=>y.id===hid),s=x&&(x.subs||[]).find(y=>y.id===sid);if(!s)return;
   s.ok=c.checked;tocaHo(x);changed();render();if(c.checked)deshacer(`↳ ${String(s.t).slice(0,40)}`,()=>{s.ok=false;tocaHo(x);changed();render()})});
+// =====================================================================================================
+// Parte 4: «Lo hice» con historial, «contar desde que la hice» y nota ligada
+// =====================================================================================================
+const HIST={nota:"",ref:""};
+const yoT=()=>typeof yoHo==="function"?yoHo():"Yo";
+function difDias(a,b){return Math.round((new Date(b+"T12:00:00")-new Date(a+"T12:00:00"))/864e5)}
+window.addEventListener("load",()=>{
+  // cada vez que se marca hecha (desde donde sea) queda en el historial; la siguiente repetición lo hereda
+  const mh=window.marcarHechoHo;if(typeof mh==="function")window.marcarHechoHo=function(x,ok){const era=!!(x&&x.hecho);
+    if(x&&ok&&!era){const h={f:new Date().toISOString(),q:yoT()};if(HIST.nota)h.n=HIST.nota.slice(0,1000);if(HIST.ref)h.ref=HIST.ref;x.hist=[...(x.hist||[]),h].slice(-300)}
+    HIST.nota="";HIST.ref="";const sigAntes=x&&x.sig;const r=mh.apply(this,arguments);
+    // la siguiente repetición: con «contar desde que la hice» se cuenta desde hoy; sus subtareas (que reciben ids nuevos)
+    // conservan sus fechas y avisos, corridos al mismo ritmo que la tarea
+    try{if(x&&ok&&!era&&x.rep&&x.sig&&x.sig!==sigAntes){const n=(S.hogar||[]).find(y=>y.id===x.sig);if(n){
+      if(x.repDesde==="hecha"){n.fecha=sumaRep(hoyISO(),x.rep);if(typeof aviso==="function")aviso(`🔁 Siguiente: ${fechaCorta(n.fecha)}`)}
+      const dd=x.fecha&&n.fecha?difDias(x.fecha,n.fecha):0,F={};(x.subs||[]).forEach((s,i)=>{const v=(x.subsF||{})[s.id],ns=(n.subs||[])[i];if(v&&ns)F[ns.id]={...v,f:masDias(v.f,dd)}});
+      if(Object.keys(F).length)n.subsF=F;else delete n.subsF;n.editado=new Date().toISOString()}}}catch(e){console.warn(e)}
+    return r};
+});
+// ---------- en el editor: «Contar desde», «✅ Lo hice» e historial
+function tarExtras(){const B=$("#dlgB");if(!B||!$("#hoTit")||$("#tarLoHice"))return;const x0=(S.hogar||[]).find(y=>y.id===SUBF.id);
+  // contar desde (junto a «Repetir»)
+  const rn=$("#hoRepN");if(rn){const lab=rn.closest("label");if(lab&&!$("#tarDesde"))lab.insertAdjacentHTML("afterend",`<label id="tarDesdeL" ${rn.value?"":"hidden"}>Contar la próxima desde<select id="tarDesde"><option value="">la fecha prevista</option><option value="hecha" ${x0&&x0.repDesde==="hecha"?"selected":""}>el día que la hice</option></select></label>`);
+    rn.addEventListener("change",()=>{const l=$("#tarDesdeL");if(l)l.hidden=!rn.value})}
+  // historial
+  const H=(x0&&x0.hist)||[];
+  const tit=$("#hoTit"),lt=tit&&tit.closest("label");
+  if(x0&&!x0.hecho&&lt)lt.insertAdjacentHTML("afterend",`<div id="tarLoHice" class="tar-lh"><button type="button" class="b p" id="tarLH">✅ Lo hice</button><span class="small muted">Marca hecha esta vez y deja una nota${x0.rep?"; la siguiente queda programada":""}.</span></div>`);
+  else if(lt)lt.insertAdjacentHTML("afterend",'<i id="tarLoHice" hidden></i>');
+  if(H.length){B.insertAdjacentHTML("beforeend",`<details class="tar-hist"><summary>🕘 Historial <span class="small muted">${H.length} ${H.length===1?"vez":"veces"}</span></summary>${H.slice().reverse().map(h=>`<div class="small tar-hi"><b>${esc(new Date(h.f).toLocaleString("es-CO",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:false}))}</b>${h.q?" · "+esc(h.q):""}${h.n?`<div>${esc(h.n)}</div>`:""}${h.ref&&(S.diario||[]).some(e=>e.id===h.ref)?`<a href="#" data-thn="${esc(h.ref)}">📝 Ver nota</a>`:""}</div>`).join("")}</details>`)}
+  const lh=$("#tarLH");if(lh)lh.onclick=()=>loHice(x0)}
+function loHice(x){if(!x)return;dlg(`✅ ${x.titulo}`,`<label>¿Cómo te fue? <span class="small muted">(opcional)</span><textarea id="lhN" rows="3" placeholder="Ej.: cambié el filtro, estaba muy sucio"></textarea></label>
+  <p class="small muted">Para fotos, videos o audios usa la nota ligada: queda en tu Agenda y conectada a esta tarea.</p>`,[["Cancelar","",()=>{cerrar();editarTareaU(x.id)}],["📝 Hecho y abrir nota","",()=>hecho(true)],["✅ Hecho","p",()=>hecho(false)]]);
+  const hecho=conNota=>{const n=($("#lhN")||{}).value||"";HIST.nota=n.trim();HIST.ref="";let e=null;
+    if(conNota){const ah=new Date().toISOString();e={id:uid(),tipo:"nota",fecha:hoyISO(),hora:hmDe(new Date()),titulo:"✅ "+String(x.titulo||"Tarea").slice(0,280),texto:n.trim(),etiquetas:[],adjuntos:[],creado:ah,editado:ah};
+      if(x.amb)e.trab=x.amb==="tra";(S.diario=S.diario||[]).push(e);HIST.ref=e.id;if(typeof ligar==="function")ligar("ho:"+x.id,"d:"+e.id)}
+    marcarHechoHo(x,true);changed();cerrar();render();aviso("✅ Hecho");if(e&&typeof editarD==="function")setTimeout(()=>editarD(e.id),120)}}
+document.addEventListener("click",ev=>{const a=ev.target.closest&&ev.target.closest("[data-thn]");if(!a)return;ev.preventDefault();if(typeof verD==="function"){cerrar();verD(a.dataset.thn)}});
+// «contar desde» se guarda con el resto
+document.addEventListener("click",ev=>{const b=ev.target.closest&&ev.target.closest("#dlgF button.p");if(!b||!$("#tarDesde")||!SUBF.id)return;const id=SUBF.id,v=$("#tarDesde").value,conRep=!!($("#hoRepN")||{}).value;
+  let n=0;const go=()=>{const x=(S.hogar||[]).find(y=>y.id===id);if(!x){if(++n<20)setTimeout(go,80);return}const antes=x.repDesde||"";if(v==="hecha"&&conRep)x.repDesde="hecha";else delete x.repDesde;if(antes!==(x.repDesde||"")){x.editado=new Date().toISOString();changed()}};setTimeout(go,100)},true);
+window.addEventListener("load",()=>{const eh=window.editarHo;if(typeof eh==="function")window.editarHo=function(){const r=eh.apply(this,arguments);setTimeout(tarExtras,80);return r}});

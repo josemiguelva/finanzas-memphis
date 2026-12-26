@@ -351,3 +351,13 @@ Versión 2026.12.24-disc1. Pruebas: `t_discreto.py` (reescrita; incluye la versi
 - Inicio: también las subtareas que vencen hoy o antes.
 - Avisos (listaAvisos, Telegram y notificaciones): tareas con ámbito (solo a ti) y subtareas con aviso. Las de Hogar respetan «avisar a»; las subtareas hechas no avisan.
 - Versión 2026.12.26-tareas3. Pruebas: `t_tareas_agenda.py` (nueva), `t_tareas_editor`, `t_hogar6`, `t_vista`, `t_bodega`, `t_quieto`, `t_inicio_mas` TODO OK.
+
+## Súper tareas · Parte 4: «Lo hice», historial, «contar desde que la hice» y nota ligada
+- tareas.js: marcarHechoHo (envuelto) guarda cada vez hecha en hist {f, q, n, ref}, desde donde sea, y la siguiente repetición hereda el historial.
+- Con repDesde "hecha", la siguiente se cuenta desde hoy. En todos los casos, las fechas y avisos de las subtareas pasan a la siguiente (que recibe ids nuevos), corridos al mismo ritmo.
+- Editor:
+  - «✅ Lo hice»: nota breve, y «Hecho y abrir nota», que crea una nota del día ligada con vínculos ho:↔d: y la abre para fotos o audios.
+  - «Contar la próxima desde» junto a Repetir.
+  - «🕘 Historial» plegable, con enlace a cada nota.
+- hogar.js: el selector «Repetir cada…» ahora ofrece 1–7, 10, 12, 14, 15, 21 y 30, y siempre incluye el valor guardado. Antes, abrir y guardar un recordatorio «cada 15» le borraba la repetición.
+- Versión 2026.12.26-tareas4. Pruebas: `t_tareas_hice.py` (nueva), `t_tareas_*`, `t_hogar6`, `t_bodega`, `t_vista`, `t_relaciones`, `t_vinculos_b`, `t_quieto` TODO OK.

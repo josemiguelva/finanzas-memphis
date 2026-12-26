@@ -33,3 +33,7 @@
 .sub-f input,.sub-f select{width:auto}
 .it.hoag.sub{border-left:3px dashed var(--line)}
 .it.hoag.prev{opacity:.7;border-style:dashed}
+.tar-lh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 10px}
+.tar-hist{margin-top:10px;border-top:1px solid var(--line);padding-top:6px}
+.tar-hist summary{cursor:pointer;font-weight:700}
+.tar-hi{padding:6px 0;border-bottom:1px solid var(--line)}
