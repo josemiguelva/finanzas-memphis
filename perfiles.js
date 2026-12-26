@@ -92,10 +92,10 @@ function bindTarjetaPerfil(){if(!$("#ajPerfil"))return;$("#ajPfC").onclick=ev=>{
 // ---------------------------------------------------------------- 🎨 Apariencia › Nombre e ícono de la app
 function marcaEnApariencia(){const box=$("#dlgB .aparien");if(!box||$("#apMarca"))return;const m=marcaApp();
   box.insertAdjacentHTML("beforeend",`<div id="apMarca"><label>Nombre e ícono de la app</label>
-   <label>Nombre<input id="ajNom" list="ajNomL" value="${esc(m.nombre)}" maxlength="30"></label><datalist id="ajNomL">${NOMBRES_APP.map(n=>`<option value="${esc(n)}">`).join("")}</datalist>
+   <label>Nombre<input id="apNomApp" list="ajNomL" value="${esc(m.nombre)}" maxlength="30"></label><datalist id="ajNomL">${NOMBRES_APP.map(n=>`<option value="${esc(n)}">`).join("")}</datalist>
    <div class="icosel" style="margin-top:6px">${ICONOS_APP.map(([k,l])=>`<button type="button" class="ico ${m.icono===k?"on":""}" data-ico="${k}" title="${esc(l)}"><img src="${k==="clasico"?"icons/icon.svg":"icons/v/"+k+".svg"}" alt="${esc(l)}"></button>`).join("")}</div>
    <p class="small muted">Escribe el nombre que quieras (en el inicio del celular se ven unas 12 letras). Se ve de inmediato en la app. Para que la pantalla de inicio del celular tome el nombre y el ícono nuevos: mantén presionado el acceso de Memphis › «Quitar de inicio» y vuelve a instalar desde Chrome (menú ⋮ › Instalar app). Si ya está instalada, Chrome a veces los cambia solo y te pide confirmar.</p></div>`);
-  $("#ajNom").onchange=()=>{const n=$("#ajNom").value.trim().slice(0,30)||"Memphis";if(S){S.marca={...marcaApp(),nombre:n};changed()}else LS0.set("memphisMarca",JSON.stringify({...marcaApp(),nombre:n}));aplicarMarca();aviso("Nombre: "+n)};
+  $("#apNomApp").onchange=()=>{const n=$("#apNomApp").value.trim().slice(0,30)||"Memphis";if(S){S.marca={...marcaApp(),nombre:n};changed()}else LS0.set("memphisMarca",JSON.stringify({...marcaApp(),nombre:n}));aplicarMarca();aviso("Nombre: "+n)};
   box.querySelectorAll("[data-ico]").forEach(b=>b.onclick=()=>{if(S){S.marca={...marcaApp(),icono:b.dataset.ico};changed()}else LS0.set("memphisMarca",JSON.stringify({...marcaApp(),icono:b.dataset.ico}));aplicarMarca();box.querySelectorAll("[data-ico]").forEach(x=>x.classList.toggle("on",x===b))})}
 window.addEventListener("load",()=>{
   const apx=window.apariencia;if(typeof apx==="function")window.apariencia=function(){const r=apx.apply(this,arguments);try{marcaEnApariencia()}catch(e){console.error(e)}return r};

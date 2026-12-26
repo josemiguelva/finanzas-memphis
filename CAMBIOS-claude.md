@@ -290,3 +290,11 @@ Versión 2026.12.24-disc1. Pruebas: `t_discreto.py` (reescrita; incluye la versi
 - «Es la misma» (perfil de salud con ficha) agrega el nombre del perfil como otro nombre de la ficha, con confirmación y deshacer. No borra nada ni cambia campos: usa alias, que ya existía. «No son» se guarda en noDupP, que ya existía.
 - pareja.js: en «Compartir con mi pareja» aparece el aviso arriba de «Personas en común», y un perfil de salud que ya es otro nombre de una ficha no sale como chip aparte.
 - Versión 2026.12.25-rep1. Pruebas: `t_repetidos.py` (nueva), `t_rep`, `t_personas_rapido`, `t_compartir`, `t_bodega`, `t_compat_versiones` TODO OK.
+
+## Ajustes ordenados (mapa aprobado)
+- ajustes2.js + ajustes2.css (nuevos, cargan al final): áreas plegables (Estado, Este dispositivo, Apariencia, Seguridad y acceso, Datos y respaldos, Conexiones, Compartir, Finanzas, Ayudas automáticas), cada una con barra de título y descripción, índice y buscador. Empiezan cerradas; las abiertas se recuerdan en este dispositivo (localStorage memphisAjAbiertas). irAjustes("seg") y similares abren su área. Si el estado tiene algo en rojo, su área se abre sola.
+- Mueve las tarjetas existentes (sin clonar ni cambiar ids). Las secciones antiguas quedan ocultas como punto de llegada para las tarjetas que se agregan tarde, y un observador las trae a su área.
+- Lo repetido, unido: Papelera e historial de borrados en una tarjeta; «Mudarme a otro Dropbox» pasa a Datos; el botón de Apariencia de «Este dispositivo» se reemplaza por su área; subtítulos para Intermediario y calendarios, Telegram y Correo. La vista previa de enlaces aclara que es un Worker aparte. Los títulos de área ya no toman el de su primera tarjeta.
+- Listas de chips de más de 12 (personas, cuentas, categorías): primero lo marcado, «Ver todas (n)» y filtro.
+- perfiles.js: el campo de nombre de la app en Apariencia pasa a id apNomApp, porque chocaba con #ajNom de «Nombres de archivos».
+- Versión 2026.12.25-ajustes2. Pruebas: `t_ajustes2.py` (nueva). `t_estado` abre el área de Estado antes de pulsar sus botones, porque ahora vive en un área plegable. Suite completa: 76 de 76 TODO OK.

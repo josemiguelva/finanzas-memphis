@@ -21,6 +21,8 @@ async def c(pg,W):
   check('Datos sanos' in t,f'[{W}] revisa la integridad de los datos')
   check('plan(es) compartido' in t,f'[{W}] muestra los planes compartidos')
   check(await pg.evaluate('problemasEstado().some(x=>/Compartir necesita/.test(x))') and await pg.evaluate('$("#btnAj").classList.contains("conaviso")'),f'[{W}] enciende el punto rojo de Ajustes')
+  # Ajustes ordenados: el estado vive en un área plegable; se abre como lo haría el usuario
+  await pg.evaluate('()=>{if(typeof aj2Abrir==="function")aj2Abrir("estado",true,false)}')
   VER.update(v=12,ai=True); await pg.click('#estPx'); await pg.wait_for_timeout(1500); t=await pg.inner_text('#ajEstado')
   check('Intermediario al día (versión 12)' in t and 'Workers AI vinculado' in t,f'[{W}] «Probar intermediario» vuelve a revisar')
   check(not await pg.evaluate('problemasEstado().some(x=>/Intermediario/.test(x))'),f'[{W}] el aviso rojo se quita al quedar al día')
