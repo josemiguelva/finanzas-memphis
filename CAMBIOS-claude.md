@@ -275,3 +275,8 @@ Versión 2026.12.24-disc1. Pruebas: `t_discreto.py` (reescrita; incluye la versi
 ## Página de fondo quieta con ventanas abiertas
 - vista-limpia.css: con un diálogo abierto, el menú «Más», el ＋ o el menú de la cabecera, html y body quedan con overflow:hidden. La rueda del mouse y el dedo ya no mueven la página de fondo, y al cerrar queda donde estaba. overscroll-behavior:contain en ventanas y menús, para que al llegar al final no empujen la página. scrollbar-gutter:stable evita que el contenido salte en el PC al ocultarse la barra.
 - Versión 2026.12.25-scroll1. Pruebas: `t_scroll_modal.py` (nueva), `t_vista`, `t_teclado`, `t_quieto`, `t_inicio_mas` TODO OK.
+
+## Nombre e ícono visibles antes del PIN y movidos a Apariencia
+- perfiles.js: el nombre y el ícono elegidos vivían solo en los datos cifrados (S.marca). Antes del PIN Memphis enlazaba el manifiesto clásico, y Chrome lo leía al instalar y al revisar la app, así que el ícono volvía al gráfico azul. Ahora aplicarMarca guarda también una copia en este dispositivo (localStorage memphisMarca: solo nombre e ícono), y el manifiesto correcto está desde la carga.
+- «Nombre e ícono de la app» pasa de Ajustes › Perfil a 🎨 Apariencia, con los 16 íconos y un nombre libre. En Ajustes queda un enlace que abre Apariencia en esa sección. La tarjeta se llama ahora «Perfil y módulos».
+- Versión 2026.12.25-marca2. Pruebas: `t_marca.py` ampliada (incluye recargar antes del PIN), `t_icocolor`, `t_icopack`, `t_temas`, `t_tinte` TODO OK.

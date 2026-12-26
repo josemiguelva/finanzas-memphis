@@ -35,7 +35,9 @@ const ICONOS_APP=[["clasico","Clásico"],["agenda","Agenda"],["flor","Flor"],["l
 const NOMBRES_APP=["Memphis","Agenda MP","Mi agenda","Agenda"];
 function marcaApp(){let m=null;try{m=JSON.parse(LS0.get("memphisMarca")||"null")}catch(e){}if(S&&S.marca)m=S.marca;return{nombre:(m&&typeof m.nombre==="string"&&m.nombre.trim())?m.nombre.trim().slice(0,30):"Memphis",icono:m&&ICONOS_APP.some(x=>x[0]===m.icono)?m.icono:"clasico"}}
 const nombreApp=()=>marcaApp().nombre;
-function aplicarMarca(){const m=marcaApp(),pf=PERFIL?" · "+nombrePerfil(PERFIL):"";document.title=m.nombre;const h=document.querySelector("header h1");if(h&&h.textContent!==m.nombre)h.textContent=m.nombre;
+function aplicarMarca(){const m=marcaApp(),pf=PERFIL?" · "+nombrePerfil(PERFIL):"";
+  // copia en este dispositivo (solo nombre e ícono, nada privado): así Chrome ve el ícono elegido desde antes del PIN, al instalar y al revisar la app
+  if(S&&S.marca){const j=JSON.stringify({nombre:m.nombre,icono:m.icono});if(LS0.get("memphisMarca")!==j)LS0.set("memphisMarca",j)}document.title=m.nombre;const h=document.querySelector("header h1");if(h&&h.textContent!==m.nombre)h.textContent=m.nombre;
   const t=document.querySelector('meta[name="apple-mobile-web-app-title"]');if(t)t.content=m.nombre;
   const svg=m.icono==="clasico"?"icons/icon.svg":`icons/v/${m.icono}.svg`,png=m.icono==="clasico"?"icons/icon-192.png":`icons/v/${m.icono}-192.png`;
   const fi=document.querySelector('link[rel="icon"]');if(fi&&fi.getAttribute("href")!==svg)fi.setAttribute("href",svg);const ap=document.querySelector('link[rel="apple-touch-icon"]');if(ap&&ap.getAttribute("href")!==png)ap.setAttribute("href",png);
@@ -77,20 +79,26 @@ window.addEventListener("load",()=>{setInterval(async()=>{if(LS0.get("memphisMud
   for(const [m,a] of todosAdj()){if(a.tipo==="enlace"||!a.sha||a.enCarpeta)continue;a.ruta=a.ruta||rutaAdj(m,a);const c=await DB.get("adj:"+a.sha);if(c){try{await dbxUp("/"+a.ruta,c,{".tag":"overwrite"});a.enCarpeta=true;n++}catch(e){}}}changed();aviso(`🔁 Mudanza completa: ${n} adjuntos subidos al nuevo Dropbox`)},20000)});
 // ---------------------------------------------------------------- tarjeta en Ajustes › Este dispositivo
 function tarjetaPerfil(){const m=marcaApp(),o=S.modsOcultos||[];
-  return`<div class="card" id="ajPerfil"><h2>👤 Perfil, nombre e ícono</h2>
+  return`<div class="card" id="ajPerfil"><h2>👤 Perfil y módulos</h2>
    <p class="small">Perfil en este dispositivo: <b>${esc(nombrePerfil(PERFIL))}</b>${PERFIL?` · carpeta en Dropbox: <code>/perfiles/${esc(PERFIL)}</code>`:" (principal)"} · <a href="#" id="ajPfC">cambiar o crear perfil</a></p>
-   <label>Nombre de la app<input id="ajNom" list="ajNomL" value="${esc(m.nombre)}" maxlength="30"></label><datalist id="ajNomL">${NOMBRES_APP.map(n=>`<option value="${esc(n)}">`).join("")}</datalist>
-   <label style="margin-top:6px">Ícono</label><div class="icosel">${ICONOS_APP.map(([k,l])=>`<button type="button" class="ico ${m.icono===k?"on":""}" data-ico="${k}" title="${esc(l)}"><img src="${k==="clasico"?"icons/icon.svg":"icons/v/"+k+".svg"}" alt="${esc(l)}"></button>`).join("")}</div>
-   <p class="small muted">Se ve de inmediato en la app. En la pantalla de inicio del celular el ícono y el nombre se toman al <b>instalar</b>: si ya está instalada, desinstálala y vuelve a instalarla. Con los nombres de la lista (${NOMBRES_APP.join(", ")}) Android también usa el nombre; con otro nombre, Android deja «Memphis» y en iPhone puedes escribirlo al «Agregar a inicio».</p>
+   <p class="small"><a href="#" id="ajMarcaAp">🎨 Nombre e ícono de la app: ahora están en Apariencia</a></p>
    <label style="margin-top:6px">Módulos que usas</label><div class="opc">${MODS_OPC.map(([k,l])=>`<label class="fchip ${o.includes(k)?"off":"on"}"><input type="checkbox" data-mv="${k}" ${o.includes(k)?"":"checked"} hidden>${l}</label>`).join("")}</div>
    <p class="small muted">Lo que desmarques desaparece del menú, de Inicio y de la búsqueda (no se borra nada). Se aplica en todos tus dispositivos.</p>
    <div class="filters" style="margin-top:8px"><button class="b s" id="ajMud">🔁 Mudarme a otro Dropbox…</button></div></div>`}
 function bindTarjetaPerfil(){if(!$("#ajPerfil"))return;$("#ajPfC").onclick=ev=>{ev.preventDefault();dialogoPerfiles()};
-  $("#ajNom").onchange=()=>{const n=$("#ajNom").value.trim().slice(0,30)||"Memphis";S.marca={...marcaApp(),nombre:n};changed();aplicarMarca();aviso("Nombre: "+n)};
-  document.querySelectorAll("[data-ico]").forEach(b=>b.onclick=()=>{S.marca={...marcaApp(),icono:b.dataset.ico};changed();aplicarMarca();document.querySelectorAll("[data-ico]").forEach(x=>x.classList.toggle("on",x===b))});
+  const ma=$("#ajMarcaAp");if(ma)ma.onclick=ev=>{ev.preventDefault();apariencia();setTimeout(()=>{const x=$("#apMarca");if(x)x.scrollIntoView({block:"start"})},80)};
   document.querySelectorAll("[data-mv]").forEach(c=>c.onchange=()=>{const k=c.dataset.mv,o=new Set(S.modsOcultos||[]);if(c.checked)o.delete(k);else o.add(k);S.modsOcultos=[...o];c.parentElement.className="fchip "+(c.checked?"on":"off");changed();aplicarOcultos()});
   $("#ajMud").onclick=mudarDropbox}
+// ---------------------------------------------------------------- 🎨 Apariencia › Nombre e ícono de la app
+function marcaEnApariencia(){const box=$("#dlgB .aparien");if(!box||$("#apMarca"))return;const m=marcaApp();
+  box.insertAdjacentHTML("beforeend",`<div id="apMarca"><label>Nombre e ícono de la app</label>
+   <label>Nombre<input id="ajNom" list="ajNomL" value="${esc(m.nombre)}" maxlength="30"></label><datalist id="ajNomL">${NOMBRES_APP.map(n=>`<option value="${esc(n)}">`).join("")}</datalist>
+   <div class="icosel" style="margin-top:6px">${ICONOS_APP.map(([k,l])=>`<button type="button" class="ico ${m.icono===k?"on":""}" data-ico="${k}" title="${esc(l)}"><img src="${k==="clasico"?"icons/icon.svg":"icons/v/"+k+".svg"}" alt="${esc(l)}"></button>`).join("")}</div>
+   <p class="small muted">Escribe el nombre que quieras (en el inicio del celular se ven unas 12 letras). Se ve de inmediato en la app. Para que la pantalla de inicio del celular tome el nombre y el ícono nuevos: mantén presionado el acceso de Memphis › «Quitar de inicio» y vuelve a instalar desde Chrome (menú ⋮ › Instalar app). Si ya está instalada, Chrome a veces los cambia solo y te pide confirmar.</p></div>`);
+  $("#ajNom").onchange=()=>{const n=$("#ajNom").value.trim().slice(0,30)||"Memphis";if(S){S.marca={...marcaApp(),nombre:n};changed()}else LS0.set("memphisMarca",JSON.stringify({...marcaApp(),nombre:n}));aplicarMarca();aviso("Nombre: "+n)};
+  box.querySelectorAll("[data-ico]").forEach(b=>b.onclick=()=>{if(S){S.marca={...marcaApp(),icono:b.dataset.ico};changed()}else LS0.set("memphisMarca",JSON.stringify({...marcaApp(),icono:b.dataset.ico}));aplicarMarca();box.querySelectorAll("[data-ico]").forEach(x=>x.classList.toggle("on",x===b))})}
 window.addEventListener("load",()=>{
+  const apx=window.apariencia;if(typeof apx==="function")window.apariencia=function(){const r=apx.apply(this,arguments);try{marcaEnApariencia()}catch(e){console.error(e)}return r};
   const ra=window.reorganizarAjustes;if(typeof ra==="function")window.reorganizarAjustes=function(){const r=ra.apply(this,arguments);const s=$("#ajs-disp");if(s&&S&&!$("#ajPerfil")){const d=$("#ajDisp");(d||s.lastElementChild).insertAdjacentHTML(d?"afterend":"beforeend",tarjetaPerfil());bindTarjetaPerfil()}return r};
   const r0=window.render;if(typeof r0==="function")window.render=function(){const o=r0.apply(this,arguments);if(S){aplicarMarca();const oc=(S.modsOcultos||[]).join(" ");if(document.body.dataset.ocu!==oc)aplicarOcultos()}return o};
   const de=window.desbloqueado;if(typeof de==="function")window.desbloqueado=function(){const r=de.apply(this,arguments);aplicarMarca();aplicarOcultos();return r}});

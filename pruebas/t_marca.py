@@ -27,5 +27,13 @@ async def c(pg,W):
     print("   (sin service worker activo en esta prueba: se revisa solo el guardado)")
   await pg.evaluate('()=>{localStorage.setItem("memphisMarca",JSON.stringify({nombre:"Agenda MP",icono:"cohete"}));if(S)S.marca={nombre:"Agenda MP",icono:"cohete"};aplicarMarca()}'); await pg.wait_for_timeout(300)
   check(await pg.evaluate('document.querySelector("link[rel=manifest]").getAttribute("href")')=="icons/v/m-cohete-1.webmanifest",f'[{W}] un nombre de la lista usa su manifiesto fijo')
+  # en Apariencia: elegir ícono guarda la copia en el dispositivo y, al recargar (antes del PIN), Chrome ya ve ese ícono
+  await pg.evaluate('()=>{localStorage.removeItem("memphisMarca");if(S)S.marca={nombre:"Memphis",icono:"clasico"};aplicarMarca();apariencia()}'); await pg.wait_for_timeout(300)
+  check(await pg.evaluate('!!$("#apMarca")&&document.querySelectorAll("#apMarca [data-ico]").length')==16,f'[{W}] Apariencia tiene «Nombre e ícono de la app» con los 16 íconos')
+  check(await pg.evaluate('!document.querySelector("#ajPerfil [data-ico]")'),f'[{W}] ya no está repetido en Ajustes')
+  await pg.evaluate('()=>document.querySelector("#apMarca [data-ico=planeta]").click()'); await pg.wait_for_timeout(300)
+  check(await pg.evaluate('JSON.parse(localStorage.getItem("memphisMarca")).icono')=="planeta",f'[{W}] el ícono elegido queda también en este dispositivo')
+  await pg.evaluate('()=>cerrar()'); await pg.reload(); await pg.wait_for_timeout(1500)
+  check(await pg.evaluate('document.querySelector("link[rel=manifest]").getAttribute("href")')=="icons/v/m-planeta-0.webmanifest",f'[{W}] antes de poner el PIN, Chrome ya ve el manifiesto del ícono elegido')
   await pg.evaluate('()=>{localStorage.removeItem("memphisMarca");if(S)delete S.marca;aplicarMarca()}')
 correr(8952,c,(412,))
