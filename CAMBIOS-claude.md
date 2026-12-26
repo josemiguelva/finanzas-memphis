@@ -314,3 +314,7 @@ Versión 2026.12.24-disc1. Pruebas: `t_discreto.py` (reescrita; incluye la versi
 - diario.js: tocar una mención @[…] fuera de la Agenda (por ejemplo en Inicio) solo volvía a dibujar la pantalla actual y quedaba guardado para la próxima vez. Ahora abre la Agenda en la ficha de esa persona.
 - Versión 2026.12.25-sug1. Pruebas: `t_sugerir.py` y `t_mencion_clic.py` (nuevas). `t_quien` fija «Todas» en su parte de homónimos. Suite completa: 79 de 79 TODO OK.
 - sug2 · hitos.js: «No es importante» en el editor del Diario no quitaba la marca. El editor guarda una copia y la marca seguía en el registro guardado; ahora también se quita ahí. Pruebas: `t_hito_quitar.py` (nueva; falla con la versión anterior y pasa con esta).
+
+## ⭐ Importantes en Inicio: por tiempo y con ✕
+- hitos.js: la tarjeta ⭐ de Inicio mostraba los 5 más recientes sin importar la fecha. Ahora muestra los de los últimos N días (3, 7, 14 o 30; 7 al empezar; o «No mostrar en Inicio») y los que tienen fecha en los próximos 7 días, con los próximos primero. Una ✕ por fila lo quita solo de Inicio y conserva la ⭐ (se puede deshacer). Ajuste general sincronizado S.hitosIni = {dias, ocultos} (CONFIG_EXTRA, validado en MIGRAR_EXTRA; aprobado), con ⚙ en la tarjeta y una tarjeta en Ajustes › Ayudas automáticas.
+- Versión 2026.12.25-hitos2. Pruebas: `t_hitos_inicio.py` (nueva), `t_hito_quitar`, `t_ajustes2`, `t_vista`, `t_inicio_mas`, `t_quieto` TODO OK.

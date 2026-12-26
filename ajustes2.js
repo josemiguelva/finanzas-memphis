@@ -30,7 +30,7 @@ const AJ2_MAPA={
   con:["cxCard","ajPrev","capCard","avCard","tgdCfg","gmCard","gmInCard","ajEnl"],
   comp:["ajPareja","bzCard"],
   fin:[/^familia$/,/saldos iniciales/,/cruce automatico/,"ajCat",/categor|cuentas|reglas|tipos/],
-  ayu:["iaCard","sugPCard","ajLig","rsemCfg","lugCfg"]};
+  ayu:["iaCard","sugPCard","hiCfgCard","ajLig","rsemCfg","lugCfg"]};
 const AJ2={obs:null,armando:false};
 const aj2Movil=()=>innerWidth<760;
 function aj2Abiertas(){try{return new Set(JSON.parse(localStorage.getItem("memphisAjAbiertas")||"[]"))}catch(e){return new Set()}}

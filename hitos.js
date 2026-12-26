@@ -25,6 +25,23 @@ const ATRH={d:"data-d",s:"data-s",b:"data-b",m:"data-m"};
 function filaHito(h){const g=typeof galeria==="function"&&(h.x.adjuntos||[]).length?galeria(h.x,{chico:true}):"";
   return`<div class="hitr click" ${ATRH[h.k]}="${esc(h.id)}"><span class="hiti" title="${esc(HIT_NOM(h.x.hito))}">${HIT_ICO(h.x.hito)}</span><div style="flex:1;min-width:0"><div><b>${esc(h.titulo)}</b></div><div class="small muted">${esc(fechaLarga(h.fecha))}${h.hora?" · "+esc(h.hora):""} · ${h.origen}${personasDeHito(h).length?" · "+personasDeHito(h).map(p=>"@"+esc(p)).join(" "):""}</div>${g}</div></div>`}
 const HV={tipo:"",per:""};
+// ---------------------------------------------------------------- cuánto tiempo se ven en Inicio (ajuste general sincronizado)
+// S.hitosIni = {dias: 0 (nunca) | 3 | 7 | 14 | 30, ocultos: ["d:<id>", …]} — no toca los registros; la ⭐ se conserva
+CONFIG_EXTRA.push("hitosIni");
+MIGRAR_EXTRA.push(st=>{const o=st.hitosIni&&typeof st.hitosIni==="object"?st.hitosIni:null;if(!o){delete st.hitosIni;return}
+  st.hitosIni={dias:[0,3,7,14,30].includes(+o.dias)?+o.dias:7,ocultos:(Array.isArray(o.ocultos)?o.ocultos:[]).map(String).filter(x=>/^[dsbm]:[\w-]{3,40}$/.test(x)).slice(-500)}});
+const hiCfg=()=>{const o=S&&S.hitosIni||{};return{dias:[0,3,7,14,30].includes(+o.dias)?+o.dias:7,ocultos:o.ocultos||[]}};
+const HI_DIAS=[[3,"3 días"],[7,"7 días"],[14,"14 días"],[30,"30 días"],[0,"No mostrar en Inicio"]];
+function hitosInicio(){const c=hiCfg();if(!c.dias)return[];const hoy=hoyISO(),d=n=>{const x=new Date(hoy+"T12:00:00");x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};
+  const desde=d(-c.dias),hasta=d(7),oc=new Set(c.ocultos);
+  const T=todosHitos().filter(h=>h.fecha&&h.fecha>=desde&&h.fecha<=hasta&&!oc.has(h.k+":"+h.id));
+  const fut=T.filter(h=>h.fecha>hoy).sort((a,b)=>(a.fecha+a.hora).localeCompare(b.fecha+b.hora)),pas=T.filter(h=>h.fecha<=hoy);return[...fut,...pas].slice(0,5)}
+function hiCfgHtml(){const c=hiCfg();return`<label>Mostrar en Inicio los importantes de<select id="hiDias">${HI_DIAS.map(([v,l])=>`<option value="${v}" ${c.dias===v?"selected":""}>${v?"los últimos "+l:l}</option>`).join("")}</select></label>
+  <p class="small muted">Los que tienen fecha futura aparecen desde 7 días antes. Con ✕ en una fila lo quitas solo de Inicio; sigue marcado con ⭐ en Biblioteca › Importantes y en la línea de vida de cada persona.${c.ocultos.length?` Quitados de Inicio: ${c.ocultos.length} · <a href="#" id="hiReset">volver a mostrarlos</a>`:""}</p>`}
+function hiCfgBind(despues){const s=$("#hiDias");if(s)s.onchange=()=>{S.hitosIni={...hiCfg(),dias:+s.value};changed();aviso("Listo");despues&&despues()};
+  const rs=$("#hiReset");if(rs)rs.onclick=ev=>{ev.preventDefault();S.hitosIni={...hiCfg(),ocultos:[]};changed();aviso("Se vuelven a mostrar");despues&&despues()}}
+document.addEventListener("click",ev=>{const b=ev.target.closest&&ev.target.closest("[data-hix]");if(!b)return;ev.preventDefault();ev.stopPropagation();const k=b.dataset.hix,c=hiCfg();
+  S.hitosIni={...c,ocultos:[...new Set([...c.ocultos,k])]};changed();render();deshacer("Quitado de Inicio (sigue marcado con ⭐)",()=>{const c2=hiCfg();S.hitosIni={...c2,ocultos:c2.ocultos.filter(x=>x!==k)};changed();render()})},true);
 function vImportantes(){const T=todosHitos(),pers=[...new Set(T.flatMap(personasDeHito))].sort((a,b)=>a.localeCompare(b,"es"));
   const L=T.filter(h=>(!HV.tipo||h.x.hito===HV.tipo)&&(!HV.per||personasDeHito(h).some(p=>claveF(p)===claveF(HV.per))));const Y=new Map();for(const h of L){const y=h.fecha.slice(0,4);if(!Y.has(y))Y.set(y,[]);Y.get(y).push(h)}
   return`<div class="card"><div class="ih"><h2 style="margin:0">⭐ Importantes <span class="small muted">${T.length}</span></h2></div>
@@ -70,12 +87,15 @@ window.addEventListener("load",()=>{
   // tarjetas: el ícono del hito
   const ti=window.tarjetaItem;if(typeof ti==="function")window.tarjetaItem=function(x){let h=ti.apply(this,arguments);const e=x&&(x.e||x.r||x.m);if(e&&e.hito)h=h.replace(/^(<div[^>]*>)/,`$1<span class="hiti" title="${esc(HIT_NOM(e.hito))}">${HIT_ICO(e.hito)}</span> `);return h};
   const tb=window.tarjetaB;if(typeof tb==="function")window.tarjetaB=function(x){let h=tb.apply(this,arguments);if(x&&x.hito)h=h.replace(/(<b[^>]*>)/,`<span class="hiti">${HIT_ICO(x.hito)}</span> $1`);return h};
+  const ra=window.reorganizarAjustes;if(typeof ra==="function")window.reorganizarAjustes=function(){const r=ra.apply(this,arguments);try{const s=$("#ajs-otros");if(s&&S&&!$("#hiCfgCard")){s.hidden=false;
+    s.insertAdjacentHTML("beforeend",`<div class="card" id="hiCfgCard"><h2>⭐ Importantes en Inicio</h2><div id="hiCfgIn">${hiCfgHtml()}</div></div>`);const re=()=>{const x=$("#hiCfgIn");if(x){x.innerHTML=hiCfgHtml();hiCfgBind(re)}};hiCfgBind(re)}}catch(e){console.error(e)}return r};
   // Biblioteca › ⭐ Importantes
   const nb=$("#tabsB");if(nb&&!nb.querySelector('[data-tb="importantes"]')){const b=document.createElement("button");b.dataset.tb="importantes";b.textContent="⭐ Importantes";const r=nb.querySelector('[data-tb="leer"]');r?r.after(b):nb.append(b)}
   const vb=window.vBiblio;if(typeof vb==="function")window.vBiblio=function(){if(TB.vista==="importantes"){if(typeof syncTabsB==="function")syncTabsB();$("#view").innerHTML=vImportantes();bindImportantes();return}return vb.apply(this,arguments)};
   // Inicio: ⭐ recientes
-  const vi=window.vInicioG;if(typeof vi==="function")window.vInicioG=function(){const r=vi.apply(this,arguments);try{const T=todosHitos().slice(0,5),a=$("#iVerDia"),col=a&&a.closest(".card")&&a.closest(".card").parentElement;
-    if(T.length&&col){const d=document.createElement("div");d.innerHTML=`<div class="card hiCard"><div class="ih"><h2 style="margin:0">⭐ Importantes</h2><span class="sp"></span><a href="#" class="small" id="hiTodos">Ver todos ›</a></div>${T.map(filaHito).join("")}</div>`;const c=d.firstElementChild;col.appendChild(c);if(typeof bindItems==="function")bindItems(c);
+  const vi=window.vInicioG;if(typeof vi==="function")window.vInicioG=function(){const r=vi.apply(this,arguments);try{const T=hitosInicio(),a=$("#iVerDia"),col=a&&a.closest(".card")&&a.closest(".card").parentElement;
+    if(T.length&&col){const d=document.createElement("div");d.innerHTML=`<div class="card hiCard"><div class="ih"><h2 style="margin:0">⭐ Importantes</h2><span class="sp"></span><a href="#" class="small" id="hiAj" title="Cuánto tiempo se ven aquí">⚙</a> <a href="#" class="small" id="hiTodos">Ver todos ›</a></div>${T.map(h=>filaHito(h).replace(/<\/div>$/,`<button type="button" class="b s hix" data-hix="${esc(h.k+":"+h.id)}" title="Quitar de Inicio (sigue marcado con ⭐)" aria-label="Quitar de Inicio">✕</button></div>`)).join("")}</div>`;const c=d.firstElementChild;col.appendChild(c);if(typeof bindItems==="function")bindItems(c);
+      $("#hiAj").onclick=ev=>{ev.preventDefault();dlg("⭐ Importantes en Inicio",hiCfgHtml(),[["Listo","p",()=>{cerrar();render()}]]);hiCfgBind(()=>{cerrar();render()})};
       $("#hiTodos").onclick=ev=>{ev.preventDefault();TB.vista="importantes";irModulo("bib")}}}catch(e){console.warn(e)}return r};
   // Ficha de una persona o tema: ⭐ línea de vida
   const vd=window.vDiario;if(typeof vd==="function")window.vDiario=function(){const r=vd.apply(this,arguments);try{if(TD.vista==="fichas"&&TD.ficha){const f=(S.fichas||[]).find(x=>x.id===TD.ficha);if(f){
