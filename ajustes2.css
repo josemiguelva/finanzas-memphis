@@ -29,3 +29,7 @@
 .tar-amb button:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
 .tar-amb select{width:auto}
 .tarea-f.sup .chip{font-size:12px}
+.sub-f{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:2px 0 8px 28px}
+.sub-f input,.sub-f select{width:auto}
+.it.hoag.sub{border-left:3px dashed var(--line)}
+.it.hoag.prev{opacity:.7;border-style:dashed}

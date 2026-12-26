@@ -340,3 +340,14 @@ Versión 2026.12.24-disc1. Pruebas: `t_discreto.py` (reescrita; incluye la versi
 - Listas: Agenda › Tareas muestra «✅ Tareas completas» (vencidas, hoy, próximas, sin fecha) con «＋ Tarea completa». Inicio suma las que tocan hoy o están vencidas a «Tareas de hoy y vencidas», respetando Trabajo, Personal o Ambos. Hogar tiene «✅ Nueva tarea del hogar». La ↗ de Inicio con tipo Tarea abre la tarea completa. Marcarla hecha usa marcarHechoHo, así que las repetidas crean la siguiente, y se puede deshacer.
 - hogar.js: visiblesHo excluye las tareas con ámbito; las personales no salen en Hogar.
 - Versión 2026.12.26-tareas2. Pruebas: `t_tareas_editor.py` (nueva), `t_hogar6`, `t_bodega`, `t_vista`, `t_inicio_mas`, `t_quieto`, `t_iqa`, `t_tareas_compat`, `t_fiestas` TODO OK.
+
+## Súper tareas · Parte 3: subtareas con fecha y aviso; tareas en la Agenda y en los avisos
+- tareas.js: en el editor, cada subtarea tiene un botón 📅 con fecha, hora y aviso opcionales, que se guardan en subsF (el editor le da id fijo a los registros nuevos). En una tarea se llaman «Subtareas».
+- Agenda (itemsRango y tarjetaItem):
+  - Las tareas con ámbito, porque Hogar ya mostraba las suyas.
+  - Las subtareas con fecha: «↳ Cambiar el agua · de: …», con casilla para marcarlas.
+  - Las próximas veces de una tarea repetida, como previstas y en tono suave.
+  Las de Hogar las ve también la pareja, porque S.hogar se comparte.
+- Inicio: también las subtareas que vencen hoy o antes.
+- Avisos (listaAvisos, Telegram y notificaciones): tareas con ámbito (solo a ti) y subtareas con aviso. Las de Hogar respetan «avisar a»; las subtareas hechas no avisan.
+- Versión 2026.12.26-tareas3. Pruebas: `t_tareas_agenda.py` (nueva), `t_tareas_editor`, `t_hogar6`, `t_vista`, `t_bodega`, `t_quieto`, `t_inicio_mas` TODO OK.
