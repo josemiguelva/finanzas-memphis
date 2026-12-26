@@ -324,3 +324,13 @@ Versión 2026.12.24-disc1. Pruebas: `t_discreto.py` (reescrita; incluye la versi
 - inicio.js: «Guardar como lugar» llama a lugBuscar si OpenStreetMap está activado (S.lugOSM).
 - Privacidad: se envía el texto buscado y, como ya hacía la búsqueda existente, un recuadro aproximado alrededor de tu zona de referencia para preferir resultados cercanos. Solo cuando se pide.
 - Versión 2026.12.25-lugar1. Pruebas: `t_lugar_buscar.py` (nueva, con OpenStreetMap simulado), `t_quien`, `t_vista`, `t_geo`, `t_viajes*` TODO OK.
+
+## Súper tareas · Parte 1: compatibilidad (propuesta aprobada)
+- hogar.js (normHo → extrasHo): campos opcionales de primer nivel en los registros de Hogar, porque compat.js solo conserva lo de primer nivel en versiones viejas y por eso no se anidaron:
+  - amb: ámbito "per", "tra" o "proy:<id>". Con ámbito, priv se fuerza a true y nunca se comparte, tampoco desde una versión vieja.
+  - hist: [{f, q, n≤1000, ref, sub}], hasta 300.
+  - repDesde: "hecha".
+  - subsF: {<id de subtarea existente>: {f, h, av}}.
+  Solo se guardan si se usan; un recordatorio sin ellos queda idéntico, con la misma huella. La huella los incluye cuando existen.
+- Todavía no los usa ninguna pantalla: esta publicación solo enseña a la app a conservarlos.
+- Versión 2026.12.26-tareas1. Pruebas: `t_tareas_compat.py` (nueva): validación, y que la versión anterior publicada (respaldo/memphis-claude-lugar1) los conserva con priv. También `t_compat`, `t_compat_versiones`, `t_hogar6` y `t_bodega_compat` TODO OK.

@@ -27,7 +27,7 @@ const HO_BASE=[ // [id, tipo, nombre, icono, subactividades, repetición]
 const HO_MES=["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
 const HO_U={d:["día","días"],s:["semana","semanas"],m:["mes","meses"],a:["año","años"]};
 // ---------------------------------------------------------------- datos
-const huellaHo=x=>JSON.stringify([x.inv,x.act,x.tipo,x.titulo,x.nota,x.fecha,x.hora,x.franja,x.hecho,x.resp,x.personas,x.lugar,x.subs,x.avisar,x.avisoMin,x.rep,x.costo,x.movId,(x.adjuntos||[]).map(a=>a&&(a.titulo||a.desc)?[a.sha||a.url,a.titulo||"",a.desc||""]:(a&&(a.sha||a.url))),x.priv,x.editado])+(x.estado||x.fechaFin?JSON.stringify([x.estado||"",x.fechaFin||"",x.horaFin||""]):"");
+const huellaHo=x=>JSON.stringify([x.inv,x.act,x.tipo,x.titulo,x.nota,x.fecha,x.hora,x.franja,x.hecho,x.resp,x.personas,x.lugar,x.subs,x.avisar,x.avisoMin,x.rep,x.costo,x.movId,(x.adjuntos||[]).map(a=>a&&(a.titulo||a.desc)?[a.sha||a.url,a.titulo||"",a.desc||""]:(a&&(a.sha||a.url))),x.priv,x.editado])+(x.estado||x.fechaFin?JSON.stringify([x.estado||"",x.fechaFin||"",x.horaFin||""]):"")+(x.amb||(x.hist&&x.hist.length)||x.repDesde||x.subsF?JSON.stringify([x.amb||"",x.hist||[],x.repDesde||"",x.subsF||{}]):"");
 const huellaHc=x=>JSON.stringify([x.t,x.cant,x.ok,x.priv,x.editado]);
 const huellaHk=x=>JSON.stringify([x.nombre,x.ico,x.tipo,x.subs,x.rep,x.borr,x.editado]);
 LISTAS_EXTRA.push({k:"hogar",base:"_baseHo",hf:huellaHo,ord:(a,b)=>String(a.creado).localeCompare(String(b.creado))},
@@ -43,7 +43,19 @@ function normHo(x){return{id:txtHo(x.id||uid(),40),inv:txtHo(x.inv,40),act:txtHo
   subs:(Array.isArray(x.subs)?x.subs:[]).slice(0,60).map(s=>({id:txtHo(s.id||uid(),40),t:txtHo(s.t,200),ok:!!s.ok,resp:txtHo(s.resp,60)})).filter(s=>s.t),
   avisar:listaHo(x.avisar,6),avisoMin:Number.isFinite(+x.avisoMin)&&x.avisoMin!==""&&x.avisoMin!=null&&+x.avisoMin>=0?Math.min(43200,Math.round(+x.avisoMin)):-1,rep:repHo(x.rep),
   costo:Math.max(0,Math.round(+x.costo||0)),movId:txtHo(x.movId,40),adjuntos:Array.isArray(x.adjuntos)?x.adjuntos.slice(0,60):[],priv:!!x.priv,por:txtHo(x.por,4),quien:txtHo(x.quien,40),
-  sig:txtHo(x.sig,40),creado:txtHo(x.creado||new Date().toISOString(),30),editado:txtHo(x.editado,30),...periodoHo(x)}}
+  sig:txtHo(x.sig,40),creado:txtHo(x.creado||new Date().toISOString(),30),editado:txtHo(x.editado,30),...periodoHo(x),...extrasHo(x)}}
+// tareas (súper tareas) — campos opcionales de PRIMER nivel (compat.js solo conserva en versiones viejas lo de primer nivel):
+//  amb: ámbito ("per" personal, "tra" trabajo, "proy:<id>"); sin ámbito = Hogar (compartida como siempre). Con ámbito, siempre privada.
+//  hist: veces hechas [{f, q quién, n nota breve, ref nota ligada, sub subtarea}].
+//  repDesde: "hecha" = la próxima se cuenta desde el día en que se hizo (si falta, desde la fecha prevista, como siempre).
+//  subsF: fecha, hora y aviso de cada subtarea {<id de subtarea>: {f, h, av}} (las subtareas siguen igual en subs).
+function extrasHo(x){const o={},a=String(x.amb||"");if(/^(per|tra|proy:[\w-]{3,40})$/.test(a)){o.amb=a;o.priv=true}
+  const H=(Array.isArray(x.hist)?x.hist:[]).filter(h=>h&&typeof h==="object"&&/^\d{4}-\d\d-\d\d(T[\d:.]+Z?)?$/.test(String(h.f||""))).slice(-300).map(h=>{const e={f:String(h.f).slice(0,30)};
+    if(h.q)e.q=txtHo(h.q,60);if(h.n)e.n=txtHo(h.n,1000);if(/^[\w-]{3,40}$/.test(String(h.ref||"")))e.ref=String(h.ref);if(/^[\w-]{3,40}$/.test(String(h.sub||"")))e.sub=String(h.sub);return e});
+  if(H.length)o.hist=H;if(x.repDesde==="hecha")o.repDesde="hecha";
+  if(x.subsF&&typeof x.subsF==="object"&&!Array.isArray(x.subsF)){const F={},ids=new Set((Array.isArray(x.subs)?x.subs:[]).map(s=>String(s&&s.id)));let n=0;for(const [k,v] of Object.entries(x.subsF)){if(n>=60||!/^[\w-]{3,40}$/.test(k)||!ids.has(k)||!v||typeof v!=="object")continue;const f=fISOok(v.f);if(!f)continue;const e={f};
+      if(/^([01]\d|2[0-3]):[0-5]\d$/.test(String(v.h||"")))e.h=String(v.h);if(v.av!=null&&v.av!==""&&Number.isFinite(+v.av)&&+v.av>=0)e.av=Math.min(43200,Math.round(+v.av));F[k]=e;n++}if(n)o.subsF=F}
+  return o}
 // periodo y estado (opcionales, solo se guardan si se usan): estado "curso" = en curso (hecho manda sobre él); fechaFin/horaFin = fin real o previsto.
 // lee siempre los tres campos: compat.js devuelve lo que el normalizador no leyó, y así lo inválido no regresa
 function periodoHo(x){const o={},est=x.estado,f=fISOok(x.fechaFin),hf=String(x.horaFin||"");if(est==="curso"&&!x.hecho)o.estado="curso";if(f&&(!x.fecha||f>=x.fecha))o.fechaFin=f;if(o.fechaFin&&/^([01]\d|2[0-3]):[0-5]\d$/.test(hf))o.horaFin=hf;return o}
