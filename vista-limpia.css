@@ -341,3 +341,14 @@ html{scrollbar-gutter:stable}
 html:has(dialog[open]),html:has(#masSheet.on),html:has(#fabSheet.on),html:has(#hdMenu.on),
 html:has(dialog[open]) body,html:has(#masSheet.on) body,html:has(#fabSheet.on) body,html:has(#hdMenu.on) body{overflow:hidden}
 dialog,dialog .bd,dialog [class*="scroll"],#masSheet,#masSheet *,#fabSheet,#fabSheet *,#hdMenu,#hdMenu *,#ctxMenu,#atPop,#kbPop{overscroll-behavior:contain}
+
+/* etiquetas de lo detectado (personas, lugares, temas, recordatorios, ligar): colores del tema, legibles en oscuro */
+.dchip{color:var(--ink);background:var(--chip)}
+.dchip a{color:var(--pri)}
+.dchip.per{background:color-mix(in srgb,var(--pri) 13%,var(--card))}
+.dchip.lug{background:color-mix(in srgb,var(--ok,#2e7d32) 14%,var(--card))}
+.dchip.tem{background:color-mix(in srgb,var(--mc-bib,#7b5cc4) 14%,var(--card))}
+.dchip.rec{background:color-mix(in srgb,var(--warn,#b26a00) 14%,var(--card))}
+.dchip.act{background:var(--chip)}
+.dchip.act.on{background:color-mix(in srgb,var(--ok,#2e7d32) 20%,var(--card));border-color:var(--ok,#2e7d32)}
+.dchip select{background:var(--card);color:var(--ink);border-color:var(--line)}

@@ -55,5 +55,12 @@ async def c(pg,W):
   await pg.evaluate('()=>{apariencia()}'); await pg.wait_for_timeout(200)
   check(await pg.evaluate('document.querySelector("[data-tnm=sal]").value')=="3",f'[{W}] el panel muestra la intensidad propia de Salud')
   await pg.evaluate('()=>{["memphisViv","memphisAmbDeco","memphisTinteMod","memphisTinteCard"].forEach(k=>localStorage.removeItem(k));localStorage.setItem("memphisTinte","1");tnPoner("1")}')
+  # etiquetas de lo detectado (personas, lugares…) legibles en temas oscuros, claros y ambientes
+  await pg.evaluate('()=>{cerrar();const ah=new Date().toISOString();S.fichas.push({id:"zt1",nombre:"Ana Prueba",tipo:"persona",alias:[],nota:"",creado:ah,editado:"",datos:{}});irModulo("ini");render()}'); await pg.wait_for_timeout(300)
+  for tema,amb in (("oscuro",""),("claro",""),("oscuro","galaxia"),("claro","lazos")):
+    await pg.evaluate(f'()=>{{localStorage.setItem("memphisTema","{tema}");localStorage.setItem("memphisAmb","{amb}");amAplicar();$("#iq").value="fui a Zorrillo con Ana y Rafa";previewI()}}'); await pg.wait_for_timeout(200)
+    m=await pg.evaluate('Math.min(...[...document.querySelectorAll("#iqP .dchip")].map(c=>{const s=getComputedStyle(c);return amRatio(s.color,s.backgroundColor)}))')
+    check(m>=4.5,f'[{W}] etiquetas de personas legibles en {tema}{" + "+amb if amb else ""} ({m:.1f}:1)')
+  await pg.evaluate('()=>{$("#iq").value="";previewI();S.fichas=S.fichas.filter(f=>f.id!=="zt1")}')
   await pg.evaluate('()=>{cerrar();localStorage.removeItem("memphisAmb");localStorage.removeItem("memphisTema");amAplicar()}')
 correr(8957,c,(412,1280))
