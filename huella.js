@@ -17,10 +17,19 @@ async function activarHuella(){if(!await huPuede()){aviso("Este equipo no tiene 
   const k=await pedirClave("Escribe tu clave de Memphis para guardarla protegida con tu huella o rostro.");if(!k)return;try{await abrirSobre((await DB.get("estado"))||SOBRE,k)}catch(e){aviso("Esa no es la clave");return}
   try{const c=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{name:"Memphis",id:location.hostname},user:{id:crypto.getRandomValues(new Uint8Array(16)),name:"memphis"+(typeof SUF_P!=="undefined"?SUF_P:""),displayName:"Memphis"},
       pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],authenticatorSelection:{authenticatorAttachment:"platform",userVerification:"required",residentKey:"preferred"},timeout:60000,extensions:{prf:{}}}});
-    const ex=c.getClientExtensionResults();if(!(ex&&ex.prf&&ex.prf.enabled))throw new Error("Este teléfono o navegador todavía no permite usar la huella para cifrar (falta PRF). Prueba con Chrome actualizado en Android o Safari en iOS 18+.");
+    // algunos gestores (p. ej. Windows Hello) no avisan «PRF» al crear la llave pero sí entregan el secreto al usarla:
+    // en vez de rendirse aquí, se prueba enseguida pidiendo la huella una vez más (huSecreto falla con un aviso claro si no llega)
     const credId=b64u(c.rawId),salt=b64u(crypto.getRandomValues(new Uint8Array(32)));aviso("Ahora confirma con tu huella o rostro…");const key=await huSecreto(credId,salt),iv=crypto.getRandomValues(new Uint8Array(12));
     const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(k));huSet({credId,salt,iv:b64u(iv),ct:b64u(ct),pw:Date.now()});aviso("👆 Listo: la próxima vez abre con tu huella o rostro");render()}
-  catch(e){aviso("No se activó: "+(e.name==="NotAllowedError"?"cancelado":e.message||e))}}
+  catch(e){const sinPrf=/PRF/.test(e&&e.message||"");
+    if(sinPrf)avisoHuellaPrf();else aviso("No se activó: "+(e.name==="NotAllowedError"?"cancelado":e.message||e))}}
+// el gestor de llaves (Bitwarden, Samsung Pass, Windows Hello sin actualizar…) no entregó el secreto que Memphis necesita
+function avisoHuellaPrf(){const and=/Android/i.test(navigator.userAgent),win=/Windows/i.test(navigator.userAgent),ios=/iPhone|iPad/i.test(navigator.userAgent);
+  const pasos=and?"Vuelve a intentarlo y, cuando aparezca la ventana para guardar la llave, elige <b>Google</b> (no Bitwarden ni Samsung Pass). Si usas Bitwarden, puedes agregar este sitio a sus «Dominios excluidos» para que no se ofrezca aquí."
+    :win?"Si usas Bitwarden en el navegador, agrega este sitio a sus «Dominios excluidos» y vuelve a intentarlo eligiendo <b>Google Password Manager</b> o <b>Windows Hello</b>. Windows Hello necesita Windows 11 con la actualización de febrero de 2026 o posterior y Chrome 147 o más nuevo."
+    :ios?"Elige guardar la llave en <b>Contraseñas de Apple</b> (iOS 18 o posterior)."
+    :"Vuelve a intentarlo eligiendo guardar la llave en Google o en Contraseñas de Apple.";
+  dlg("👆 La huella no se pudo activar",`<p>Tu gestor de llaves guardó la llave, pero no entrega el secreto que Memphis usa para cifrar tu clave (se llama PRF). Tus datos están bien; solo falta guardar la llave en otro lado.</p><p>${pasos}</p><p class="small muted">Puedes borrar la llave «Memphis» que quedó en ese gestor; no se usa.</p>`,[["Entendido","p",()=>cerrar()]])}
 async function abrirConHuella(){const h=huGet();if(!h||HU.usando)return;HU.usando=true;const E=$("#uE");
   try{const key=await huSecreto(h.credId,h.salt),pw=new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:deB64u(h.iv)},key,deB64u(h.ct)));$("#uK").value=pw;HU.desdeHuella=true;$("#uF").requestSubmit();
     setTimeout(()=>{if(!S&&$("#uE")&&$("#uE").textContent.trim()){huSet(null);$("#uE").textContent="La huella tenía guardada una clave anterior. Escribe tu clave y vuelve a activar la huella en Ajustes."}},6000)}

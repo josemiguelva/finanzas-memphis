@@ -280,3 +280,7 @@ Versión 2026.12.24-disc1. Pruebas: `t_discreto.py` (reescrita; incluye la versi
 - perfiles.js: el nombre y el ícono elegidos vivían solo en los datos cifrados (S.marca). Antes del PIN Memphis enlazaba el manifiesto clásico, y Chrome lo leía al instalar y al revisar la app, así que el ícono volvía al gráfico azul. Ahora aplicarMarca guarda también una copia en este dispositivo (localStorage memphisMarca: solo nombre e ícono), y el manifiesto correcto está desde la carga.
 - «Nombre e ícono de la app» pasa de Ajustes › Perfil a 🎨 Apariencia, con los 16 íconos y un nombre libre. En Ajustes queda un enlace que abre Apariencia en esa sección. La tarjeta se llama ahora «Perfil y módulos».
 - Versión 2026.12.25-marca2. Pruebas: `t_marca.py` ampliada (incluye recargar antes del PIN), `t_icocolor`, `t_icopack`, `t_temas`, `t_tinte` TODO OK.
+
+## Huella: segundo intento y aviso claro
+- huella.js: ya no se rinde si la llave no avisa «PRF» al crearla (Windows Hello lo entrega al usarla): sigue y pide la huella para obtener el secreto. Si no llega (por ejemplo, Bitwarden o Samsung Pass), muestra una ventana con pasos según el equipo: en Android elegir Google o excluir el sitio en Bitwarden; en Windows excluir el sitio en Bitwarden y usar Google Password Manager o Windows Hello actualizado; en iPhone usar Contraseñas de Apple. No cambia el cifrado ni cómo se guarda la clave.
+- Versión 2026.12.25-huella2. Pruebas: `t_huella_prf.py` (nueva, con autenticador virtual con y sin PRF) TODO OK.
