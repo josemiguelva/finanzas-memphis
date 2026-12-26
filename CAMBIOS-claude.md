@@ -334,3 +334,9 @@ Versión 2026.12.24-disc1. Pruebas: `t_discreto.py` (reescrita; incluye la versi
   Solo se guardan si se usan; un recordatorio sin ellos queda idéntico, con la misma huella. La huella los incluye cuando existen.
 - Todavía no los usa ninguna pantalla: esta publicación solo enseña a la app a conservarlos.
 - Versión 2026.12.26-tareas1. Pruebas: `t_tareas_compat.py` (nueva): validación, y que la versión anterior publicada (respaldo/memphis-claude-lugar1) los conserva con priv. También `t_compat`, `t_compat_versiones`, `t_hogar6` y `t_bodega_compat` TODO OK.
+
+## Súper tareas · Parte 2: editor único con ámbitos
+- tareas.js (nuevo): editarTareaU(id, {amb}) abre el editor de Hogar (con sus secciones plegables) como «✅ Tarea». Agrega el selector de ámbito (🏡 Hogar · 👤 Personal · 💼 Trabajo · 🎯 Proyecto) y oculta lo que solo aplica en Hogar (actividad y tipo, «Avisar a», «Solo para mí»). El ámbito inicial depende de dónde estás: Hogar, el proyecto abierto, o Trabajo o Personal según Inicio. Pasar a Hogar pide confirmación porque comparte la tarea.
+- Listas: Agenda › Tareas muestra «✅ Tareas completas» (vencidas, hoy, próximas, sin fecha) con «＋ Tarea completa». Inicio suma las que tocan hoy o están vencidas a «Tareas de hoy y vencidas», respetando Trabajo, Personal o Ambos. Hogar tiene «✅ Nueva tarea del hogar». La ↗ de Inicio con tipo Tarea abre la tarea completa. Marcarla hecha usa marcarHechoHo, así que las repetidas crean la siguiente, y se puede deshacer.
+- hogar.js: visiblesHo excluye las tareas con ámbito; las personales no salen en Hogar.
+- Versión 2026.12.26-tareas2. Pruebas: `t_tareas_editor.py` (nueva), `t_hogar6`, `t_bodega`, `t_vista`, `t_inicio_mas`, `t_quieto`, `t_iqa`, `t_tareas_compat`, `t_fiestas` TODO OK.

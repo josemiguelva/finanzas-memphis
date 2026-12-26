@@ -74,7 +74,8 @@ const actsHo=(tipo,todos)=>(S.hogarCat||[]).filter(x=>x.tipo&&!x.borr&&(!tipo||x
 const catHo=id=>(S.hogarCat||[]).find(x=>x.id===id);
 const icoHo=x=>(catHo(x.act)||{}).ico||(catHo(x.tipo)||{}).ico||"🏡";
 const ocultoHo=x=>{const O=S.hogarOcultos||[];return O.includes(x.act)||O.includes(x.tipo)};
-const visiblesHo=()=>(S.hogar||[]).filter(x=>!ocultoHo(x));
+// las tareas personales, de trabajo o de proyecto (con ámbito) no se listan en Hogar
+const visiblesHo=()=>(S.hogar||[]).filter(x=>!x.amb&&!ocultoHo(x));
 const tocaHo=x=>{x.editado=new Date().toISOString();if(!x.por&&S.pareja)x.por=S.pareja.yo||"";if(!x.quien)x.quien=yoHo()};
 const sumaRep=(f,r)=>{const d=dDe(f);if(r.u==="d")d.setDate(d.getDate()+r.n);else if(r.u==="s")d.setDate(d.getDate()+7*r.n);else if(r.u==="m")d.setMonth(d.getMonth()+r.n);else d.setFullYear(d.getFullYear()+r.n);return fISO(d)};
 const repTxt=r=>r?`cada ${r.n>1?r.n+" ":""}${HO_U[r.u][r.n>1?1:0]}`:"";

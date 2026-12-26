@@ -22,3 +22,10 @@
 .aj2-lt{display:flex;gap:6px;align-items:center;margin:4px 0 8px;flex-wrap:wrap}
 .aj2-lt input{flex:1;min-width:140px}
 @media (prefers-reduced-motion:reduce){.aj2c{transition:none}}
+/* selector de ámbito de las tareas completas (tareas.js) */
+.tar-amb{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}
+.tar-amb button{all:unset;cursor:pointer;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font-size:14px}
+.tar-amb button.on{background:var(--pri);color:var(--onpri,#fff);border-color:var(--pri)}
+.tar-amb button:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+.tar-amb select{width:auto}
+.tarea-f.sup .chip{font-size:12px}
