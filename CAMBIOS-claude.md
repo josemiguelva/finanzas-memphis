@@ -298,3 +298,10 @@ Versión 2026.12.24-disc1. Pruebas: `t_discreto.py` (reescrita; incluye la versi
 - Listas de chips de más de 12 (personas, cuentas, categorías): primero lo marcado, «Ver todas (n)» y filtro.
 - perfiles.js: el campo de nombre de la app en Apariencia pasa a id apNomApp, porque chocaba con #ajNom de «Nombres de archivos».
 - Versión 2026.12.25-ajustes2. Pruebas: `t_ajustes2.py` (nueva). `t_estado` abre el área de Estado antes de pulsar sus botones, porque ahora vive en un área plegable. Suite completa: 76 de 76 TODO OK.
+
+## «¿Quién es?» y «¿Es un lugar?» al anotar en Inicio (rama, sin publicar)
+- inicio.js: la pregunta «¿Quién es «x»?» solo ofrecía personas. Ahora tiene «➕ Persona nueva», «📍 Es un lugar: crear», «No es nadie: no preguntar más», «Es otro nombre de…» (personas) y ✕.
+- Lugares: tras «fuimos a / estuvimos en / llegamos a…» lo que sigue (con mayúscula, o una palabra no común si es dictado) se ofrece como «📍 ¿Es un lugar?», con Guardar como lugar, Es una persona, No preguntar más y ✕. Ya no se pregunta «¿Quién es?» por un lugar. Al crearlo, la nota lo reconoce con lugarEn.
+- Personas nuevas en listas: después de «con…» se recorre palabra por palabra, también dictado sin comas ni mayúsculas. Las personas conocidas confirman la lista y las desconocidas se preguntan; sin ninguna conocida, solo las que van con mayúscula. Se paran en palabras comunes o verbos.
+- «No preguntar más» se guarda solo en este dispositivo (localStorage memphisNoPreguntar). No agrega campos a los datos; las fichas nuevas usan la estructura existente.
+- Versión 2026.12.25-quien1. Pruebas: `t_quien.py` (nueva), `t_iqa`, `t_coh`, `t_iconos`, `t_seleccion`, `t_teclado`, `t_inicio_mas` TODO OK.

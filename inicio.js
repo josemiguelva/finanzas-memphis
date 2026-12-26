@@ -38,9 +38,44 @@ function personasEn(txt){const n=" "+normK(txt).replace(/[.,;:!?()]/g," ")+" ",o
   for(const f of (S.fichas||[]).filter(f=>f.tipo==="persona")){const ks=[f.nombre,f.nombre.split(" ")[0],...(f.alias||[])].map(claveF).filter(k=>k.length>=3);if(ks.some(k=>n.includes(" "+k+" ")||n.includes("@"+k)||n.includes("["+k)))out.push(f)}
   for(const [w,id] of Object.entries(INI.apodo)){const f=(S.fichas||[]).find(x=>x.id===id);if(f&&n.includes(" "+w+" ")&&!out.includes(f))out.push(f)}
   if(typeof porAtajo==="function")for(const m of n.matchAll(/\bmi\s+([a-zñ]+)\b/g)){const L=porAtajo(m[1]);if(L.length===1&&!out.includes(L[0]))out.push(L[0])}return out}
-function apodoDesconocido(txt){const n=" "+normK(txt)+" ";const NO=/^(casa|trabajo|oficina|carro|celular|tarjeta|cuenta|esposa|esposo|hijo|hija|mama|papa|jefe|jefa|perro|gato|vida|cabeza|estomago|espalda|garganta|pierna|brazo|muela|diente|ojo|oido|pecho|rodilla|pie|mano|clase|curso|proyecto|tesis|reunion|cita|parte|turno|computador|pc|cuarto|hermano|hermana|abuela|abuelo|tia|tio|suegra|suegro|novia|novio|pareja|mujer|marido|amigo|amiga|plata|almuerzo|desayuno|cena|semana|dia|mes)$/;
-  for(const m of n.matchAll(/\b(?:mi|mis|a mi|al|a)\s+([a-zñ]{3,})\s+(?:le|les|tiene|tuvo|esta|amanecio|se|con|fiebre|tos|dolor)/g)){const w=m[1];if(NO.test(w)||/^(la|el|los|las|un|una)$/.test(w))continue;if(!(S.fichas||[]).some(f=>[f.nombre,f.nombre.split(" ")[0],...(f.alias||[])].map(claveF).includes(w))&&!INI.apodo[w])return w}
-  for(const m of n.matchAll(/\bmi\s+([a-zñ]{3,})\b/g)){const w=m[1];if(NO.test(w)||typeof porAtajo==="function"&&porAtajo(w).length)continue;if(!(S.fichas||[]).some(f=>[f.nombre,f.nombre.split(" ")[0],...(f.alias||[])].map(claveF).includes(w))&&!INI.apodo[w])return w}return""}
+function apodoDesconocido(txt){const n=" "+normK(txt)+" ",lug=new Set(lugaresSug(txt,true).map(x=>x.k));const NO=/^(casa|trabajo|oficina|carro|celular|tarjeta|cuenta|esposa|esposo|hijo|hija|mama|papa|jefe|jefa|perro|gato|vida|cabeza|estomago|espalda|garganta|pierna|brazo|muela|diente|ojo|oido|pecho|rodilla|pie|mano|clase|curso|proyecto|tesis|reunion|cita|parte|turno|computador|pc|cuarto|hermano|hermana|abuela|abuelo|tia|tio|suegra|suegro|novia|novio|pareja|mujer|marido|amigo|amiga|plata|almuerzo|desayuno|cena|semana|dia|mes)$/;
+  for(const m of n.matchAll(/\b(?:mi|mis|a mi|al|a)\s+([a-zñ]{3,})\s+(?:le|les|tiene|tuvo|esta|amanecio|se|con|fiebre|tos|dolor)/g)){const w=m[1];if(NO.test(w)||/^(la|el|los|las|un|una)$/.test(w)||lug.has(w)||qnConocido(w))continue;if(!(S.fichas||[]).some(f=>[f.nombre,f.nombre.split(" ")[0],...(f.alias||[])].map(claveF).includes(w))&&!INI.apodo[w])return w}
+  for(const m of n.matchAll(/\bmi\s+([a-zñ]{3,})\b/g)){const w=m[1];if(NO.test(w)||lug.has(w)||qnConocido(w)||typeof porAtajo==="function"&&porAtajo(w).length)continue;if(!(S.fichas||[]).some(f=>[f.nombre,f.nombre.split(" ")[0],...(f.alias||[])].map(claveF).includes(w))&&!INI.apodo[w])return w}return""}
+// ---- ¿Quién es? / ¿Es un lugar?: nombres que Memphis no conoce (en listas «con Ana, Pedro y Sofía» o tras «fuimos a…»)
+const QN_LS="memphisNoPreguntar";
+function qnNo(){try{return new Set(JSON.parse(localStorage.getItem(QN_LS)||"[]"))}catch(e){return new Set()}}
+function qnNoAdd(w){const s=qnNo();s.add(claveF(w));try{localStorage.setItem(QN_LS,JSON.stringify([...s].slice(-500)))}catch(e){}}
+function qnConocido(w){const k=claveF(w);if(!k)return true;return(S.fichas||[]).some(f=>[f.nombre,f.nombre.split(" ")[0],...(f.alias||[])].map(claveF).includes(k))||!!INI.apodo[k]||qnNo().has(k)||!!(INI.qnX&&INI.qnX.has(k))}
+const QN_MOV=new Set(["fui","fuimos","fue","fueron","vamos","voy","vas","van","ire","iremos","subi","subimos","subir","llegue","llegamos","llegaron","estuve","estuvimos","estuvieron","visite","visitamos","paseamos","viaje","viajamos","ir","regresamos","volvimos","sali","salimos","caminamos"]);
+const QN_PREP=new Set(["a","al","en","hasta","por","de"]),QN_ART=new Set(["la","el","los","las","un","una"]);
+const qnTok=txt=>String(txt||"").split(/\s+/).filter(Boolean);
+const qnMay=t=>/^[A-ZÁÉÍÓÚÑÜ]/.test(t),qnLimpio=t=>t.replace(/^[«"'(¿¡]+|[»"'),.;:!?]+$/g,"");
+// tras «fuimos a / estuvimos en…» + palabra con mayúscula → posible lugar (solo=true: devuelve también lugares ya conocidos, para no preguntar «¿quién es?»)
+function lugaresSug(txt,solo){const T=qnTok(txt),out=[];
+  for(let i=0;i<T.length-2;i++){if(!QN_MOV.has(normK(qnLimpio(T[i]))))continue;let j=i+1;if(!QN_PREP.has(normK(qnLimpio(T[j]))))continue;j++;if(j<T.length&&QN_ART.has(normK(qnLimpio(T[j]))))j++;
+    const nm=[];while(j<T.length&&nm.length<3&&qnMay(qnLimpio(T[j]))){const w=qnLimpio(T[j]);nm.push(w);if(/[,.;:!?]$/.test(T[j]))break;j++}
+    // dictado sin mayúsculas: una palabra que no sea común ni verbo («fuimos a montserrate»)
+    if(!nm.length&&j<T.length){const w=qnLimpio(T[j]),k0=normK(w);if(k0.length>=4&&!QN_COMUN.has(k0)&&!qnVerbo(k0)&&!/\d/.test(k0))nm.push(w)}
+    if(!nm.length)continue;const nombre=nm.join(" "),k=claveF(nombre);if(!solo&&(qnConocido(nombre)||qnConocido(nm[0])||(typeof fichaDe==="function"&&fichaDe(nombre,"lugar"))))continue;out.push({w:nombre,k:normK(nm[0]),modo:"lugar"})}return out}
+// después de «con»: lista de nombres, escrita («con Ana, Pedro y Sofía») o dictada sin comas ni mayúsculas
+// («con ana pedro juan y sofia»): se recorre palabra por palabra; las conocidas confirman que es una lista de personas,
+// y las desconocidas dentro de esa lista se preguntan. Sin ninguna conocida, solo se preguntan las que empiezan con mayúscula.
+const QN_COMUN=new Set("la el los las lo un una unos unas de del al a en con y e o u ni para por que mi mis su sus tu tus nuestra nuestro nuestras nuestros hoy ayer manana luego despues antes ahora todos todas toda todo familia amigos amigas casa almorzar almuerzo comer cenar cena desayuno pasear paseo caminar subir bajar muy bien mal tambien ademas ellos ellas nosotros nosotras vez rato tarde noche dia carro bus taxi metro mientras cuando donde como porque pero sin sobre entre hasta desde hacia contra segun durante mas menos algo nada nadie alguien otro otra otros otras este esta estos estas ese esa eso esos esas aquel aquella fue fuimos fueron estuvimos estuvo estaban vimos comimos tomamos hicimos dimos rico chevere lindo bonito".split(" "));
+const qnVerbo=w=>w.length>4&&/(ar|er|ir|amos|emos|imos|aron|ieron|ando|iendo|ado|ido|aba|ia)$/.test(w);
+function qnPartesConocidas(){const K=new Set();for(const f of (S.fichas||[]).filter(f=>f.tipo==="persona"))for(const n of [f.nombre,...(f.alias||[])])for(const w of normK(n).split(/\s+/))if(w.length>=3)K.add(w);for(const w of Object.keys(INI.apodo||{}))K.add(w);return K}
+function personasNuevas(txt){const out=[],vist=new Set(),t=String(txt||""),K=qnPartesConocidas(),no=qnNo();
+  for(const m of t.matchAll(/(?:^|[\s(])con\s+([^.;:!?\n]{2,200})/gi)){const T=qnTok(m[1].replace(/,/g," , "));const run=[];let conocidas=0;
+    for(let i=0;i<T.length;i++){const raw=qnLimpio(T[i]),w=normK(raw);if(!w||w===",")continue;if(w==="y"||w==="e")continue;
+      if(QN_ART.has(w)&&run.length===0)continue;if(/^(mi|mis|su|sus|tu|tus)$/.test(w)){i++;continue}
+      if(K.has(w)){conocidas++;run.push({w:raw,ok:true});continue}
+      const may=qnMay(raw);if(QN_COMUN.has(w)||(!may&&qnVerbo(w))||w.length<3||/\d/.test(w))break;
+      run.push({w:raw,ok:false,may})}
+    // nombres: palabras desconocidas seguidas con mayúscula se juntan («Sofía Pérez»)
+    const cand=[];for(let i=0;i<run.length;i++){const x=run[i];if(x.ok)continue;if(!x.may&&!conocidas)continue;let nombre=x.w;
+      while(x.may&&run[i+1]&&!run[i+1].ok&&run[i+1].may&&nombre.split(" ").length<3){nombre+=" "+run[++i].w}cand.push(nombre)}
+    for(const nombre of cand){const k=claveF(nombre);if(vist.has(k)||no.has(k))continue;vist.add(k);
+      if(qnConocido(nombre)||(typeof fichaDe==="function"&&(fichaDe(nombre,"persona")||fichaDe(nombre,"lugar"))))continue;out.push({w:nombre,k,modo:"persona"})}}
+  return out.slice(0,4)}
 function cuentaEn(txt){const n=normK(txt),C0=S.cuentas||[];const by=k=>C0.find(c=>normK(c).includes(k));
   if(/\b(tarjeta|visa|credito|tc)\b/.test(n))return by("visa")||by("tarjeta")||C0.find(c=>typeof isTC==="function"&&isTC(c))||"";if(/\bnequi\b/.test(n))return by("nequi")||"Nequi";if(/\b(efectivo|cash|billete)\b/.test(n))return by("efectivo")||"Efectivo";
   if(/\b(debito|cuenta)\b/.test(n))return by("debito")||"";for(const c of C0)if(c.length>=4&&n.includes(normK(c)))return c;return""}
@@ -65,6 +100,7 @@ function interpretar(t){t=String(t||"").trim();if(!t)return null;const ahora=rel
   let titulo=(ahora?(r.titulo||base):(r.titulo||t)).replace(/^\s*-\s*\[\s?\]\s*/,"").replace(/^\s*(tarea|pendiente|nota)\s*:\s*/i,"");
   if(pr.p)titulo=titulo.replace(new RegExp("\\s*(del|de la|para el|para la|en el|en la)?\\s*proyecto\\s+[\\wáéíóúñ-]+(\\s+[\\wáéíóúñ-]+)?\\s*$","i"),"").trim();
   const o={t,tipo,fecha:fecha||"",hora:hora||"",fechaFin:r.fechaFin||"",horaFin:r.horaFin||"",titulo:titulo.replace(/\s+/g," ").trim(),personas:per,proy:pr.p,candP:pr.cand,apodo:apodoDesconocido(t)};
+  {const L=lugaresSug(t),P=personasNuevas(t).filter(x=>!L.some(l=>claveF(l.w)===x.k));o.quien=[...(o.apodo?[{w:o.apodo,k:claveF(o.apodo),modo:"apodo"}]:[]),...P,...L].slice(0,5)}
   if(tipo==="gasto"){o.valor=plata?plata.v:0;o.cuenta=cuentaEn(t);const k=categoriaEn(t);o.categoria=k.cat||"";o.estab=k.estab||"";if(!o.cuenta&&k.cuenta)o.cuenta=k.cuenta;if(!o.cuenta){const cnt={};for(const m of S.mov.slice(-60))if(gastoDe(m)>0)cnt[m.cuenta]=(cnt[m.cuenta]||0)+1;o.cuenta=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(x=>x[0])[0]||"Efectivo"}
     let d=t.replace(plata?new RegExp(plata.txt.replace(/[.*+?^${}()|[\]\\$]/g,"\\$&"),"i"):/^$/,"");d=d.replace(/\b(gast[eé]|pagu[eé]|compr[eé]|me cobraron|cost[oó]|en|de|con tarjeta|con la tarjeta|con nequi|en efectivo|por)\b/gi," ").replace(/\b(hoy|ayer|ahora|anteayer)\b/gi," ").replace(/\s+/g," ").trim();o.concepto=d.slice(0,120);if(!o.estab)o.estab=d.split(/\s+/).slice(0,4).join(" ")}
   if(tipo==="salud"&&typeof leerSalud==="function"){const x=leerSalud(t);o.salud=x;if(!o.personas.length&&x.personas.length)o.personas=x.personas.map(n=>fichaDe(n,"persona")).filter(Boolean)}
@@ -78,9 +114,16 @@ function previewI(){const box=$("#iqP");if(!box)return null;const t=$("#iq").val
     ${o.personas.length?" · 👤 "+o.personas.map(f=>esc(f.nombre)).join(", "):""}${o.tipo==="salud"&&o.salud?`${o.salud.sintomas.length?" · "+o.salud.sintomas.map(esc).join(", "):""}${o.salud.temp?" · 🌡 "+o.salud.temp+" °C":""}`:""}
     ${o.proy?` · 🎯 <b>${esc(nomP(o.proy))}</b>`:""}</div>
    ${(o.tipo==="tarea"||o.tipo==="evento")&&(S.proy||[]).length?`<div class="small" style="margin-top:4px">🎯 <select id="iqPr"><option value="">sin proyecto</option>${(S.proy||[]).filter(p=>!["terminado","cancelado"].includes(p.estado)).map(p=>`<option value="${esc(p.id)}" ${o.proy&&o.proy.id===p.id?"selected":""}>${esc(nomP(p))}${!o.proy&&o.candP.includes(p)?" (¿este?)":""}</option>`).join("")}</select></div>`:""}
-   ${o.apodo?`<div class="small warn" style="margin-top:4px">¿Quién es «${esc(o.apodo)}»? <select id="iqAp"><option value="">— elegir —</option>${(S.fichas||[]).filter(f=>f.tipo==="persona").map(f=>`<option value="${esc(f.id)}">${esc(f.nombre)}</option>`).join("")}</select> <span class="muted">(lo recordaré como apodo)</span></div>`:""}`;
+   ${(o.quien||[]).map((q,i)=>q.modo==="lugar"?`<div class="small warn qn" style="margin-top:4px">📍 ¿«${esc(q.w)}» es un lugar? <button type="button" class="b s" data-qn="${i}" data-qa="+l">Guardar como lugar</button> <button type="button" class="b s" data-qn="${i}" data-qa="+p">Es una persona</button> <button type="button" class="b s" data-qn="${i}" data-qa="no">No preguntar más</button> <button type="button" class="b s" data-qn="${i}" data-qa="x" title="Cerrar">✕</button></div>`
+     :`<div class="small warn qn" style="margin-top:4px">¿Quién es «${esc(q.w)}»? <select data-qns="${i}" ${q.modo==="apodo"?'id="iqAp"':""}><option value="">— elegir —</option><option value="+p">➕ Persona nueva: «${esc(q.modo==="apodo"?q.w:q.w)}»</option><option value="+l">📍 Es un lugar: crear «${esc(q.w)}»</option><option value="no">No es nadie: no preguntar más</option><optgroup label="Es otro nombre de…">${(S.fichas||[]).filter(f=>f.tipo==="persona").sort((a,b)=>a.nombre.localeCompare(b.nombre,"es")).map(f=>`<option value="${esc(f.id)}">${esc(f.nombre)}</option>`).join("")}</optgroup></select> <button type="button" class="b s" data-qn="${i}" data-qa="x" title="Cerrar">✕</button></div>`).join("")}`;
   document.querySelectorAll("[data-ity]").forEach(b=>b.onclick=()=>{INI.forzar=b.dataset.ity;previewI()});if($("#iqPr"))$("#iqPr").onchange=()=>{INI.proyF=$("#iqPr").value||"__no";previewI()};
-  if($("#iqAp"))$("#iqAp").onchange=()=>{const f=S.fichas.find(x=>x.id===$("#iqAp").value);if(!f)return;f.alias=[...new Set([...(f.alias||[]),o.apodo])];f.editado=new Date().toISOString();changed();aviso(`«${o.apodo}» = ${f.nombre}`);previewI()};return o}
+  const qnHaz=(q,a)=>{if(!q||!a)return;const ah=new Date().toISOString(),nom=q.w.charAt(0).toUpperCase()+q.w.slice(1);
+    if(a==="x"){(INI.qnX=INI.qnX||new Set()).add(q.k);previewI();return}
+    if(a==="no"){qnNoAdd(q.w);aviso(`No volveré a preguntar por «${q.w}»`);previewI();return}
+    if(a==="+p"||a==="+l"){const f={id:uid(),nombre:nom,tipo:a==="+p"?"persona":"lugar",alias:[],nota:"",creado:ah,editado:"",datos:{}};(S.fichas=S.fichas||[]).push(f);changed();aviso(a==="+p"?`👤 Persona nueva: ${nom}`:`📍 Lugar nuevo: ${nom}`);previewI();return}
+    const f=(S.fichas||[]).find(x=>x.id===a);if(!f)return;f.alias=[...new Set([...(f.alias||[]),q.w])].filter(x=>claveF(x)!==claveF(f.nombre));f.editado=ah;changed();aviso(`«${q.w}» = ${f.nombre}`);previewI()};
+  box.querySelectorAll("[data-qns]").forEach(se=>se.onchange=()=>qnHaz(o.quien[+se.dataset.qns],se.value));
+  box.querySelectorAll("[data-qn]").forEach(b=>b.onclick=()=>qnHaz(o.quien[+b.dataset.qn],b.dataset.qa));return o}
 // ↗ con el campo vacío: abre el editor completo de algo nuevo (según el tipo elegido; si no, una nota del Diario)
 function abrirGrandeI(){const f=INI.forzar||"";if(f==="evento"&&typeof editarD==="function")return editarD(null,{tipo:"evento"});
   if(f==="biblio"&&typeof editarB==="function")return editarB(null,{tipo:"nota"});if(f==="gasto"&&typeof editar==="function")return editar(null);
