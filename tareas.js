@@ -168,3 +168,24 @@ document.addEventListener("click",ev=>{const a=ev.target.closest&&ev.target.clos
 document.addEventListener("click",ev=>{const b=ev.target.closest&&ev.target.closest("#dlgF button.p");if(!b||!$("#tarDesde")||!SUBF.id)return;const id=SUBF.id,v=$("#tarDesde").value,conRep=!!($("#hoRepN")||{}).value;
   let n=0;const go=()=>{const x=(S.hogar||[]).find(y=>y.id===id);if(!x){if(++n<20)setTimeout(go,80);return}const antes=x.repDesde||"";if(v==="hecha"&&conRep)x.repDesde="hecha";else delete x.repDesde;if(antes!==(x.repDesde||"")){x.editado=new Date().toISOString();changed()}};setTimeout(go,100)},true);
 window.addEventListener("load",()=>{const eh=window.editarHo;if(typeof eh==="function")window.editarHo=function(){const r=eh.apply(this,arguments);setTimeout(tarExtras,80);return r}});
+// =====================================================================================================
+// Parte 5: cada módulo muestra sus tareas (Hogar ya las lista en sus pendientes) y filtro por ámbito en Agenda › Tareas
+// =====================================================================================================
+TAR.filtro="";
+function tareasDeProy(id){const k="proy:"+id;return(S.hogar||[]).filter(x=>x.amb===k)}
+window.addEventListener("load",()=>{
+  // Proyecto abierto: «✅ Tareas del proyecto»
+  const vp=window.vProyecto;if(typeof vp==="function")window.vProyecto=function(){const h=vp.apply(this,arguments);try{const p=proyAct();if(!p)return h;const T=tareasDeProy(p.id),P=T.filter(x=>!x.hecho).sort((a,b)=>((a.fecha||"9")+a.hora).localeCompare((b.fecha||"9")+b.hora)),H=T.filter(x=>x.hecho).sort((a,b)=>String(b.hechoEn).localeCompare(String(a.hechoEn))).slice(0,10);
+    return h+`<div class="card" id="supProy"><div class="ih"><h2 style="margin:0">✅ Tareas del proyecto <span class="small muted">${P.length}</span></h2><span class="sp"></span><button class="b s p" data-supproy="${esc(p.id)}">＋ Tarea</button></div>
+      ${P.map(filaSuper).join("")||'<p class="small muted">Sin tareas pendientes. Las que crees aquí tienen fecha, aviso, repetición, subtareas e historial.</p>'}
+      ${H.length?`<details><summary class="small">Hechas recientes (${H.length})</summary>${H.map(x=>`<div class="tarea-f hecha"><span class="tt click" data-stv="${esc(x.id)}">${esc(x.titulo)}</span><span class="tfa"><span class="small muted">${x.hechoEn?esc(fechaCorta(String(x.hechoEn).slice(0,10))):""}</span></span></div>`).join("")}</details>`:""}</div>`}catch(e){console.warn(e);return h}};
+  document.addEventListener("click",ev=>{const b=ev.target.closest&&ev.target.closest("[data-supproy]");if(!b)return;ev.preventDefault();editarTareaU(null,{amb:"proy:"+b.dataset.supproy})});
+  // Agenda › Tareas: filtro por ámbito
+  const vt=window.vTareas;if(typeof vt==="function")window.vTareas=function(){const h=vt.apply(this,arguments);const F=[["","Todas"],["hog","🏡 Hogar"],["per","👤 Personal"],["tra","💼 Trabajo"],["proy","🎯 Proyectos"]];
+    const bar=`<div class="filters" id="supFil" role="radiogroup" aria-label="Filtrar por ámbito">${F.map(([k,l])=>`<button class="b s ${TAR.filtro===k?"p":""}" data-supf="${k}" role="radio" aria-checked="${TAR.filtro===k}">${l}</button>`).join("")}</div>`;
+    return h.replace(/(<div class="card" id="supCard">[\s\S]*?<\/p>)/,"$1"+bar)};
+  document.addEventListener("click",ev=>{const b=ev.target.closest&&ev.target.closest("[data-supf]");if(!b)return;ev.preventDefault();TAR.filtro=b.dataset.supf;render()});
+  // el filtro se aplica a la lista de tareas completas
+  const sp=supPendientes;supPendientes=function(modo){const L=sp(modo);if(typeof MOD==="undefined"||MOD!=="dia"||!TAR.filtro)return L;const f=TAR.filtro;
+    return L.filter(x=>{const a=x.amb||"";return f==="hog"?!a:f==="per"?a==="per":f==="tra"?a==="tra":f==="proy"?a.startsWith("proy:"):true})};
+});

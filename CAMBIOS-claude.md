@@ -361,3 +361,11 @@ Versión 2026.12.24-disc1. Pruebas: `t_discreto.py` (reescrita; incluye la versi
   - «🕘 Historial» plegable, con enlace a cada nota.
 - hogar.js: el selector «Repetir cada…» ahora ofrece 1–7, 10, 12, 14, 15, 21 y 30, y siempre incluye el valor guardado. Antes, abrir y guardar un recordatorio «cada 15» le borraba la repetición.
 - Versión 2026.12.26-tareas4. Pruebas: `t_tareas_hice.py` (nueva), `t_tareas_*`, `t_hogar6`, `t_bodega`, `t_vista`, `t_relaciones`, `t_vinculos_b`, `t_quieto` TODO OK.
+
+## Súper tareas · Parte 5: cada módulo con sus tareas
+- tareas.js:
+  - La ficha de un proyecto muestra «✅ Tareas del proyecto» (pendientes y hechas recientes) con «＋ Tarea», que la deja en ese proyecto.
+  - Agenda › Tareas tiene un filtro por ámbito: Todas, 🏡 Hogar, 👤 Personal, 💼 Trabajo y 🎯 Proyectos.
+  - Cada fila lleva el chip de su ámbito (o el nombre del proyecto).
+  - Hogar ya listaba sus tareas en sus pendientes (sin las de otros ámbitos, desde la parte 2), e Inicio respeta Trabajo, Personal o Ambos.
+- Versión 2026.12.26-tareas5. Pruebas: `t_tareas_modulos.py` (nueva). Suite completa: 87 de 87 TODO OK.
