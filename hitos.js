@@ -43,7 +43,9 @@ window.addEventListener("load",()=>{
   const ch=window.changed;if(typeof ch==="function")window.changed=function(){try{if(S)revisarBang()}catch(e){}return ch.apply(this,arguments)};
   // Diario
   const ed=window.editarD;if(typeof ed==="function")window.editarD=function(id){const r=ed.apply(this,arguments);const e0=id?(S.diario||[]).find(x=>x.id===id):null;if(e0&&e0._par)return r;HI.val=(e0&&e0.hito)||"";ponerBotonHito();return r};
-  const gd=window.guardarD;if(typeof gd==="function")window.guardarD=function(e){if($("#hiBar")&&e){bangHito(e,["titulo","texto"])&&(HI.val=e.hito);if(HI.val)e.hito=HI.val;else delete e.hito}return gd.apply(this,arguments)};
+  // el editor guarda una copia: «No es importante» también debe quitar la marca del registro guardado
+  const gd=window.guardarD;if(typeof gd==="function")window.guardarD=function(e){const conBar=!!$("#hiBar");if(conBar&&e){bangHito(e,["titulo","texto"])&&(HI.val=e.hito);if(HI.val)e.hito=HI.val;else delete e.hito}
+    const r=gd.apply(this,arguments);if(conBar&&e&&e.id&&!HI.val){const real=(S.diario||[]).find(x=>x.id===e.id);if(real&&real.hito){delete real.hito;real.editado=new Date().toISOString();changed()}}return r};
   // Biblioteca
   const eb=window.editarB;if(typeof eb==="function")window.editarB=function(id){const r=eb.apply(this,arguments);const x0=id?(S.biblio||[]).find(y=>y.id===id):null;HI.val=(x0&&x0.hito)||"";if($("#bT"))ponerBotonHito();return r};
   const gb=window.guardarB;if(typeof gb==="function")window.guardarB=function(x,x0){if($("#hiBar")&&x){if(HI.val)x.hito=HI.val;else{delete x.hito;if(x0){const real=(S.biblio||[]).find(y=>y.id===x0.id);if(real)delete real.hito}}}return gb.apply(this,arguments)};

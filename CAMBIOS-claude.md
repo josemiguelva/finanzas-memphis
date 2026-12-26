@@ -313,3 +313,4 @@ Versión 2026.12.24-disc1. Pruebas: `t_discreto.py` (reescrita; incluye la versi
 - Datos: S.sugP es una clave general nueva (no un campo de registro). Una versión vieja podría conservar un valor anterior al sincronizar; con la actualización automática el riesgo es mínimo.
 - diario.js: tocar una mención @[…] fuera de la Agenda (por ejemplo en Inicio) solo volvía a dibujar la pantalla actual y quedaba guardado para la próxima vez. Ahora abre la Agenda en la ficha de esa persona.
 - Versión 2026.12.25-sug1. Pruebas: `t_sugerir.py` y `t_mencion_clic.py` (nuevas). `t_quien` fija «Todas» en su parte de homónimos. Suite completa: 79 de 79 TODO OK.
+- sug2 · hitos.js: «No es importante» en el editor del Diario no quitaba la marca. El editor guarda una copia y la marca seguía en el registro guardado; ahora también se quita ahí. Pruebas: `t_hito_quitar.py` (nueva; falla con la versión anterior y pasa con esta).
