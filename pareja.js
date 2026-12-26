@@ -261,8 +261,10 @@ function ponerComun(nombre,si){const P=S.pareja;if(!P)return;P.comunes=P.comunes
 window.addEventListener("load",()=>{
   // Ajustes: la lista de personas ahora es «en común»
   const tp=window.tarjetaPareja;if(typeof tp==="function")window.tarjetaPareja=function(){let h=tp.apply(this,arguments);const P=S.pareja;if(!P||P.estado!=="activo")return h;
-    const personas=[...new Set([...(S.fichas||[]).filter(f=>f.tipo==="persona").map(f=>f.nombre),...(S.perfilesSalud||[]).map(p=>p.nombre)])].sort((a,b)=>a.localeCompare(b,"es")),K=clavesComunes();
-    const bloque=`<label>👨‍👩‍👧 Personas en común <span class="small muted">(las editan los dos: su ficha, su salud con adjuntos, y las notas y actividades que las mencionan con @)</span></label><div class="opc">${personas.map(n=>{const on=esComunNombre(n,K);return`<label class="fchip ${on?"on":"off"}"><input type="checkbox" class="paCom" value="${esc(n)}" ${on?"checked":""} hidden>${esc(n)}</label>`}).join("")||'<span class="small muted">Crea primero las fichas (p. ej. tus hijos).</span>'}</div>
+    // un perfil de salud que ya es «otro nombre» de una ficha no se repite como chip aparte
+    const personas=[...new Set([...(S.fichas||[]).filter(f=>f.tipo==="persona").map(f=>f.nombre),...(S.perfilesSalud||[]).filter(p=>!fichaDe(p.nombre,"persona")).map(p=>p.nombre)])].sort((a,b)=>a.localeCompare(b,"es")),K=clavesComunes();
+    const rep=typeof repetidosHtml==="function"?repetidosHtml():"";
+    const bloque=`${rep}<label>👨‍👩‍👧 Personas en común <span class="small muted">(las editan los dos: su ficha, su salud con adjuntos, y las notas y actividades que las mencionan con @)</span></label><div class="opc">${personas.map(n=>{const on=esComunNombre(n,K);return`<label class="fchip ${on?"on":"off"}"><input type="checkbox" class="paCom" value="${esc(n)}" ${on?"checked":""} hidden>${esc(n)}</label>`}).join("")||'<span class="small muted">Crea primero las fichas (p. ej. tus hijos).</span>'}</div>
      ${comunesP().length?`<p class="small muted">En común: ${comunesP().map(c=>esc(c.nombre)+(c.por?` <span class="muted">(por ${esc(c.por)})</span>`:"")).join(", ")}. Quedan en el 🏠 núcleo familiar de los dos.</p>`:""}`;
     return h.replace(/<label>👤 Personas \(su ficha, perfil y registros de salud\)<\/label><div class="opc">[\s\S]*?<\/div>/,bloque)};
   const bp=window.bindPareja;if(typeof bp==="function")window.bindPareja=function(){const r=bp.apply(this,arguments);document.querySelectorAll(".paCom").forEach(x=>x.onchange=()=>{

@@ -132,7 +132,23 @@ CONFIG_EXTRA.push("noDupP");
 MIGRAR_EXTRA.push(st=>{st.noDupP=(Array.isArray(st.noDupP)?st.noDupP:[]).map(String).filter(x=>/^[\w-]{3,40}\|[\w-]{3,40}$/.test(x)).slice(-300)});
 function posiblesRepetidos(){const P=(S.fichas||[]).filter(f=>f.tipo==="persona"),no=new Set(S.noDupP||[]),out=[];
   for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const a=P[i],b=P[j],k=[a.id,b.id].sort().join("|");if(no.has(k))continue;
-    const na=[a.nombre,...(a.alias||[])],nb=[b.nombre,...(b.alias||[])];if(na.some(x=>nb.some(y=>claveF(x)===claveF(y)||parecidas(x,y))))out.push([a,b,k])}return out.slice(0,20)}
+    const na=[a.nombre,...(a.alias||[])],nb=[b.nombre,...(b.alias||[])];if(na.some(x=>nb.some(y=>claveF(x)===claveF(y)||parecidas(x,y)))||mismoContacto(a,b))out.push([a,b,k])}return out.slice(0,60)}
+// mismo correo o mismo teléfono (últimos 10 dígitos) → probablemente la misma persona
+function mismoContacto(a,b){const A=datosP(a),B=datosP(b),tel=x=>(x||[]).map(t=>String(t).replace(/\D/g,"").slice(-10)).filter(t=>t.length>=7),em=x=>(x||[]).map(e=>String(e).trim().toLowerCase()).filter(Boolean);
+  const t1=tel(A.tel),t2=new Set(tel(B.tel)),e1=em(A.email),e2=new Set(em(B.email));return t1.some(t=>t2.has(t))||e1.some(e=>e2.has(e))}
+// perfiles de salud con un nombre parecido a una ficha (p. ej. «Ana» y la ficha «Ana Pérez»)
+function perfilesParecidos(){const no=new Set(S.noDupP||[]),F=(S.fichas||[]).filter(f=>f.tipo==="persona"),out=[];
+  for(const p of S.perfilesSalud||[]){if(!p||!p.id||!p.nombre||fichaDe(p.nombre,"persona"))continue;for(const f of F){const k=[f.id,p.id].sort().join("|");if(no.has(k))continue;
+    if([f.nombre,...(f.alias||[])].some(x=>parecidas(x,p.nombre)))out.push([f,p,k])}}return out.slice(0,30)}
+// aviso compacto (para Compartir con mi pareja y Ajustes): pares que parecen la misma persona, con Unir / No son
+function repetidosHtml(){const R=posiblesRepetidos(),Q=perfilesParecidos();if(!R.length&&!Q.length)return"";
+  return`<div class="card alerta rep-mini"><b>👥 Parecen la misma persona (${R.length+Q.length})</b><p class="small" style="margin:2px 0 4px">Únelas para que aparezcan una sola vez aquí y en toda la app; el otro nombre sigue funcionando como apodo (también en las menciones con @).</p>
+   ${R.map(([a,b,k])=>{const [g,f]=pesoF(a)>=pesoF(b)?[a,b]:[b,a];return`<div class="filters" style="align-items:center"><b>${esc(g.nombre)}</b> ↔ <b>${esc(f.nombre)}</b><span class="sp"></span><button class="b s p" data-pun="${esc(g.id)}|${esc(f.id)}">Unir en «${esc(g.nombre)}»</button><button class="b s" data-pun="${esc(f.id)}|${esc(g.id)}">en «${esc(f.nombre)}»</button><button class="b s" data-pno="${esc(k)}">No son</button></div>`}).join("")}
+   ${Q.map(([f,p,k])=>`<div class="filters" style="align-items:center"><b>${esc(f.nombre)}</b> ↔ <b>${esc(p.nombre)}</b> <span class="small muted">(perfil de salud)</span><span class="sp"></span><button class="b s p" data-pal="${esc(f.id)}" data-paln="${esc(p.nombre)}">Es la misma</button><button class="b s" data-pno="${esc(k)}">No son</button></div>`).join("")}</div>`}
+document.addEventListener("click",ev=>{const b=ev.target.closest&&ev.target.closest("[data-pal]");if(!b)return;ev.preventDefault();ev.stopPropagation();const f=(S.fichas||[]).find(x=>x.id===b.dataset.pal),n=b.dataset.paln;if(!f||!n)return;
+  if(!confirm(`¿«${n}» (perfil de salud) es la misma persona que «${f.nombre}»? «${n}» queda como otro nombre de ${f.nombre}; no se borra nada.`))return;
+  f.alias=[...new Set([...(f.alias||[]),n])].filter(a=>claveF(a)!==claveF(f.nombre));f.editado=new Date().toISOString();changed();render();
+  deshacer(`«${n}» unido a ${f.nombre}`,()=>{f.alias=(f.alias||[]).filter(a=>claveF(a)!==claveF(n));f.editado=new Date().toISOString();changed();render()})},true);
 const pesoF=f=>(f.foto?3:0)+((f.datos||{}).rel?2:0)+Object.keys(f.datos||{}).length*0.1+(f.alias||[]).length*0.2+(f.nombre.split(" ").length>1?1:0);
 function unirFichasDirecto(g,f){g.alias=[...new Set([...(g.alias||[]),f.nombre,...(f.alias||[])])].filter(a=>claveF(a)!==claveF(g.nombre));
   const a=datosP(f),b=datosP(g),m={...a,...b};for(const k of ["tel","email"])m[k]=[...new Set([...(a[k]||[]),...(b[k]||[])])];m.extra=[...(b.extra||[]),...(a.extra||[]).filter(x=>!(b.extra||[]).some(y=>y.k===x.k))];g.datos=normDatosP(m);
@@ -151,4 +167,4 @@ window.addEventListener("load",()=>{
   // elegir personas: siempre un solo nombre por persona
   const fh=familiaHo;familiaHo=function(){try{aliasYoPar()}catch(e){}const r=fh.apply(this,arguments),c=unicosP(r.c),l=unicosP(r.l).filter(n=>!c.some(x=>claveF(x)===claveF(n)));return{c,l}};
   if(typeof famSalud==="function"){const fs=famSalud;famSalud=function(){return unicosP(fs.apply(this,arguments))}}
-  if(typeof listaPersonasHtml==="function"){const lp=listaPersonasHtml;listaPersonasHtml=function(){try{aliasYoPar()}catch(e){}return tarjetaRepetidos()+lp.apply(this,arguments)}}});
+  if(typeof listaPersonasHtml==="function"){const lp=listaPersonasHtml;listaPersonasHtml=function(){try{aliasYoPar()}catch(e){}return repetidosHtml()+lp.apply(this,arguments)}}});

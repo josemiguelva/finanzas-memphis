@@ -284,3 +284,9 @@ Versión 2026.12.24-disc1. Pruebas: `t_discreto.py` (reescrita; incluye la versi
 ## Huella: segundo intento y aviso claro
 - huella.js: ya no se rinde si la llave no avisa «PRF» al crearla (Windows Hello lo entrega al usarla): sigue y pide la huella para obtener el secreto. Si no llega (por ejemplo, Bitwarden o Samsung Pass), muestra una ventana con pasos según el equipo: en Android elegir Google o excluir el sitio en Bitwarden; en Windows excluir el sitio en Bitwarden y usar Google Password Manager o Windows Hello actualizado; en iPhone usar Contraseñas de Apple. No cambia el cifrado ni cómo se guarda la clave.
 - Versión 2026.12.25-huella2. Pruebas: `t_huella_prf.py` (nueva, con autenticador virtual con y sin PRF) TODO OK.
+
+## Personas repetidas
+- perfiles2.js: la detección (ya existía en Personas) ahora también encuentra fichas con el mismo teléfono (últimos 10 dígitos) o correo, sube el tope de 20 a 60 pares, y encuentra perfiles de salud con nombre parecido a una ficha (perfilesParecidos), por ejemplo el perfil «Ana» y la ficha «Ana Pérez». repetidosHtml() muestra el aviso compacto con Unir, Es la misma y No son.
+- «Es la misma» (perfil de salud con ficha) agrega el nombre del perfil como otro nombre de la ficha, con confirmación y deshacer. No borra nada ni cambia campos: usa alias, que ya existía. «No son» se guarda en noDupP, que ya existía.
+- pareja.js: en «Compartir con mi pareja» aparece el aviso arriba de «Personas en común», y un perfil de salud que ya es otro nombre de una ficha no sale como chip aparte.
+- Versión 2026.12.25-rep1. Pruebas: `t_repetidos.py` (nueva), `t_rep`, `t_personas_rapido`, `t_compartir`, `t_bodega`, `t_compat_versiones` TODO OK.
