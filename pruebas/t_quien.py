@@ -32,6 +32,7 @@ correr(8941,c,(412,))
 async def c2(pg,W):
   await pg.evaluate('''()=>{const ah=new Date().toISOString();const mk=(id,n,al)=>({id,nombre:n,tipo:"persona",alias:al||[],nota:"",creado:ah,editado:"",datos:{}});
     S.fichas=(S.fichas||[]).filter(f=>!/^zw/.test(f.id));S.fichas.push(mk("zw1","Gumersindo Prueba",["Gumer"]),mk("zw2","Hilario Prueba",["Hilario de las Nieves"]),mk("zw3","Ismenia Uno"),mk("zw4","Ismenia Dos"),mk("zw5","Jacinta Prueba"));
+    S.sugP={modo:"todas",si:[],no:[]};// prueba de homónimos: que se sugieran todas (el ajuste se prueba en t_sugerir)
     localStorage.removeItem("memphisNoPreguntar");INI.perX=new Set();INI.perElige={};irModulo("ini");render()}'''); await pg.wait_for_timeout(400)
   t="fui a zorrillo con gumer hilario de las nieves kasimiro jacinta ismenia y gumer"
   o=await pg.evaluate('(t)=>{const o=interpretar(t);return {q:o.quien.map(x=>x.modo+":"+x.w),g:o.perG.map(g=>g.k+(g.ambigua?"?":""))}}',t)
@@ -44,5 +45,5 @@ async def c2(pg,W):
   m=await pg.evaluate('(()=>{const o=previewI();return conMenciones(o.t,o)})()')
   check("@[Ismenia Dos]" in m and "@[Gumer]" in m and "@[Hilario de las Nieves]" in m and "@[" not in m.split("jacinta")[0][-3:] and "jacinta" in m and "@[Jacinta" not in m,f'[{W}] al guardar: la elegida y las demás quedan ligadas; la quitada no ({m})')
   check(await pg.evaluate('!!document.querySelector("[data-perv=jacinta]")'),f'[{W}] la quitada se puede volver a ligar (↺)')
-  await pg.evaluate('()=>{$("#iq").value="";previewI();S.fichas=S.fichas.filter(f=>!/^zw/.test(f.id))}')
+  await pg.evaluate('()=>{$("#iq").value="";previewI();S.fichas=S.fichas.filter(f=>!/^zw/.test(f.id));delete S.sugP}')
 correr(8939,c2,(412,))
