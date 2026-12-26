@@ -45,7 +45,7 @@ function vRevision(){if(!REV_LUN)REV_LUN=masDias(lunesDe(hoyISO()),-7);const a=R
   const D=(S.diario||[]).filter(e=>e.fecha>=a&&e.fecha<=b),SA=(S.salud||[]).filter(r=>r.fecha>=a&&r.fecha<=b),T=todasTareas().filter(t=>!t.hecha),sig=masDias(b,7);
   const cum=(S.fichas||[]).filter(p=>p.tipo==="persona"&&p.datos&&p.datos.cumple).map(p=>({p,f:proxCumple(p.datos.cumple,h0)})).filter(x=>x.f<=masDias(h0,14)).sort((x,y)=>x.f.localeCompare(y.f));
   const ven=[...(S.venc||[]).filter(v=>v.estado!=="cerrado"&&v.vence>=h0&&v.vence<=masDias(h0,30)).map(v=>({t:v.titulo,f:v.vence})),...(S.biblio||[]).filter(x=>x.vence&&x.vence<=masDias(h0,60)).map(x=>({t:"🗂️ "+x.titulo,f:x.vence}))].sort((x,y)=>x.f.localeCompare(y.f));
-  const rec=[];for(const r of S.rec||[])if(r.activo!==false)for(const f of ocurrencias(r,h0,masDias(h0,7)))rec.push({r,f});
+  const rec=[];for(const r of S.rec||[])if(r.activo!==false)for(const f of ocurrencias(r,h0,masDias(h0,7)))if(!cubreEn(r,f))rec.push({r,f});
   const fr=f=>`${dDe(f).getDate()} ${MESN[dDe(f).getMonth()]}`;
   return`<div class="dnav"><button class="b s" id="rvPrev">◀</button><button class="b s" id="rvHoy">Última semana</button><button class="b s" id="rvNext">▶</button><h2 class="dtit">Revisión: ${fr(a)} – ${fr(b)} ${b.slice(0,4)}</h2><span class="sp"></span><button class="b s" id="rvComp">📤 Compartir</button><button class="b s" id="rvCal">📅 Cada domingo</button></div>
    <div class="kpis"><div class="kpi"><div class="l">💰 Gastos de la semana</div><div class="v">${fmt(g)}</div><div class="small ${g>g0?"neg":"pos"}">${g0?(g>g0?"▲ ":"▼ ")+Math.abs(Math.round((g-g0)/g0*100))+"% vs. semana anterior":""}</div></div>

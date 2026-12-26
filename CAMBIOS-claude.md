@@ -369,3 +369,25 @@ Versión 2026.12.24-disc1. Pruebas: `t_discreto.py` (reescrita; incluye la versi
   - Cada fila lleva el chip de su ámbito (o el nombre del proyecto).
   - Hogar ya listaba sus tareas en sus pendientes (sin las de otros ámbitos, desde la parte 2), e Inicio respeta Trabajo, Personal o Ambos.
 - Versión 2026.12.26-tareas5. Pruebas: `t_tareas_modulos.py` (nueva). Suite completa: 87 de 87 TODO OK.
+
+## Recurrentes: un pago para varios cobros, «No se cobra» y «Asociar» tarde (sin duplicados)
+Propuesta de compatibilidad aprobada por el dueño. Campo nuevo opcional en cada recurrente: `cubre`, una lista de hasta 600 entradas `{f, mov}` (cobro cubierto por ese movimiento) o `{f, omit:true, nota}` (cobro que no se hace).
+- **Datos (señalado aparte):**
+  - El normalizador (`normCubre` en app.js) valida fechas, ids y notas. La clave solo existe si hay marcas, así que los recurrentes sin marcas no cambian.
+  - `huellaR` agrega `[div, cubre]` solo cuando existen, para que una marca se sincronice. Eso también corrige que un cambio solo en `div` no se sincronizara.
+  - Los movimientos no cambian. Nada se borra solo: lo anotado de más va a la Papelera únicamente si el usuario confirma.
+  - Una versión anterior conserva `cubre` (compat.js; probado con `respaldo/memphis-claude-tareas5`).
+- **app.js:**
+  - `estadoRecDesde` respeta los cobros cubiertos (pago conjunto `junto`) y los omitidos (estado `omitido`).
+  - `autoRegistrar` no anota cobros cubiertos ni omitidos.
+  - En el editor del recurrente:
+    - botones nuevos «💳 Pagué varios juntos», «No se cobra», «Deshacer» (`data-rpun`) y «separar»;
+    - «Asociar» ahora ata el pago a ese cobro y busca hasta 75 días (antes solo funcionaba hasta 10 días);
+    - «Marcar como pagados los pendientes» ya no cuenta los cobros omitidos.
+  - En el resumen del mes, el total pagado reparte el pago conjunto entre sus cobros.
+- **rec2.js:**
+  - `pagoJuntoRec`: un solo movimiento para varios cobros, atrasados o por adelantado. Usa el que ya esté anotado si coincide, muestra los intereses o la mora y ofrece mandar a la Papelera lo anotado de más.
+  - `dupsRec` detecta pagos sobrantes en cobros cubiertos u omitidos.
+- **Consumidores ajustados para no contar cobros omitidos o cubiertos:** fin5.js, mejoras2.js, avisos.js, diario.js, extras.js e inicio.js.
+- Versión 2026.12.26-rec1.
+- **Pruebas:** `t_rec_juntos.py` (nueva, incluye la versión anterior). Suite completa: 88 de 88 TODO OK. Las pruebas t_compat_versiones y t_marca se volvieron a ejecutar solas, porque coincidieron con otra corrida en paralelo.

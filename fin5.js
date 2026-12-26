@@ -132,7 +132,7 @@ async function yaCobro(rid,f){const r=(S.rec||[]).find(x=>x.id===rid);if(!r)retu
 
 // Inicio general: «Pagos próximos» sin los ya pagados, con los atrasados y con ✔
 function pagosInicio5(){const hoy=hoyISO(),o=[];for(const r of S.rec||[]){if(r.activo===false)continue;let E=[];try{E=estadoRec(r,masDias(hoy,7))}catch(e){}
-    for(const x of E)if(!x.pago&&x.fecha<=masDias(hoy,7)&&diasA(x.fecha)>=-45)o.push({r,...x})}return o.sort((a,b)=>a.fecha.localeCompare(b.fecha))}
+    for(const x of E)if(!x.pago&&x.est!=="omitido"&&x.fecha<=masDias(hoy,7)&&diasA(x.fecha)>=-45)o.push({r,...x})}return o.sort((a,b)=>a.fecha.localeCompare(b.fecha))}
 function f5PorAtender(){const pa=window.porAtenderHtml;if(typeof pa!=="function")return;window.porAtenderHtml=function(){const h=pa.apply(this,arguments);try{if(!modoVe("fin"))return h;
     const t=document.createElement("template");t.innerHTML=h;const card=t.content.firstElementChild;if(!card)return h;
     const cab=[...card.querySelectorAll("div.small")].find(d=>/Pagos próximos/.test(d.textContent));let ref=null;
@@ -146,7 +146,7 @@ function f5PorAtender(){const pa=window.porAtenderHtml;if(typeof pa!=="function"
 function proyeccionMes(){const hoy=hoyISO(),mes=hoy.slice(0,8)+"01",d=dDe(hoy),diasMes=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(),fin=hoy.slice(0,8)+String(diasMes).padStart(2,"0"),quedan=diasMes-d.getDate();
   const L=lineas("todo"),gast=L.filter(x=>x.fecha>=mes&&x.fecha<=hoy).reduce((s,x)=>s+x.g,0),ing=L.filter(x=>x.fecha>=mes&&x.fecha<=fin).reduce((s,x)=>s+x.i,0);
   let rec=0,atr=0,sinV=0;const recL=[];for(const r of S.rec||[]){if(r.activo===false)continue;if(r.ingreso||/ingreso|sueldo|salario|n[oó]mina/i.test(r.nombre))continue;
-    try{for(const y of estadoRec(r,fin))if(y.fecha>=mes&&y.fecha<=fin&&!y.pago){const v=+vigenteEn(r,y.fecha).monto||0;if(!(v>0)){sinV++;recL.push([r.nombre,0,y.fecha,r.id]);continue}rec+=v;if(y.fecha<hoy)atr++;recL.push([r.nombre,v,y.fecha,r.id])}}catch(e){}}
+    try{for(const y of estadoRec(r,fin))if(y.fecha>=mes&&y.fecha<=fin&&!y.pago&&y.est!=="omitido"){const v=+vigenteEn(r,y.fecha).monto||0;if(!(v>0)){sinV++;recL.push([r.nombre,0,y.fecha,r.id]);continue}rec+=v;if(y.fecha<hoy)atr++;recL.push([r.nombre,v,y.fecha,r.id])}}catch(e){}}
   const ini90=restarDias(hoy,90),varG=L.filter(x=>x.fecha>=ini90&&x.fecha<hoy&&!x.recId).reduce((s,x)=>s+x.g,0)/90;const variable=Math.round(varG*quedan),total=Math.round(gast+rec+variable);
   const prom={},act={};for(const x of L){if(x.g<=0)continue;if(x.fecha>=mes&&x.fecha<=hoy)act[x.cat]=(act[x.cat]||0)+x.g;else if(x.fecha<mes&&x.fecha>=restarDias(mes,92))prom[x.cat]=(prom[x.cat]||0)+x.g/3}
   const alto=Object.keys(act).map(c=>({c,va:act[c],pr:Math.round(act[c]/Math.max(1,d.getDate())*diasMes),prom:Math.round(prom[c]||0)})).filter(o=>o.prom>0&&o.pr>o.prom*1.25&&o.pr-o.prom>50000).sort((a,b)=>(b.pr-b.prom)-(a.pr-a.prom)).slice(0,4);

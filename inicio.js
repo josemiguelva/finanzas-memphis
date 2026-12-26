@@ -193,7 +193,7 @@ function vInicioG(){const v=$("#view"),hoy=hoyISO(),yo=((S.fichas||[]).find(f=>f
 function porAtenderHtml(){const hoy=hoyISO(),it=[];const ba=(S.bandeja||[]).length,cl=typeof porClasificar==="function"?porClasificar().length:ba;
   if(cl)it.push(`<div class="vrow click" data-ir2="clasificar">📥 <span style="flex:1">Por clasificar</span><b>${cl}</b></div>`);
   if(modoVe("fin")){const rv=S.mov.filter(m=>m.revisar).length;if(rv)it.push(`<div class="vrow click" data-ir2="revisar">💰 <span style="flex:1">Movimientos por revisar</span><b>${rv}</b></div>`);
-    const pag=[];for(const r of S.rec||[])if(r.activo!==false)for(const f of ocurrencias(r,hoy,masDias(hoy,7)))pag.push({t:r.nombre,f,v:(vigenteEn(r,f)||{}).monto||0});pag.sort((a,b)=>a.f.localeCompare(b.f));
+    const pag=[];for(const r of S.rec||[])if(r.activo!==false)for(const f of ocurrencias(r,hoy,masDias(hoy,7)))if(!cubreEn(r,f))pag.push({t:r.nombre,f,v:(vigenteEn(r,f)||{}).monto||0});pag.sort((a,b)=>a.f.localeCompare(b.f));
     if(pag.length)it.push(`<div class="small" style="margin:6px 0 2px"><b>💳 Pagos próximos 7 días</b></div>${pag.slice(0,6).map(p=>`<div class="vrow small"><span style="flex:1">${esc(p.t)}</span><span>${esc(fechaCorta(p.f))}</span><b>${fmt(p.v)}</b></div>`).join("")}`)}
   const ven=[...(S.venc||[]).filter(v=>v.estado!=="cerrado"&&v.vence>=hoy&&v.vence<=masDias(hoy,20)).map(v=>({t:v.titulo,f:v.vence})),...(S.biblio||[]).filter(b=>b.vence&&b.vence>=hoy&&b.vence<=masDias(hoy,30)).map(b=>({t:"🗂️ "+b.titulo,f:b.vence}))];
   if(ven.length)it.push(`<div class="small" style="margin:6px 0 2px"><b>⏰ Vencimientos</b></div>${ven.map(x=>`<div class="vrow small"><span style="flex:1">${esc(x.t)}</span><span>${esc(fechaCorta(x.f))}</span></div>`).join("")}`);

@@ -29,7 +29,7 @@ async function tarjetaEstado(){const ok=s=>`<span class="ok">✅</span> ${s}`,no
 // ---------------------------------------------------------------- 📈 proyección del mes (Finanzas › Inicio)
 function proyeccionMes(){const hoy=hoyISO(),mes=hoy.slice(0,8)+"01",d=dDe(hoy),diasMes=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(),fin=hoy.slice(0,8)+String(diasMes).padStart(2,"0"),quedan=diasMes-d.getDate();
   const L=lineas("todo"),gast=L.filter(x=>x.fecha>=mes&&x.fecha<=hoy).reduce((s,x)=>s+x.g,0),ing=L.filter(x=>x.fecha>=mes&&x.fecha<=fin).reduce((s,x)=>s+x.i,0);
-  let rec=0;const recL=[];for(const r of S.rec||[]){if(r.activo===false)continue;try{for(const y of estadoRec(r,fin))if(y.fecha>hoy&&y.fecha<=fin&&!y.pago){const v=vigenteEn(r,y.fecha).monto;if(v>0&&!r.ingreso&&!/ingreso|sueldo|salario|n[oó]mina/i.test(r.nombre)){rec+=v;recL.push([r.nombre,v,y.fecha])}}}catch(e){}}
+  let rec=0;const recL=[];for(const r of S.rec||[]){if(r.activo===false)continue;try{for(const y of estadoRec(r,fin))if(y.fecha>hoy&&y.fecha<=fin&&!y.pago&&y.est!=="omitido"){const v=vigenteEn(r,y.fecha).monto;if(v>0&&!r.ingreso&&!/ingreso|sueldo|salario|n[oó]mina/i.test(r.nombre)){rec+=v;recL.push([r.nombre,v,y.fecha])}}}catch(e){}}
   const ini90=restarDias(hoy,90),varG=L.filter(x=>x.fecha>=ini90&&x.fecha<hoy&&!x.recId).reduce((s,x)=>s+x.g,0)/90;const variable=Math.round(varG*quedan),total=Math.round(gast+rec+variable);
   // categorías que van más rápido que su promedio de los últimos 3 meses
   const prom={},act={};for(const x of L){if(x.g<=0)continue;if(x.fecha>=mes&&x.fecha<=hoy)act[x.cat]=(act[x.cat]||0)+x.g;else if(x.fecha<mes&&x.fecha>=restarDias(mes,92))prom[x.cat]=(prom[x.cat]||0)+x.g/3}
