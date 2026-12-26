@@ -127,3 +127,21 @@ window.addEventListener("load",()=>{
     const antes=new Set((typeof ADJ!=="undefined"?ADJ:[]).map(a=>a.sha));const r=await aa.apply(this,arguments);try{if(G.size&&fotoGeoModo()!=="nunca")for(const a of ADJ||[])if(!antes.has(a.sha)&&G.has(a.original)&&!a.geo)encolarFotoGeo(a,G.get(a.original))}catch(e){}return r};
   const ad=window.adjDeArchivo;if(typeof ad==="function")window.adjDeArchivo=async function(f){let g=null;try{if(typeof gpsDeArchivo==="function")g=await gpsDeArchivo(f)}catch(e){}const a=await ad.apply(this,arguments);try{if(g&&geoValido(g)&&a&&!a.geo&&fotoGeoModo()!=="nunca")encolarFotoGeo(a,g)}catch(e){}return a};
 });
+// ---------------------------------------------------------------- buscar por nombre un lugar que no tiene ubicación
+// Solo envía a OpenStreetMap el nombre buscado, y solo cuando la persona lo pide (Guardar como lugar, o el botón 🔎 de la ficha).
+async function lugBuscar(f,alTerminar){if(!f)return;const fin=()=>{try{alTerminar&&alTerminar()}catch(e){}};
+  dlg(`📍 ¿Cuál es «${f.nombre}»?`,`<p class="small muted" id="lbE">Buscando «${esc(f.nombre)}» en OpenStreetMap…</p><div id="lbR"></div>
+    <div style="display:flex;gap:6px;margin-top:8px"><input id="lbQ" style="flex:1" value="${esc(f.nombre)}" placeholder="Otro nombre o dirección"><button class="b s" id="lbB" type="button">Buscar</button></div>`,[["Guardar solo el nombre","",()=>{cerrar();fin()}]]);
+  const pinta=async q=>{const E=$("#lbE"),R=$("#lbR");if(!E||!R)return;E.textContent=`Buscando «${q}»…`;R.innerHTML="";
+    try{const L=(await buscarDireccion(q)).slice(0,5);if(!$("#lbR"))return;
+      if(!L.length){E.textContent="No encontré ese sitio. Prueba con otro nombre o agrega la ciudad (p. ej. «Monserrate Bogotá»).";return}
+      E.textContent="Toca el correcto:";R.innerHTML=L.map((x,i)=>`<button type="button" class="b" data-lbi="${i}" style="display:block;width:100%;text-align:left;margin:4px 0"><b>${esc(x.nombre)}</b><br><span class="small muted">${esc(x.dir)}</span></button>`).join("");
+      R.querySelectorAll("[data-lbi]").forEach(b=>b.onclick=()=>{const x=L[+b.dataset.lbi];const g={lat:+x.lat.toFixed(6),lon:+x.lon.toFixed(6),r:typeof LUG_R!=="undefined"?LUG_R:30};
+        f.datos=normDatosP({...(f.datos||{}),geo:g,dir:x.dir||""});f.editado=new Date().toISOString();changed();cerrar();aviso(`📍 ${f.nombre} quedó con su ubicación`);fin()})}
+    catch(e){const E2=$("#lbE");if(E2)E2.textContent=(e&&e.message)||"No se pudo buscar ahora (¿sin internet?)."}};
+  $("#lbB").onclick=()=>pinta($("#lbQ").value.trim()||f.nombre);$("#lbQ").onkeydown=ev=>{if(ev.key==="Enter"){ev.preventDefault();$("#lbB").click()}};pinta(f.nombre)}
+const lugSinGeo=f=>f&&f.tipo==="lugar"&&!((f.datos||{}).geo&&isFinite((f.datos.geo||{}).lat));
+window.addEventListener("load",()=>{
+  // ficha de un lugar sin ubicación: botón para buscarlo
+  const vd=window.vDiario;if(typeof vd==="function")window.vDiario=function(){const r=vd.apply(this,arguments);try{if(typeof TD!=="undefined"&&TD.vista==="fichas"&&TD.ficha){const f=(S.fichas||[]).find(x=>x.id===TD.ficha);
+    if(lugSinGeo(f)&&!$("#lbFicha")){const c=document.querySelector("#view .card");if(c){c.insertAdjacentHTML("afterbegin",`<div class="small warn" id="lbFicha" style="margin-bottom:6px">📍 Este lugar no tiene ubicación. <button type="button" class="b s" id="lbFichaB">🔎 Buscar «${esc(f.nombre)}» en el mapa</button></div>`);$("#lbFichaB").onclick=()=>lugBuscar(f,()=>render())}}}}catch(e){console.warn(e)}return r}});

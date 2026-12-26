@@ -144,7 +144,9 @@ function previewI(){const box=$("#iqP");if(!box)return null;const t=$("#iq").val
   const qnHaz=(q,a)=>{if(!q||!a)return;const ah=new Date().toISOString(),nom=q.w.charAt(0).toUpperCase()+q.w.slice(1);
     if(a==="x"){(INI.qnX=INI.qnX||new Set()).add(q.k);previewI();return}
     if(a==="no"){qnNoAdd(q.w);aviso(`No volveré a preguntar por «${q.w}»`);previewI();return}
-    if(a==="+p"||a==="+l"){const f={id:uid(),nombre:nom,tipo:a==="+p"?"persona":"lugar",alias:[],nota:"",creado:ah,editado:"",datos:{}};(S.fichas=S.fichas||[]).push(f);changed();aviso(a==="+p"?`👤 Persona nueva: ${nom}`:`📍 Lugar nuevo: ${nom}`);previewI();return}
+    if(a==="+p"||a==="+l"){const f={id:uid(),nombre:nom,tipo:a==="+p"?"persona":"lugar",alias:[],nota:"",creado:ah,editado:"",datos:{}};(S.fichas=S.fichas||[]).push(f);changed();aviso(a==="+p"?`👤 Persona nueva: ${nom}`:`📍 Lugar nuevo: ${nom}`);previewI();
+      // un lugar nuevo: buscarlo en el mapa para guardarlo con su ubicación (se puede guardar solo el nombre)
+      if(a==="+l"&&typeof lugBuscar==="function"&&S.lugOSM!==false)lugBuscar(f,()=>previewI());return}
     const f=(S.fichas||[]).find(x=>x.id===a);if(!f)return;f.alias=[...new Set([...(f.alias||[]),q.w])].filter(x=>claveF(x)!==claveF(f.nombre));f.editado=ah;changed();aviso(`«${q.w}» = ${f.nombre}`);previewI()};
   box.querySelectorAll("[data-perx]").forEach(a=>a.onclick=ev=>{ev.preventDefault();INI.perX.add(a.dataset.perx);previewI()});
   box.querySelectorAll("[data-perv]").forEach(a=>a.onclick=ev=>{ev.preventDefault();INI.perX.delete(a.dataset.perv);previewI()});

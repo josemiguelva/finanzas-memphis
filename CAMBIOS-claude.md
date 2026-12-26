@@ -318,3 +318,9 @@ Versión 2026.12.24-disc1. Pruebas: `t_discreto.py` (reescrita; incluye la versi
 ## ⭐ Importantes en Inicio: por tiempo y con ✕
 - hitos.js: la tarjeta ⭐ de Inicio mostraba los 5 más recientes sin importar la fecha. Ahora muestra los de los últimos N días (3, 7, 14 o 30; 7 al empezar; o «No mostrar en Inicio») y los que tienen fecha en los próximos 7 días, con los próximos primero. Una ✕ por fila lo quita solo de Inicio y conserva la ⭐ (se puede deshacer). Ajuste general sincronizado S.hitosIni = {dias, ocultos} (CONFIG_EXTRA, validado en MIGRAR_EXTRA; aprobado), con ⚙ en la tarjeta y una tarjeta en Ajustes › Ayudas automáticas.
 - Versión 2026.12.25-hitos2. Pruebas: `t_hitos_inicio.py` (nueva), `t_hito_quitar`, `t_ajustes2`, `t_vista`, `t_inicio_mas`, `t_quieto` TODO OK.
+
+## Lugares: buscar por nombre al crearlos
+- geo2.js: lugBuscar(f) busca el nombre con buscarDireccion (OpenStreetMap, la misma de «Pegar o buscar una ubicación») y muestra hasta 5 resultados. Al tocar uno guarda geo y dir en la ficha; también se puede buscar con otro texto o guardar solo el nombre. La ficha de un lugar sin ubicación ofrece «🔎 Buscar en el mapa».
+- inicio.js: «Guardar como lugar» llama a lugBuscar si OpenStreetMap está activado (S.lugOSM).
+- Privacidad: se envía el texto buscado y, como ya hacía la búsqueda existente, un recuadro aproximado alrededor de tu zona de referencia para preferir resultados cercanos. Solo cuando se pide.
+- Versión 2026.12.25-lugar1. Pruebas: `t_lugar_buscar.py` (nueva, con OpenStreetMap simulado), `t_quien`, `t_vista`, `t_geo`, `t_viajes*` TODO OK.
