@@ -38,6 +38,19 @@ function personasEn(txt){const n=" "+normK(txt).replace(/[.,;:!?()]/g," ")+" ",o
   for(const f of (S.fichas||[]).filter(f=>f.tipo==="persona")){const ks=[f.nombre,f.nombre.split(" ")[0],...(f.alias||[])].map(claveF).filter(k=>k.length>=3);if(ks.some(k=>n.includes(" "+k+" ")||n.includes("@"+k)||n.includes("["+k)))out.push(f)}
   for(const [w,id] of Object.entries(INI.apodo)){const f=(S.fichas||[]).find(x=>x.id===id);if(f&&n.includes(" "+w+" ")&&!out.includes(f))out.push(f)}
   if(typeof porAtajo==="function")for(const m of n.matchAll(/\bmi\s+([a-zñ]+)\b/g)){const L=porAtajo(m[1]);if(L.length===1&&!out.includes(L[0]))out.push(L[0])}return out}
+// personas detectadas agrupadas por la palabra que las nombró: «camila» → [Camila A, Camila B] es ambigua
+function perDetect(txt){const n=" "+normK(txt).replace(/[.,;:!?()]/g," ").replace(/\s+/g," ")+" ",G=new Map();
+  for(const f of (S.fichas||[]).filter(f=>f.tipo==="persona")){const ks=[f.nombre,f.nombre.split(" ")[0],...(f.alias||[])].map(claveF).filter(k=>k.length>=3).sort((a,b)=>b.length-a.length);
+    const k=ks.find(k=>n.includes(" "+k+" ")||n.includes("@"+k)||n.includes("["+k));if(!k)continue;if(!G.has(k))G.set(k,[]);G.get(k).push(f)}
+  const L=[...G.entries()].map(([k,fichas])=>({k,fichas}));
+  // «camila» no cuenta si es parte de un nombre más largo ya encontrado («camila rojas»)
+  return L.filter(x=>!L.some(y=>y!==x&&y.k.length>x.k.length&&(" "+y.k+" ").includes(" "+x.k+" ")))}
+const ACC={a:"[aáàäâ]",e:"[eéèëê]",i:"[iíìïî]",o:"[oóòöô]",u:"[uúùüû]",n:"[nñ]"};
+const reNombre=k=>new RegExp("(^|[^\\p{L}\\p{N}@\\[])("+k.split("").map(c=>ACC[c]||c.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("").replace(/ /g,"\\s+")+")(?![\\p{L}\\p{N}\\]])","iu");
+// al guardar una nota, actividad o tarea, las personas detectadas quedan como menciones @[…] (así se ligan a su ficha)
+function conMenciones(txt,o){let t=String(txt||"");for(const g of o.perG||[]){if(g.quitada||!g.elegidas.length)continue;const re=reNombre(g.k);const m=t.match(re);if(!m)continue;
+    const orig=m[2],lab=g.elegidas.map(f=>"@["+(g.elegidas.length===1&&[f.nombre,...(f.alias||[])].find(a=>claveF(a)===g.k)||f.nombre)+"]").join(" y ");
+    t=t.replace(re,(x,pre)=>pre+lab)}return t}
 function apodoDesconocido(txt){const n=" "+normK(txt)+" ",lug=new Set(lugaresSug(txt,true).map(x=>x.k));const NO=/^(casa|trabajo|oficina|carro|celular|tarjeta|cuenta|esposa|esposo|hijo|hija|mama|papa|jefe|jefa|perro|gato|vida|cabeza|estomago|espalda|garganta|pierna|brazo|muela|diente|ojo|oido|pecho|rodilla|pie|mano|clase|curso|proyecto|tesis|reunion|cita|parte|turno|computador|pc|cuarto|hermano|hermana|abuela|abuelo|tia|tio|suegra|suegro|novia|novio|pareja|mujer|marido|amigo|amiga|plata|almuerzo|desayuno|cena|semana|dia|mes)$/;
   for(const m of n.matchAll(/\b(?:mi|mis|a mi|al|a)\s+([a-zñ]{3,})\s+(?:le|les|tiene|tuvo|esta|amanecio|se|con|fiebre|tos|dolor)/g)){const w=m[1];if(NO.test(w)||/^(la|el|los|las|un|una)$/.test(w)||lug.has(w)||qnConocido(w))continue;if(!(S.fichas||[]).some(f=>[f.nombre,f.nombre.split(" ")[0],...(f.alias||[])].map(claveF).includes(w))&&!INI.apodo[w])return w}
   for(const m of n.matchAll(/\bmi\s+([a-zñ]{3,})\b/g)){const w=m[1];if(NO.test(w)||lug.has(w)||qnConocido(w)||typeof porAtajo==="function"&&porAtajo(w).length)continue;if(!(S.fichas||[]).some(f=>[f.nombre,f.nombre.split(" ")[0],...(f.alias||[])].map(claveF).includes(w))&&!INI.apodo[w])return w}return""}
@@ -65,7 +78,12 @@ const qnVerbo=w=>w.length>4&&/(ar|er|ir|amos|emos|imos|aron|ieron|ando|iendo|ado
 function qnPartesConocidas(){const K=new Set();for(const f of (S.fichas||[]).filter(f=>f.tipo==="persona"))for(const n of [f.nombre,...(f.alias||[])])for(const w of normK(n).split(/\s+/))if(w.length>=3)K.add(w);for(const w of Object.keys(INI.apodo||{}))K.add(w);return K}
 function personasNuevas(txt){const out=[],vist=new Set(),t=String(txt||""),K=qnPartesConocidas(),no=qnNo();
   for(const m of t.matchAll(/(?:^|[\s(])con\s+([^.;:!?\n]{2,200})/gi)){const T=qnTok(m[1].replace(/,/g," , "));const run=[];let conocidas=0;
-    for(let i=0;i<T.length;i++){const raw=qnLimpio(T[i]),w=normK(raw);if(!w||w===",")continue;if(w==="y"||w==="e")continue;
+    // nombres conocidos de varias palabras («Pedrito de los Ángeles») se marcan antes, para que «de los» no corte la lista
+    const NT=T.map(x=>normK(qnLimpio(x))),marca=new Set();
+    for(const f of (S.fichas||[]).filter(f=>f.tipo==="persona"))for(const fr of [f.nombre,...(f.alias||[])].map(claveF).filter(x=>x.includes(" "))){const P=fr.split(" ");
+      for(let a=0;a+P.length<=NT.length;a++)if(P.every((w,b)=>NT[a+b]===w))for(let b=0;b<P.length;b++)marca.add(a+b)}
+    for(let i=0;i<T.length;i++){const raw=qnLimpio(T[i]),w=normK(raw);if(!w||w===",")continue;
+      if(marca.has(i)){if(!marca.has(i-1))conocidas++;run.push({w:raw,ok:true});continue}if(w==="y"||w==="e")continue;
       if(QN_ART.has(w)&&run.length===0)continue;if(/^(mi|mis|su|sus|tu|tus)$/.test(w)){i++;continue}
       if(K.has(w)){conocidas++;run.push({w:raw,ok:true});continue}
       const may=qnMay(raw);if(QN_COMUN.has(w)||(!may&&qnVerbo(w))||w.length<3||/\d/.test(w))break;
@@ -100,20 +118,26 @@ function interpretar(t){t=String(t||"").trim();if(!t)return null;const ahora=rel
   let titulo=(ahora?(r.titulo||base):(r.titulo||t)).replace(/^\s*-\s*\[\s?\]\s*/,"").replace(/^\s*(tarea|pendiente|nota)\s*:\s*/i,"");
   if(pr.p)titulo=titulo.replace(new RegExp("\\s*(del|de la|para el|para la|en el|en la)?\\s*proyecto\\s+[\\wáéíóúñ-]+(\\s+[\\wáéíóúñ-]+)?\\s*$","i"),"").trim();
   const o={t,tipo,fecha:fecha||"",hora:hora||"",fechaFin:r.fechaFin||"",horaFin:r.horaFin||"",titulo:titulo.replace(/\s+/g," ").trim(),personas:per,proy:pr.p,candP:pr.cand,apodo:apodoDesconocido(t)};
+  {INI.perX=INI.perX||new Set();INI.perElige=INI.perElige||{};const G=perDetect(t);
+   o.perG=G.map(g=>{const q=INI.perX.has(g.k),e=INI.perElige[g.k],F=g.fichas;const elegidas=q?[]:F.length===1?F:e==="*"?F:F.filter(f=>f.id===e);return{...g,quitada:q,ambigua:F.length>1,elegidas}});
+   const fuera=new Set(o.perG.flatMap(g=>g.fichas.filter(f=>!g.elegidas.includes(f)).map(f=>f.id)));o.personas=o.personas.filter(f=>!fuera.has(f.id))}
   {const L=lugaresSug(t),P=personasNuevas(t).filter(x=>!L.some(l=>claveF(l.w)===x.k));o.quien=[...(o.apodo?[{w:o.apodo,k:claveF(o.apodo),modo:"apodo"}]:[]),...P,...L].slice(0,5)}
   if(tipo==="gasto"){o.valor=plata?plata.v:0;o.cuenta=cuentaEn(t);const k=categoriaEn(t);o.categoria=k.cat||"";o.estab=k.estab||"";if(!o.cuenta&&k.cuenta)o.cuenta=k.cuenta;if(!o.cuenta){const cnt={};for(const m of S.mov.slice(-60))if(gastoDe(m)>0)cnt[m.cuenta]=(cnt[m.cuenta]||0)+1;o.cuenta=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(x=>x[0])[0]||"Efectivo"}
     let d=t.replace(plata?new RegExp(plata.txt.replace(/[.*+?^${}()|[\]\\$]/g,"\\$&"),"i"):/^$/,"");d=d.replace(/\b(gast[eé]|pagu[eé]|compr[eé]|me cobraron|cost[oó]|en|de|con tarjeta|con la tarjeta|con nequi|en efectivo|por)\b/gi," ").replace(/\b(hoy|ayer|ahora|anteayer)\b/gi," ").replace(/\s+/g," ").trim();o.concepto=d.slice(0,120);if(!o.estab)o.estab=d.split(/\s+/).slice(0,4).join(" ")}
   if(tipo==="salud"&&typeof leerSalud==="function"){const x=leerSalud(t);o.salud=x;if(!o.personas.length&&x.personas.length)o.personas=x.personas.map(n=>fichaDe(n,"persona")).filter(Boolean)}
   return o}
 const TIPOS_I={gasto:["💸","Gasto"],evento:["📅","Actividad"],tarea:["☑️","Tarea"],salud:["🩺","Salud"],nota:["✍️","Nota"],biblio:["📚","Biblioteca"]};
-function previewI(){const box=$("#iqP");if(!box)return null;const t=$("#iq").value;INI.iq=t;if(/^\?/.test(t)&&!INI.busca){INI.busca=true;INI.iq=t.slice(1);render();const q=$("#iq");if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}return null}if(INI.busca){pintaBusqueda(t);return null}if(!t.trim()){box.innerHTML='<span class="small muted">Escribe como hablas: «gasté 25 lucas almuerzo con tarjeta» · «reunión con la decana mañana 3 pm» · «escribir la intro del paper en 1 hora del proyecto Tesis» · «a Sofi le duele la garganta» · «hace 20 min llamó Ana».</span>';return null}
+function previewI(){const box=$("#iqP");if(!box)return null;const t=$("#iq").value;INI.iq=t;if(/^\?/.test(t)&&!INI.busca){INI.busca=true;INI.iq=t.slice(1);render();const q=$("#iq");if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}return null}if(INI.busca){pintaBusqueda(t);return null}if(!t.trim()){INI.perX=new Set();INI.perElige={};box.innerHTML='<span class="small muted">Escribe como hablas: «gasté 25 lucas almuerzo con tarjeta» · «reunión con la decana mañana 3 pm» · «escribir la intro del paper en 1 hora del proyecto Tesis» · «a Sofi le duele la garganta» · «hace 20 min llamó Ana».</span>';return null}
   const o=interpretar(t);if(!o)return null;const fh=o.fecha?`${o.fecha===hoyISO()?"hoy":fechaCorta(o.fecha)}${o.hora?" "+o.hora:""}`:(o.tipo==="tarea"?"sin fecha":"hoy");
   box.innerHTML=`<div class="filters" style="margin:0;gap:6px">${Object.entries(TIPOS_I).map(([k,[i,l]])=>`<button class="b s ${o.tipo===k?"p":""}" data-ity="${k}">${i} ${l}</button>`).join("")}</div>
    <div class="small" style="margin-top:6px">${TIPOS_I[o.tipo][0]} <b>${esc(o.tipo==="gasto"?(o.estab||o.concepto||"Gasto"):o.titulo||"(sin título)")}</b> · 🕒 ${esc(fh)}${o.fechaFin?" → "+esc(fechaCorta(o.fechaFin)):""}${o.horaFin?"–"+esc(o.horaFin):""}
     ${o.tipo==="gasto"?` · <b>${fmt(o.valor)}</b> · ${esc(o.cuenta||"¿cuenta?")}${o.categoria?" · "+esc(o.categoria):""}`:""}
-    ${o.personas.length?" · 👤 "+o.personas.map(f=>esc(f.nombre)).join(", "):""}${o.tipo==="salud"&&o.salud?`${o.salud.sintomas.length?" · "+o.salud.sintomas.map(esc).join(", "):""}${o.salud.temp?" · 🌡 "+o.salud.temp+" °C":""}`:""}
+    ${o.perG&&o.perG.length?"":o.personas.length?" · 👤 "+o.personas.map(f=>esc(f.nombre)).join(", "):""}${o.tipo==="salud"&&o.salud?`${o.salud.sintomas.length?" · "+o.salud.sintomas.map(esc).join(", "):""}${o.salud.temp?" · 🌡 "+o.salud.temp+" °C":""}`:""}
     ${o.proy?` · 🎯 <b>${esc(nomP(o.proy))}</b>`:""}</div>
    ${(o.tipo==="tarea"||o.tipo==="evento")&&(S.proy||[]).length?`<div class="small" style="margin-top:4px">🎯 <select id="iqPr"><option value="">sin proyecto</option>${(S.proy||[]).filter(p=>!["terminado","cancelado"].includes(p.estado)).map(p=>`<option value="${esc(p.id)}" ${o.proy&&o.proy.id===p.id?"selected":""}>${esc(nomP(p))}${!o.proy&&o.candP.includes(p)?" (¿este?)":""}</option>`).join("")}</select></div>`:""}
+   ${o.perG&&o.perG.length?`<div class="dchips" style="margin-top:4px">${o.perG.map(g=>g.quitada?`<span class="dchip per off">👤 <s>${esc(g.k)}</s> <a href="#" data-perv="${esc(g.k)}" title="Volver a ligar">↺</a></span>`
+      :g.ambigua&&!INI.perElige[g.k]?`<span class="dchip per warn">👤 «${esc(g.k)}»: <select data-pere="${esc(g.k)}"><option value="">¿cuál?</option>${g.fichas.map(f=>`<option value="${esc(f.id)}">${esc(f.nombre)}</option>`).join("")}<option value="*">${g.fichas.length===2?"Las dos":"Todas"}</option></select> <a href="#" data-perx="${esc(g.k)}" title="No ligar">✕</a></span>`
+      :`<span class="dchip per">👤 ${g.elegidas.map(f=>esc(f.nombre)).join(" y ")}${g.ambigua?` <a href="#" data-perc="${esc(g.k)}" title="Cambiar">↺</a>`:""} <a href="#" data-perx="${esc(g.k)}" title="No ligar">✕</a></span>`).join("")}</div>`:""}
    ${(o.quien||[]).map((q,i)=>q.modo==="lugar"?`<div class="small warn qn" style="margin-top:4px">📍 ¿«${esc(q.w)}» es un lugar? <button type="button" class="b s" data-qn="${i}" data-qa="+l">Guardar como lugar</button> <button type="button" class="b s" data-qn="${i}" data-qa="+p">Es una persona</button> <button type="button" class="b s" data-qn="${i}" data-qa="no">No preguntar más</button> <button type="button" class="b s" data-qn="${i}" data-qa="x" title="Cerrar">✕</button></div>`
      :`<div class="small warn qn" style="margin-top:4px">¿Quién es «${esc(q.w)}»? <select data-qns="${i}" ${q.modo==="apodo"?'id="iqAp"':""}><option value="">— elegir —</option><option value="+p">➕ Persona nueva: «${esc(q.modo==="apodo"?q.w:q.w)}»</option><option value="+l">📍 Es un lugar: crear «${esc(q.w)}»</option><option value="no">No es nadie: no preguntar más</option><optgroup label="Es otro nombre de…">${(S.fichas||[]).filter(f=>f.tipo==="persona").sort((a,b)=>a.nombre.localeCompare(b.nombre,"es")).map(f=>`<option value="${esc(f.id)}">${esc(f.nombre)}</option>`).join("")}</optgroup></select> <button type="button" class="b s" data-qn="${i}" data-qa="x" title="Cerrar">✕</button></div>`).join("")}`;
   document.querySelectorAll("[data-ity]").forEach(b=>b.onclick=()=>{INI.forzar=b.dataset.ity;previewI()});if($("#iqPr"))$("#iqPr").onchange=()=>{INI.proyF=$("#iqPr").value||"__no";previewI()};
@@ -122,13 +146,17 @@ function previewI(){const box=$("#iqP");if(!box)return null;const t=$("#iq").val
     if(a==="no"){qnNoAdd(q.w);aviso(`No volveré a preguntar por «${q.w}»`);previewI();return}
     if(a==="+p"||a==="+l"){const f={id:uid(),nombre:nom,tipo:a==="+p"?"persona":"lugar",alias:[],nota:"",creado:ah,editado:"",datos:{}};(S.fichas=S.fichas||[]).push(f);changed();aviso(a==="+p"?`👤 Persona nueva: ${nom}`:`📍 Lugar nuevo: ${nom}`);previewI();return}
     const f=(S.fichas||[]).find(x=>x.id===a);if(!f)return;f.alias=[...new Set([...(f.alias||[]),q.w])].filter(x=>claveF(x)!==claveF(f.nombre));f.editado=ah;changed();aviso(`«${q.w}» = ${f.nombre}`);previewI()};
+  box.querySelectorAll("[data-perx]").forEach(a=>a.onclick=ev=>{ev.preventDefault();INI.perX.add(a.dataset.perx);previewI()});
+  box.querySelectorAll("[data-perv]").forEach(a=>a.onclick=ev=>{ev.preventDefault();INI.perX.delete(a.dataset.perv);previewI()});
+  box.querySelectorAll("[data-perc]").forEach(a=>a.onclick=ev=>{ev.preventDefault();delete INI.perElige[a.dataset.perc];previewI()});
+  box.querySelectorAll("[data-pere]").forEach(se=>se.onchange=()=>{if(se.value){INI.perElige[se.dataset.pere]=se.value;previewI()}});
   box.querySelectorAll("[data-qns]").forEach(se=>se.onchange=()=>qnHaz(o.quien[+se.dataset.qns],se.value));
   box.querySelectorAll("[data-qn]").forEach(b=>b.onclick=()=>qnHaz(o.quien[+b.dataset.qn],b.dataset.qa));return o}
 // ↗ con el campo vacío: abre el editor completo de algo nuevo (según el tipo elegido; si no, una nota del Diario)
 function abrirGrandeI(){const f=INI.forzar||"";if(f==="evento"&&typeof editarD==="function")return editarD(null,{tipo:"evento"});
   if(f==="biblio"&&typeof editarB==="function")return editarB(null,{tipo:"nota"});if(f==="gasto"&&typeof editar==="function")return editar(null);
   if(typeof editarD==="function")return editarD(null,{tipo:"nota"})}
-function guardarI(abrir){if(INI.busca){const a=document.querySelector("#iqP [data-gk]");if(a)a.click();return}const o=previewI();if(!o)return;const ah=new Date().toISOString(),hoy=hoyISO(),pid=INI.proyF==="__no"?"":($("#iqPr")&&$("#iqPr").value)||(o.proy&&o.proy.id)||"";let msg="",abrirFn=null;
+function guardarI(abrir){if(INI.busca){const a=document.querySelector("#iqP [data-gk]");if(a)a.click();return}const o=previewI();if(!o)return;if(["nota","evento","tarea"].includes(o.tipo)&&o.perG&&o.perG.length){o.t=conMenciones(o.t,o);o.titulo=conMenciones(o.titulo,o)}INI.perX=new Set();INI.perElige={};const ah=new Date().toISOString(),hoy=hoyISO(),pid=INI.proyF==="__no"?"":($("#iqPr")&&$("#iqPr").value)||(o.proy&&o.proy.id)||"";let msg="",abrirFn=null;
   const fin=()=>{$("#iq").value="";INI.forzar="";INI.proyF="";previewI();if(msg)aviso(msg);render();if(abrir&&abrirFn)setTimeout(abrirFn,120)};
   if(o.tipo==="gasto"){if(!o.valor){alert("No encontré el valor. Escribe por ejemplo «25 mil», «25k» o «$25.000».");return}const m={id:uid(),fecha:o.fecha||hoy,cuenta:o.cuenta||"Efectivo",desc:"",estab:typeof normalizarComercio==="function"?normalizarComercio(o.estab||o.concepto):o.estab,concepto:o.concepto,categoria:o.categoria,valor:o.valor,origen:"manual",conciliacion:"",revisar:o.categoria?"":"Anotado rápido: revisa la categoría",nota:o.t,adjuntos:[],editado:ah};
     if(o.hora)m.hora=o.hora;m.tipo=tipoParaCuenta(m.cuenta,"Gasto débito");if(!S.cuentas.includes(m.cuenta))S.cuentas.push(m.cuenta);S.mov.push(m);changed();msg=`💸 ${fmt(m.valor)} · ${m.estab||m.concepto} · ${m.cuenta}`;abrirFn=()=>editar(m.id);return fin()}

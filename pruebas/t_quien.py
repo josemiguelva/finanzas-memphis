@@ -28,3 +28,21 @@ async def c(pg,W):
   check(await pg.evaluate('S.fichas.find(f=>f.id==="zq2").alias.includes("Filomena")'),f'[{W}] elegir una persona lo guarda como otro nombre')
   await pg.evaluate('()=>{$("#iq").value="";previewI();S.fichas=S.fichas.filter(f=>!/^zq/.test(f.id)&&!["Zorrillo Alto","Dagoberto"].includes(f.nombre));localStorage.removeItem("memphisNoPreguntar")}')
 correr(8941,c,(412,))
+# --- personas detectadas: quitar, elegir entre dos con el mismo nombre, nombres de varias palabras, menciones al guardar
+async def c2(pg,W):
+  await pg.evaluate('''()=>{const ah=new Date().toISOString();const mk=(id,n,al)=>({id,nombre:n,tipo:"persona",alias:al||[],nota:"",creado:ah,editado:"",datos:{}});
+    S.fichas=(S.fichas||[]).filter(f=>!/^zw/.test(f.id));S.fichas.push(mk("zw1","Gumersindo Prueba",["Gumer"]),mk("zw2","Hilario Prueba",["Hilario de las Nieves"]),mk("zw3","Ismenia Uno"),mk("zw4","Ismenia Dos"),mk("zw5","Jacinta Prueba"));
+    localStorage.removeItem("memphisNoPreguntar");INI.perX=new Set();INI.perElige={};irModulo("ini");render()}'''); await pg.wait_for_timeout(400)
+  t="fui a zorrillo con gumer hilario de las nieves kasimiro jacinta ismenia y gumer"
+  o=await pg.evaluate('(t)=>{const o=interpretar(t);return {q:o.quien.map(x=>x.modo+":"+x.w),g:o.perG.map(g=>g.k+(g.ambigua?"?":""))}}',t)
+  check("persona:kasimiro" in o['q'] and len([x for x in o['q'] if x.startswith("persona:")])==1,f'[{W}] dictado: «de las» dentro de un nombre conocido no corta la lista; solo pregunta por el nuevo {o["q"]}')
+  check("ismenia?" in o['g'] and "hilario de las nieves" in o['g'],f'[{W}] marca como dudosa «ismenia» (hay dos) y reconoce el nombre de varias palabras {o["g"]}')
+  await pg.evaluate('(t)=>{$("#iq").value=t;previewI()}',t); await pg.wait_for_timeout(200)
+  check(await pg.evaluate('!!document.querySelector("[data-pere=ismenia]")'),f'[{W}] pregunta cuál de las dos «ismenia»')
+  await pg.evaluate('()=>{const s=document.querySelector("[data-pere=ismenia]");s.value="zw4";s.dispatchEvent(new Event("change"))}'); await pg.wait_for_timeout(150)
+  await pg.evaluate('()=>document.querySelector("[data-perx=jacinta]").click()'); await pg.wait_for_timeout(150)
+  m=await pg.evaluate('(()=>{const o=previewI();return conMenciones(o.t,o)})()')
+  check("@[Ismenia Dos]" in m and "@[Gumer]" in m and "@[Hilario de las Nieves]" in m and "@[" not in m.split("jacinta")[0][-3:] and "jacinta" in m and "@[Jacinta" not in m,f'[{W}] al guardar: la elegida y las demás quedan ligadas; la quitada no ({m})')
+  check(await pg.evaluate('!!document.querySelector("[data-perv=jacinta]")'),f'[{W}] la quitada se puede volver a ligar (↺)')
+  await pg.evaluate('()=>{$("#iq").value="";previewI();S.fichas=S.fichas.filter(f=>!/^zw/.test(f.id))}')
+correr(8939,c2,(412,))
