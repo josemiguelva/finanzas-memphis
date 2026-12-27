@@ -391,3 +391,15 @@ Propuesta de compatibilidad aprobada por el dueño. Campo nuevo opcional en cada
 - **Consumidores ajustados para no contar cobros omitidos o cubiertos:** fin5.js, mejoras2.js, avisos.js, diario.js, extras.js e inicio.js.
 - Versión 2026.12.26-rec1.
 - **Pruebas:** `t_rec_juntos.py` (nueva, incluye la versión anterior). Suite completa: 88 de 88 TODO OK. Las pruebas t_compat_versiones y t_marca se volvieron a ejecutar solas, porque coincidieron con otra corrida en paralelo.
+
+## Puerta de entrada
+- **app.js:**
+  - `pantallaPuerta`: en un navegador sin datos, la bienvenida se reemplaza por «Página personal» y una casilla. Las opciones aparecen al escribir la palabra de acceso, y la marca `memphisPerfilPuerta` queda guardada para todos los perfiles del dispositivo.
+  - En el código solo está la huella SHA-256 de la palabra (`PUERTA_H`), nunca la palabra; la comparación ignora mayúsculas y espacios.
+  - Los dispositivos con datos van directo a la clave, como antes.
+  - No cambia el cifrado, la clave, la sincronización ni los datos.
+- **perfiles.js:** la barra de perfil no aparece sobre la puerta.
+- **index.html:** ya tenía `noindex`.
+- **pruebas/base.py:** marca la puerta como abierta en el navegador de prueba.
+- Versión 2026.12.26-puerta1.
+- **Pruebas:** `t_puerta.py` (nueva). Recibe la palabra por la variable `MEMPHIS_PUERTA`, que no está en el repositorio, y comprueba que la palabra no aparece en el código. Suite completa: 88 de 89 TODO OK en la corrida seguida. t_marca no dio resultado en esa corrida y pasa sola (TODO OK).

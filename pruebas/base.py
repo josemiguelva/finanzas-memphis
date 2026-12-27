@@ -10,6 +10,7 @@ async def abrir(b,W,port,fecha='2026-12-22T10:00:00-05:00'):
   ctx=await b.new_context(timezone_id='America/Bogota',viewport={'width':W,'height':860}); pg=await ctx.new_page(); errs=[]
   pg.on('pageerror',lambda e:errs.append(str(e))); pg.on('dialog',lambda d:asyncio.ensure_future(d.accept()))
   await pg.clock.install(time=fecha)
+  await ctx.add_init_script('try{localStorage.setItem("memphisPerfilPuerta","1")}catch(e){}')
   await pg.goto(f'http://localhost:{port}/index.html'); await pg.wait_for_timeout(600)
   async with pg.expect_file_chooser() as fc: await pg.click('#wJson')
   await (await fc.value).set_files(DATA); await pg.wait_for_timeout(300)

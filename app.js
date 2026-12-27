@@ -100,7 +100,7 @@ const isTC=c=>/VISA|MASTER|TC|TARJETA/i.test(c||"");
 //   clave = PBKDF2-SHA256(frase, salt, 600.000 iteraciones) → AES-256-GCM
 //   dentro va todo el estado, incluida la "llave de datos" (dek) con la que se cifran los adjuntos.
 // Adjunto (.fma): "FMA1" + iv(12) + AES-256-GCM(dek, contenido)  (AAD = "fma|"+sha)
-const APP_VERSION="2026.12.26-rec1";
+const APP_VERSION="2026.12.26-puerta1";
 const APP_ID="finanzas-memphis",FORMATO=3,ITER=600000,AAD_DATOS=new TextEncoder().encode("finanzas-memphis|datos");
 const CR={kek:null,salt:null,dek:null,deks:new Map()};
 const enc=new TextEncoder(),dec=new TextDecoder();
@@ -513,7 +513,17 @@ async function boot(){
 function limpiarUI(){try{if($("#dlg").open)$("#dlg").close()}catch(e){}$("#dlgB").innerHTML="";$("#dlgF").innerHTML="";$("#dlgH").textContent="";ADJ=[];PREV=[];F={mes:"",cuenta:"",tipo:"",q:"",est:""};MESSEL="";for(const u of BLOBS)URL.revokeObjectURL(u);BLOBS.length=0;if(typeof MINI!=="undefined")MINI.clear();if(typeof pararGrab==="function")pararGrab(true);ADJPINTA=null;ADJOPC=null}
 const BLOBS=[];
 function modoBloqueado(on){document.body.classList.toggle("locked",on)}
-function pantallaBienvenida(){modoBloqueado(true);S=null;
+// puerta de entrada: en un navegador sin datos no se muestran las opciones hasta escribir la palabra de acceso (solo se guarda su huella SHA-256).
+// No protege los datos (eso lo hace la clave); solo hace aburrida la página para un visitante.
+const PUERTA_H="06833ff052ae2da6a67c39dfcc60d665e7e6c2199a303235c69529d0f205702e";
+function puertaAbierta(){try{return localStorage.getItem("memphisPerfilPuerta")==="1"}catch(e){return true}}
+function pantallaPuerta(){modoBloqueado(true);S=null;
+  $("#view").innerHTML=`<div class="lock card" id="puerta"><h2>Página personal</h2><input id="pzW" type="password" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Acceso" style="width:100%"></div>`;
+  const i=$("#pzW");const probar=async()=>{const v=i.value.trim().toUpperCase().replace(/\s+/g,"");if(!v)return;
+    const h=[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(v)))].map(b=>b.toString(16).padStart(2,"0")).join("");
+    if(h===PUERTA_H){try{localStorage.setItem("memphisPerfilPuerta","1")}catch(e){}pantallaBienvenida()}else{i.value="";i.blur()}};
+  i.addEventListener("keydown",e=>{if(e.key==="Enter")probar()});i.addEventListener("change",probar)}
+function pantallaBienvenida(){if(!puertaAbierta())return pantallaPuerta();modoBloqueado(true);S=null;
   $("#view").innerHTML=`<div class="lock card"><h2>Finanzas Memphis</h2>
    <p>Tus datos se guardan <b>cifrados</b> con una clave que solo tú conoces. Ni GitHub ni nadie más puede leerlos sin ella. A Dropbox solo le llegan cifrados (salvo el archivo de la sincronización semanal, si lo dejas activo).</p>
    <div class="opts">

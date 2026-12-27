@@ -22,7 +22,7 @@ function dialogoPerfiles(){const L=listaPerfiles();let d=$("#pfDlg");if(!d){d=do
   $("#pfA").onclick=async()=>{const n=$("#pfN").value.trim();const id=slugP(n);if(!id){alert("Escribe un nombre");return}if(L.some(p=>p.id===id)){alert("Ya existe ese perfil");return}
     L.push({id,nombre:n.slice(0,30)});LS0.set("memphisPerfiles",JSON.stringify(L.filter(p=>p.id||p.nombre!=="Principal"||true)));if(S&&typeof bloquear==="function")try{await bloquear()}catch(e){}cambiarAPerfil(id)}}
 // barra del perfil en las pantallas de bienvenida y de clave
-function barraPerfil(){const c=document.querySelector("#view .lock.card");if(!c||c.querySelector(".pfbar"))return;const L=listaPerfiles();
+function barraPerfil(){const c=document.querySelector("#view .lock.card");if(!c||c.id==="puerta"||c.querySelector(".pfbar"))return;const L=listaPerfiles();
   c.insertAdjacentHTML("afterbegin",`<div class="pfbar small">👤 <b>${esc(nombrePerfil(PERFIL))}</b>${L.length>1||PERFIL?` · <a href="#" id="pfCam">cambiar de perfil</a>`:` · <a href="#" id="pfCam">otra persona</a>`} · <a href="#" id="pfIco">🎨 nombre e ícono</a></div>`);
   $("#pfCam").onclick=ev=>{ev.preventDefault();dialogoPerfiles()};$("#pfIco").onclick=ev=>{ev.preventDefault();dialogoMarca()};const h=c.querySelector("h2");if(h)h.textContent=h.textContent.replace(/Finanzas Memphis|Memphis/,nombreApp())}
 new MutationObserver(()=>{if(document.body.classList.contains("locked"))barraPerfil()}).observe(document.documentElement,{childList:true,subtree:true});
