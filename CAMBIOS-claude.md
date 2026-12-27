@@ -625,3 +625,19 @@ Es solo presentación. Sigue el prototipo aprobado; su modelo de datos ficticio 
 - **Arreglo:** en `calext.js`, el campo `#cxK` admite escribir o pegar. «Guardar» toma la clave pegada solo si cumple el mismo formato que ya valida el normalizador (`^[\w-]{20,100}$`). Si no, avisa sin guardar.
 - «Generar», «Cambiar» y «Copiar» siguen igual. Sin campos nuevos.
 - **Pruebas:** `t_intermediario_pegar.py` (nueva), más t_recorrido, t_compat, t_estado y t_ajustes2. TODO OK.
+
+## 🔤 Lo que lee el OCR en un movimiento, a la vista (versión 2026.12.27-ocr1)
+- **Problema reportado:** en un movimiento, «Leer texto» solo usaba el texto para proponer valor, fecha, establecimiento y NIT, y luego lo descartaba (quedaba en memoria, `OCR.ultimo`).
+  - Si el valor ya estaba lleno, no se veía nada: solo un aviso breve.
+  - No se sabía qué había leído ni dónde estaba.
+- **Arreglo (`ocr.js`):** bajo los adjuntos aparece el recuadro «🔤 Leí N caracteres…». Muestra:
+  - Qué llenó.
+  - Lo que vio y no aplicó: el total, si el valor ya existía, y la fecha, si no se aceptó.
+  - El texto completo.
+  - Los botones «➕ Añadir a la nota» y «📋 Copiar texto».
+- Si no encuentra texto, el recuadro lo dice y sugiere otra foto.
+- **«Añadir a la nota»:**
+  - Escribe en el campo existente `nota` del movimiento («Texto de la factura: …»), en una línea, como ya admite ese campo.
+  - Respeta el límite de 2000 caracteres del normalizador: recorta con aviso.
+  - No se guarda nada solo. Sin campos nuevos.
+- **Pruebas:** `t_ocr_mov.py` (nueva; el lector se simula con texto sintético), t_adjnombre y t_recorrido. TODO OK.
