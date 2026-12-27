@@ -64,7 +64,7 @@ async function analizar(fs){if(!fs.length)return;$("#imRes").innerHTML='<p class
   Object.assign(IMP,{notas,arch,libDe});
   $("#imRes").innerHTML=`<div class="card"><p><b>${notas.length}</b> notas · <b>${arch.size}</b> archivos adjuntos · <b>${L.size}</b> libreta${L.size>1?"s":""}</p>
     <div class="small" style="max-height:160px;overflow:auto">${[...L.entries()].sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<div>📂 ${esc(k)} <span class="muted">${n}</span></div>`).join("")}</div>
-    <label class="small"><input type="checkbox" id="imCol" checked> Las libretas pasan a ser <b>colecciones</b> (las sublibretas, etiquetas)</label>
+    <label class="small"><input type="checkbox" id="imCol" checked> Conservar las <b>libretas y sublibretas</b> (Trabajo › UNAL…)</label>
     <label class="small"><input type="checkbox" id="imEtq" checked> Agregar la etiqueta <b>#upnote</b> para encontrarlas juntas</label>
     <label class="small"><input type="checkbox" id="imAdj" checked> Traer imágenes y archivos adjuntos (${arch.size})</label>
     <label class="small"><input type="checkbox" id="imPor"> Dejarlas «por leer»</label>
@@ -78,8 +78,8 @@ async function importarYa(){const {notas,arch,libDe}=IMP,col=$("#imCol").checked
     const libs=n.libretas.length?n.libretas[0].split("/").map(s=>s.trim()).filter(Boolean):libDe(ent),adj=[];
     if(conAdj)for(const r of n.refs){try{if(!cacheAdj.has(r)){const e=arch.get(r),b=await e.leer(),nom=r.split("/").pop();cacheAdj.set(r,await adjDeArchivo(new File([b],nom,{type:MIME_EXT[extDe(nom)]||"application/octet-stream"}),n.creado.slice(0,10)))}adj.push(cacheAdj.get(r))}catch(e){errA++}}
     const url=(n.texto.match(/https?:\/\/\S+/)||[])[0]||"",doi=normDOI(n.texto),tipo=doi?"referencia":url&&n.texto.replace(url,"").trim().length<40?"enlace":"nota";
-    const etqs=[...new Set([...n.tags,...(col?libs.slice(1):libs),...(etq?["upnote"]:[])])].slice(0,30);
-    nuevos.push({id:uid(),tipo,titulo:n.titulo||n.texto.split("\n")[0].slice(0,120)||"(sin título)",texto:n.texto,url:url.replace(/[)\].,]+$/,""),doi,autores:[],anio:"",revista:"",vol:"",num:"",pags:"",editorial:"",etiquetas:etqs,coleccion:col&&libs[0]?libs[0].slice(0,120):"",estado:por?"por leer":"",vence:"",fijado:false,adjuntos:adj,creado:n.creado,editado:n.editado&&n.editado>n.creado?n.editado:"",versiones:[]})}
+    const etqs=[...new Set([...n.tags,...(col?[]:libs),...(etq?["upnote"]:[])])].slice(0,30);
+    nuevos.push({id:uid(),tipo,titulo:n.titulo||n.texto.split("\n")[0].slice(0,120)||"(sin título)",texto:n.texto,url:url.replace(/[)\].,]+$/,""),doi,autores:[],anio:"",revista:"",vol:"",num:"",pags:"",editorial:"",etiquetas:etqs,coleccion:col&&libs[0]?libs.map(x=>String(x).trim()).filter(Boolean).join("/").slice(0,120):"",estado:por?"por leer":"",vence:"",fijado:false,adjuntos:adj,creado:n.creado,editado:n.editado&&n.editado>n.creado?n.editado:"",versiones:[]})}
   (S.biblio=S.biblio||[]).push(...nuevos);if(etq)asegurarFichas("#[upnote]");changed();
   $("#imPr").innerHTML=`✅ <b>${nuevos.length}</b> notas importadas${dup?` · ${dup} ya estaban (no se duplicaron)`:""}${cacheAdj.size?` · ${cacheAdj.size} adjuntos`:""}${errA?` · <span class="neg">${errA} adjuntos no se pudieron leer</span>`:""} · ${Math.round((Date.now()-t0)/1000)} s`;
   const ids=new Set(nuevos.map(x=>x.id));deshacer(`📥 ${nuevos.length} notas importadas`,()=>{S.biblio=S.biblio.filter(x=>!ids.has(x.id));changed();render()});

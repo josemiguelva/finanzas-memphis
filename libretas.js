@@ -3,11 +3,11 @@
 // Memphis · 🗒️ NOTAS estilo UpNote (vista de Biblioteca). Usa las mismas notas de S.biblio; no cambia cómo se guardan.
 //  · PC: 3 columnas (libretas y etiquetas · lista · nota abierta). Celular: lista → nota a pantalla completa.
 //  · Se guarda solo mientras escribes (con historial de versiones por sesión de edición).
-//  · Libretas = «colección»; «Trabajo/UNAL» es una sublibreta de «Trabajo». La libreta «Plantillas» da las plantillas.
+//  · Libretas = campo «coleccion»; «Trabajo/UNAL» es una sublibreta de «Trabajo». La libreta «Plantillas» da las plantillas.
 //  · [[Otra nota]] con sugerencias al escribir; abajo: enlaces de la nota y «Mencionada en».
 // =====================================================================================================
 const NU_TIPOS=new Set(["nota","idea","cita","clase"]);const NU_PLANT="Plantillas";
-const NU={sec:"todas",lib:"",etq:"",q:"",id:null,ses:null,t:null,leer:false,orden:"editado",vis:true};
+const NU={sec:"todas",lib:"",etq:"",q:"",id:null,ses:null,t:null,leer:false,orden:"editado",vis:true,cls:"notas"};
 const nuAhora=()=>new Date().toISOString();
 const nuFecha=x=>{const t=x.editado||x.creado||"";if(!t)return"";const d=new Date(t);if(isNaN(d))return"";const f=d.toLocaleDateString("sv");return f===hoyISO()?d.toTimeString().slice(0,5):fechaCorta(f)+(f.slice(0,4)!==hoyISO().slice(0,4)?" "+f.slice(2,4):"")};
 const nuLibNorm=s=>String(s||"").split("/").map(p=>p.trim()).filter(Boolean).join("/").slice(0,120);
@@ -20,9 +20,13 @@ function notasDiaNU(){return(S.diario||[]).filter(e=>e.tipo==="nota"&&!e.oculto&
 function nuObj(id){const b=(S.biblio||[]).find(y=>y.id===id);if(b)return b;const e=(S.diario||[]).find(y=>y.id===id&&y.tipo==="nota");return e?pxDia(e):undefined}
 function nuK(id){const x=nuObj(id);return(x&&x.__dia?"d:":"b:")+id}
 function tituloNU(x){return x.titulo||(x.__dia&&x.fecha?"📔 "+new Date(x.fecha+"T12:00").toLocaleDateString("es-CO",{weekday:"short",day:"numeric",month:"short",year:"numeric"}):"Sin título")}
-function notasU(){return(S.biblio||[]).filter(x=>NU_TIPOS.has(x.tipo)).concat(notasDiaNU())}
-function libretasU(){const c={};for(const x of notasU()){if(!x.coleccion)continue;const P=x.coleccion.split("/");for(let i=1;i<=P.length;i++){const k=P.slice(0,i).join("/");c[k]=(c[k]||0)+1}}if(!c[NU_DIA])c[NU_DIA]=0;return Object.keys(c).sort((a,b)=>(b===NU_DIA)-(a===NU_DIA)||a.localeCompare(b,"es")).map(k=>({k,n:c[k],niv:k===NU_DIA?0:k.split("/").length-1,nom:k===NU_DIA?k:k.split("/").pop()}))}
-function filtrarNU(){let L=notasU();const q=claveF(NU.q||""),dentro=(x,l)=>x.coleccion===l||(x.coleccion||"").startsWith(l+"/");
+function notasU(){return(S.biblio||[]).concat(notasDiaNU())}
+// tipo de elemento para el filtro de Notas (videos y redes, web, documentos…)
+const NU_RED=/youtu\.?be|facebook\.com|fb\.watch|instagram\.com|tiktok\.com|(^|\/\/)(www\.)?(x|twitter)\.com|threads\.net|vimeo\.com/i;
+function clsNU(x){if(x.__dia||NU_TIPOS.has(x.tipo))return"notas";if(x.tipo==="enlace")return NU_RED.test(x.url||"")?"redes":"web";if(x.tipo==="pdf"||x.tipo==="documento")return"doc";if(x.tipo==="referencia")return"ref";if(x.tipo==="libro")return"libro";return"notas"}
+const NU_CLS=[["","Todo"],["notas","📝 Notas"],["redes","▶️ Videos y redes"],["web","🔗 Páginas web"],["doc","📄 PDF y documentos"],["ref","🔬 Referencias"],["libro","📕 Libros"]];
+function libretasU(){const c={};for(const l of S.colecciones||[]){const P=nuLibNorm(l).split("/");for(let i=1;i<=P.length;i++){const k=P.slice(0,i).join("/");if(k&&!(k in c))c[k]=0}}for(const x of notasU()){if(!x.coleccion)continue;const P=x.coleccion.split("/");for(let i=1;i<=P.length;i++){const k=P.slice(0,i).join("/");c[k]=(c[k]||0)+1}}if(!c[NU_DIA])c[NU_DIA]=0;return Object.keys(c).sort((a,b)=>(b===NU_DIA)-(a===NU_DIA)||a.localeCompare(b,"es")).map(k=>({k,n:c[k],niv:k===NU_DIA?0:k.split("/").length-1,nom:k===NU_DIA?k:k.split("/").pop()}))}
+function filtrarNU(){let L=notasU();if(NU.cls)L=L.filter(x=>clsNU(x)===NU.cls);const q=claveF(NU.q||""),dentro=(x,l)=>x.coleccion===l||(x.coleccion||"").startsWith(l+"/");
   if(NU.sec==="fijadas")L=L.filter(x=>x.fijado);else if(NU.sec==="recientes"){const d=masDias(hoyISO(),-14);L=L.filter(x=>(x.editado||x.creado).slice(0,10)>=d)}
   else if(NU.sec==="sinlib")L=L.filter(x=>!x.coleccion);else if(NU.sec==="lib")L=L.filter(x=>dentro(x,NU.lib));else if(NU.sec==="etq")L=L.filter(x=>etiquetasDe(x).some(e=>claveF(e)===claveF(NU.etq)));
   if(NU.sec!=="lib"||!dentro({coleccion:NU.lib},NU_PLANT))L=L.filter(x=>!(x.coleccion===NU_PLANT||(x.coleccion||"").startsWith(NU_PLANT+"/"))||NU.sec==="lib");
@@ -31,7 +35,7 @@ function filtrarNU(){let L=notasU();const q=claveF(NU.q||""),dentro=(x,l)=>x.col
   return L.sort((a,b)=>(b.fijado-a.fijado)||cmp(a,b))}
 function tituloSec(){return NU.sec==="tareas"?"☑️ Tareas de todas tus notas":NU.sec==="fijadas"?"📌 Fijadas":NU.sec==="recientes"?"🕒 Recientes":NU.sec==="sinlib"?"📄 Sin libreta":NU.sec==="lib"?"📓 "+NU.lib.split("/").join(" › "):NU.sec==="etq"?"🏷️ "+NU.etq:"🗒️ Todas las notas"}
 function previaNU(x){if(x.priv)return"🔒 Nota privada";return String(x.texto||"").replace(/\[\[([^\]]+)\]\]/g,"$1").replace(/[#*_>`~=]+|^\s*[-+]\s*\[.\]\s*/gm,"").replace(/\s+/g," ").trim().slice(0,140)}
-function filaNU(x){return`<div class="nuR${x.id===NU.id?" on":""}" data-nu="${esc(x.id)}" draggable="true"><div class="nuRt">${x.fijado?"📌 ":""}${x.priv?"🔒 ":""}<b>${esc(x.priv?"Nota privada":tituloNU(x))}</b></div>
+function filaNU(x){return`<div class="nuR${x.id===NU.id?" on":""}" data-nu="${esc(x.id)}" draggable="true"><div class="nuRt">${x.fijado?"📌 ":""}${x.priv?"🔒 ":""}${!x.__dia&&!NU_TIPOS.has(x.tipo)&&typeof bIco==="function"?bIco(x.tipo)+" ":""}<b>${esc(x.priv?"Nota privada":tituloNU(x))}</b></div>
   <div class="nuRp small muted">${esc(previaNU(x))||"&nbsp;"}</div><div class="nuRf small muted">${esc(nuFecha(x))}${x.coleccion&&NU.sec!=="lib"?` · 📓 ${esc(x.coleccion.split("/").pop())}`:""}${(x.adjuntos||[]).length?` · 📎 ${x.adjuntos.length}`:""}</div></div>`}
 function lateralNU(){const L=notasU(),E={};for(const x of L)for(const e of etiquetasDe(x))E[e]=(E[e]||0)+1;const ets=Object.entries(E).sort((a,b)=>b[1]-a[1]),LB=libretasU(),fq=claveF(NU.fq||""),okF=t=>!fq||claveF(t).includes(fq),plg=k=>{try{return localStorage.getItem("memphisNuPleg_"+k)==="1"}catch(e){return false}};
   const it=(sec,ic,l,n,extra="")=>`<button class="nuS1${NU.sec===sec&&(!extra||extra===(sec==="lib"?NU.lib:NU.etq))?" on":""}" data-ns="${sec}" ${extra?`data-nv="${esc(extra)}"`:""}>${ic} <span>${esc(l)}</span><i>${n||""}</i></button>`;
@@ -56,7 +60,7 @@ function bindTareasNU(){document.querySelectorAll("#nuLs [data-ntk]").forEach(r=
 function listaNU(){if(NU.sec==="tareas")return listaTareasNU();const L=filtrarNU();return L.length?L.slice(0,400).map(filaNU).join(""):`<p class="small muted" style="padding:12px">${NU.q?"Nada coincide con la búsqueda.":"No hay notas aquí todavía. Toca ＋ para escribir una."}</p>`}
 function vNotasU(){const plant=notasU().filter(x=>x.coleccion===NU_PLANT);
   $("#view").innerHTML=`<div class="nu" id="nu" data-panel="${NU.id?"ed":"lista"}"><aside class="nuS" id="nuS">${lateralNU()}</aside>
-   <section class="nuL"><div class="nuLh"><div class="nuLt"><b id="nuTit">${esc(tituloSec())}</b>${selMovilNU()}</div><div class="nuLb2"><input id="nuQ" type="search" placeholder="🔎 Buscar notas" value="${esc(NU.q)}"><button class="b p" id="nuN" title="Nueva nota">＋ Nota</button>${plant.length?`<button class="b" id="nuNP" title="Nueva desde plantilla">📋</button>`:""}</div></div>${NU.sec==="tareas"?"":`<div class="nuOrd small"><label>Ordenar <select id="nuOrd"><option value="editado" ${NU.orden==="editado"?"selected":""}>Editadas recientemente</option><option value="creado" ${NU.orden==="creado"?"selected":""}>Creadas recientemente</option><option value="titulo" ${NU.orden==="titulo"?"selected":""}>Título (A–Z)</option></select></label></div>`}<div class="nuLs" id="nuLs">${listaNU()}</div></section>
+   <section class="nuL"><div class="nuLh"><div class="nuLt"><b id="nuTit">${esc(tituloSec())}</b>${selMovilNU()}</div><div class="nuLb2"><input id="nuQ" type="search" placeholder="🔎 Buscar notas" value="${esc(NU.q)}"><button class="b p" id="nuN" title="Nueva nota">＋ Nota</button>${plant.length?`<button class="b" id="nuNP" title="Nueva desde plantilla">📋</button>`:""}</div></div>${NU.sec==="tareas"?"":`<div class="nuOrd small"><label>Mostrar <select id="nuCls">${NU_CLS.map(([k,l])=>`<option value="${k}" ${NU.cls===k?"selected":""}>${l}</option>`).join("")}</select></label> <label>Ordenar <select id="nuOrd"><option value="editado" ${NU.orden==="editado"?"selected":""}>Editadas recientemente</option><option value="creado" ${NU.orden==="creado"?"selected":""}>Creadas recientemente</option><option value="titulo" ${NU.orden==="titulo"?"selected":""}>Título (A–Z)</option></select></label></div>`}<div class="nuLs" id="nuLs">${listaNU()}</div></section>
    <section class="nuE" id="nuE"></section></div>`;
   bindNU();pintarEdNU()}
 function refrescarListaNU(){const ls=$("#nuLs");if(ls)ls.innerHTML=listaNU();const s=$("#nuS");if(s){s.innerHTML=lateralNU();bindLatNU()}const t=$("#nuTit");if(t)t.textContent=tituloSec();bindFilasNU()}
@@ -145,7 +149,7 @@ function programarNU(){clearTimeout(NU.t);const st=$("#nuSt");if(st)st.textConte
 function vaciarNU(){try{if($("#nuX")&&document.activeElement!==$("#nuX"))fijarFechasNU()}catch(e){}if(NU.t){clearTimeout(NU.t);NU.t=null;guardarNU()}if(NU.ses&&NU.ses.avLim)aviso("⚠️ Lo último que escribiste en esta nota no se guardó porque pasa el límite de caracteres. Vuelve a la nota y acórtala, o copia el texto a otra nota.",9000)}
 function asegurarNU(){const s=NU.ses;if(!s)return null;let x=nuObjSes(s);if(!x&&s.obj){x=s.obj;if(x.coleccion===NU_DIA){const e={id:x.id,tipo:"nota",titulo:"",texto:"",fecha:hoyISO(),hora:new Date().toTimeString().slice(0,5),franja:"",horaFin:"",fechaFin:"",todoDia:false,lugar:"",alertas:[],adjuntos:[],enlaces:[],creado:nuAhora(),editado:"",fijado:false,versiones:[]};(S.diario=S.diario||[]).push(e);x=pxDia(e)}else(S.biblio=S.biblio||[]).push(x);s.obj=null}return x}
 // límites del registro de destino (Diario 300/200 000; Biblioteca 400/300 000): si se pasan, NO se guarda recortado; se avisa
-// y el texto sigue en el editor hasta que vuelva al límite. La sesión recuerda de qué colección es la nota (d o b).
+// y el texto sigue en el editor hasta que vuelva al límite. La sesión recuerda de qué lista es la nota (d o b).
 const NU_LIM={d:{t:300,x:200000,nom:"del Diario"},b:{t:400,x:300000,nom:"de la Biblioteca"}};
 function nuObjSes(s){if(s.k==="d"){const e=(S.diario||[]).find(y=>y.id===s.id&&y.tipo==="nota");return e?pxDia(e):undefined}if(s.k==="b")return(S.biblio||[]).find(y=>y.id===s.id);const x=nuObj(s.id);if(x)s.k=x.__dia?"d":"b";return x}
 function nuLimSes(s,x){return NU_LIM[x?(x.__dia?"d":"b"):(s.k||(s.obj&&s.obj.coleccion===NU_DIA?"d":"b"))]}
@@ -200,10 +204,11 @@ function masNU(){vaciarNU();const x=asegurarNU();if(!x){aviso("Escribe algo prim
   on("plant",()=>{const p={...structuredClone(x.__t||x),tipo:"nota",id:uid(),coleccion:NU_PLANT,fijado:false,versiones:[],adjuntos:[],creado:nuAhora(),editado:nuAhora()};delete p.priv;(S.biblio=S.biblio||[]).push(p);changed();cerrar();refrescarListaNU();aviso("📋 Plantilla guardada en la libreta «Plantillas»")});
   on("dia",()=>{cerrar();alDiarioB([x.id])});
   on("del",()=>{cerrar();borrarConPapelera(x.__dia?"diario":"biblio",x.id);NU.id=null;NU.ses=null;vNotasU()})}
-function renombrarLibNU(k){if(k===NU_DIA){aviso("📔 «Nota diaria» es automática: reúne las notas del Diario (Inicio y Agenda).");return}const nueva=!k;dlg(nueva?"📓 Nueva libreta":"✎ Libreta «"+k+"»",`<label>Nombre</label><input id="nuLN" value="${esc(k)}" placeholder="Ej: Trabajo/UNAL" style="width:100%"><p class="small muted">Con «/» queda dentro de otra: «Trabajo/UNAL» es una sublibreta de «Trabajo». ${nueva?"Se crea con una primera nota vacía para que aparezca.":"Las notas y sublibretas se mueven con el nuevo nombre. Si escribes el nombre de una libreta que ya existe, las dos se unen (no se duplica ni se pierde nada)."}</p>`,
+function renombrarLibNU(k){if(k===NU_DIA){aviso("📔 «Nota diaria» es automática: reúne las notas del Diario (Inicio y Agenda).");return}const nueva=!k;dlg(nueva?"📓 Nueva libreta":"✎ Libreta «"+k+"»",`<label>Nombre</label><input id="nuLN" value="${esc(k)}" placeholder="Ej: Trabajo/UNAL" style="width:100%"><p class="small muted">Con «/» queda dentro de otra: «Trabajo/UNAL» es una sublibreta de «Trabajo». ${nueva?"Queda creada aunque todavía esté vacía.":"Las notas y sublibretas se mueven con el nuevo nombre. Si escribes el nombre de una libreta que ya existe, las dos se unen (no se duplica ni se pierde nada)."}</p>`,
   [["Cancelar","",cerrar],[nueva?"Crear":"Guardar","p",()=>{const n=nuLibNorm($("#nuLN").value);if(!n)return;cerrar();
-    if(nueva){NU.sec="lib";NU.lib=n;vNotasU();nuevaNU();return}
-    const ah=nuAhora();let c=0;for(const x of notasU()){if(x.coleccion===k||(x.coleccion||"").startsWith(k+"/")){x.coleccion=n+x.coleccion.slice(k.length);x.editado=ah;c++}}if(c)changed();if(NU.sec==="lib"&&(NU.lib===k||NU.lib.startsWith(k+"/")))NU.lib=n+NU.lib.slice(k.length);vNotasU();aviso(`📓 ${c} nota${c===1?"":"s"} movida${c===1?"":"s"}`)}]]);
+    if(nueva){S.colecciones=S.colecciones||[];if(!S.colecciones.some(c=>claveF(c)===claveF(n)))S.colecciones.push(n);changed();NU.sec="lib";NU.lib=n;vNotasU();aviso("📓 Libreta «"+n.split("/").join(" › ")+"» creada");return}
+    const ah=nuAhora();let c=0;for(const x of notasU()){if(x.coleccion===k||(x.coleccion||"").startsWith(k+"/")){x.coleccion=n+x.coleccion.slice(k.length);x.editado=ah;c++}}
+    if((S.colecciones||[]).some(l=>l===k||l.startsWith(k+"/"))){S.colecciones=[...new Set(S.colecciones.map(l=>l===k||l.startsWith(k+"/")?n+l.slice(k.length):l))];c=c||1}if(c)changed();if(NU.sec==="lib"&&(NU.lib===k||NU.lib.startsWith(k+"/")))NU.lib=n+NU.lib.slice(k.length);vNotasU();aviso(`📓 ${c} nota${c===1?"":"s"} movida${c===1?"":"s"}`)}]]);
   setTimeout(()=>{const i=$("#nuLN");if(i)i.focus()},30)}
 
 // Telegram: «nota: texto» o «nota Trabajo/UNAL: texto» crea una nota (la primera línea es el título si hay varias)
@@ -234,3 +239,9 @@ window.addEventListener("load",()=>{
     const lib=(m[1]||"").trim(),fecha=o.fecha||new Date().toISOString(),adj=[];for(const f of o.files||[]){try{adj.push(await adjDeArchivo(f,diaLocal(fecha)))}catch(e){aviso(e.message)}}
     const x=notaDesdeTg({texto:String(o.texto).replace(RX_NOTA_TG,""),url:o.url||"",fecha,adjuntos:adj},lib);aviso(`🗒️ Nota de Telegram${x.coleccion?" en «"+x.coleccion+"»":""}`);return{id:x.id,nota:true}};
 });
+
+// filtro por tipo en Notas (Todo · Notas · Videos y redes · Páginas web · PDF · Referencias · Libros)
+document.addEventListener("change",ev=>{if(ev.target&&ev.target.id==="nuCls"){NU.cls=ev.target.value;refrescarListaNU()}});
+// en la ficha de un elemento de la Biblioteca: «🗒️ Abrir en Notas» (la misma nota, en la vista de libretas)
+window.addEventListener("load",()=>{const vb=window.verB;if(typeof vb!=="function")return;window.verB=function(id){const r=vb.apply(this,arguments);try{const f=$("#dlgF");
+  if(f&&$("#dlg").open&&!f.querySelector("[data-nuab]")&&(S.biblio||[]).some(y=>y.id===id)&&typeof irNotaNU==="function"){const b=document.createElement("button");b.className="b";b.type="button";b.dataset.nuab=id;b.textContent="🗒️ Abrir en Notas";b.onclick=()=>{cerrar();irNotaNU(id)};f.prepend(b)}}catch(e){}return r}});

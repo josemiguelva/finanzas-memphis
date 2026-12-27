@@ -1,6 +1,6 @@
 "use strict";
 // =====================================================================================================
-// Memphis · 📚 ORGANIZAR LA BIBLIOTECA: selección con Shift/Ctrl, arrastrar para agrupar o mover a una colección,
+// Memphis · 📚 ORGANIZAR LA BIBLIOTECA: selección con Shift/Ctrl, arrastrar para agrupar o mover a una libreta,
 // 🔗 agrupar varios elementos en uno, 📅 cambiar la fecha, 📓 pasar al Diario y ↩️ deshacer en todas las acciones.
 // =====================================================================================================
 const BVX={ult:"",F:null,t:0,msg:""};
@@ -17,7 +17,7 @@ function restaurarB(F){const ah=new Date().toISOString(),ids={b:new Set((S.bibli
   {const vivos=new Set([...(S.biblio||[]),...(S.diario||[])].map(x=>JSON.stringify([x.titulo,x.creado])));S.papelera=(S.papelera||[]).filter(p=>!(p.obj&&(p.tipo==="biblio"||p.tipo==="diario")&&vivos.has(JSON.stringify([p.obj.titulo,p.obj.creado]))&&Date.now()-new Date(p.fecha)<600000))}
   changed();render()}
 function conDeshacer(msg,fn){const F=fotoB();const r=fn();if(r===false)return;deshacer(msg,()=>restaurarB(F))}
-// Para acciones que terminan en un diálogo (etiquetas, colección, estado): el primer cambio guardado ofrece deshacer
+// Para acciones que terminan en un diálogo (etiquetas, libreta, estado): el primer cambio guardado ofrece deshacer
 function armarDeshacer(msg){BVX.F=fotoB();BVX.t=Date.now();BVX.msg=msg}
 {const ch=changed;changed=function(){const r=ch.apply(this,arguments);if(BVX.F&&Date.now()-BVX.t<180000){const F=BVX.F,m=BVX.msg;BVX.F=null;setTimeout(()=>deshacer(m,()=>restaurarB(F)),60)}return r}}
 // ---------------------------------------------------------------- acciones
@@ -70,11 +70,11 @@ window.addEventListener("load",()=>{
       return h.replace('<button class="b s" data-bva="est">',`${n>1?'<button class="b s" data-bva="agr" title="Juntar en una sola entrada">🔗 Agrupar</button>':""}<button class="b s" data-bva="fecha">📅 Fecha</button><button class="b s" data-bva="dia" title="Mover al Diario, cada uno en su fecha (sale de la Biblioteca)">📓 Mover al Diario</button><button class="b s" data-bva="est">`)}}
   const as=window.accionSel;if(typeof as==="function")window.accionSel=function(a){const ids=[...BV.sel];
     if(a==="agr")return unirEnUnoB(ids);if(a==="fecha")return fechaB(ids);if(a==="dia")return alDiarioB(ids);
-    if(a==="etq"||a==="col"||a==="est")armarDeshacer({etq:"🏷 Etiquetas aplicadas",col:"📂 Colección cambiada",est:"Estado cambiado"}[a]);
+    if(a==="etq"||a==="col"||a==="est")armarDeshacer({etq:"🏷 Etiquetas aplicadas",col:"📂 Libreta cambiada",est:"Estado cambiado"}[a]);
     if(a==="del"){const X=ids.map(id=>(S.biblio||[]).find(y=>y.id===id)).filter(Boolean);if(!X.length||!confirm(`¿Borrar ${X.length} elemento(s)?`))return;conDeshacer(`🗑 ${X.length} borrados`,()=>{for(const x of X)borrarConPapelera("biblio",x.id);BV.sel.clear();render()});return}
     return as.apply(this,arguments)};
   if(typeof accionesB==="function"){const ab=accionesB;accionesB=function(x){const A=ab.apply(this,arguments);
-      for(const it of A)if(Array.isArray(it)&&/Mover a colección|Etiquetar/.test(it[1])){const f=it[2];it[2]=()=>{armarDeshacer(/Etiq/.test(it[1])?"🏷 Etiquetas cambiadas":"📂 Colección cambiada");return f()}}
+      for(const it of A)if(Array.isArray(it)&&/Mover a libreta|Etiquetar/.test(it[1])){const f=it[2];it[2]=()=>{armarDeshacer(/Etiq/.test(it[1])?"🏷 Etiquetas cambiadas":"📂 Libreta cambiada");return f()}}
       const i=A.findIndex(it=>it==="—");const extra=[["📅","Cambiar fecha…",()=>fechaB([x.id])],["🔗","Agrupar con otros…",()=>{BV.selOn=true;BV.sel.clear();BV.sel.add(x.id);if(MOD==="bib")render();aviso("Marca los otros y toca «🔗 Agrupar»")}],["📓","Mover al Diario",()=>alDiarioB([x.id])]];
       A.splice(i<0?A.length:i,0,...extra);
       const del=A.find(it=>Array.isArray(it)&&it[1]==="Borrar");if(del)del[2]=()=>{if(!confirm("¿Borrar «"+(x.titulo||"esto")+"»?"))return;conDeshacer("🗑 Borrado",()=>{borrarConPapelera("biblio",x.id);render()})};return A}}
@@ -87,7 +87,7 @@ window.addEventListener("load",()=>{
     if(ev.shiftKey&&BVX.ult){const L=[...document.querySelectorAll("#view [data-bvo]")].map(e=>e.dataset.bvo),a=L.indexOf(BVX.ult),b=L.indexOf(id);if(a>=0&&b>=0){for(const k of L.slice(Math.min(a,b),Math.max(a,b)+1))BV.sel.add(k)}else selToggle(id)}
     else selToggle(id);BVX.ult=id;render()},true);
   document.addEventListener("click",ev=>{const el=ev.target.closest&&ev.target.closest("#view [data-bvo]");if(el&&BV.selOn)BVX.ult=el.dataset.bvo},false);
-  // PC: arrastrar un elemento sobre otro = agrupar; sobre una colección = moverlo
+  // PC: arrastrar un elemento sobre otro = agrupar; sobre una libreta = moverlo
   const bb=window.bindBiblio;if(typeof bb==="function")window.bindBiblio=function(){const r=bb.apply(this,arguments);if(!matchMedia("(pointer:fine)").matches)return r;
     document.querySelectorAll("#view [data-bvo]").forEach(el=>{if(el.dataset.bvk)return;el.draggable=true;
       el.addEventListener("dragstart",ev=>{const id=el.dataset.bvo,ids=BV.sel.has(id)?[...BV.sel]:[id];ev.dataTransfer.setData("text/memphis-bg",JSON.stringify(ids));ev.dataTransfer.effectAllowed="move";el.classList.add("arr")});

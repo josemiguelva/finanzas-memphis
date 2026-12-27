@@ -51,7 +51,7 @@ function tipoSugerido(o){const t=[o.titulo,o.texto,o.url,(o.enlaces||[]).map(l=>
 function aBiblioteca(items,listo){if(!items.length)return;const cols=[...new Set((S.biblio||[]).map(x=>x.coleccion).filter(Boolean))].sort();
   dlg(`📚 Copiar a la Biblioteca (${items.length})`,`<label>Tipo</label><select id="abT" style="width:100%"><option value="">Automático según cada uno (enlace, PDF, referencia, nota…)</option>${Object.entries(BTIPOS).map(([k,[i,l]])=>`<option value="${k}">${i} ${l}</option>`).join("")}</select>
     <label>Etiquetas (separadas por coma)</label><input id="abE" placeholder="recetas, por leer…" style="width:100%" list="abEL"><datalist id="abEL">${[...new Set((S.biblio||[]).flatMap(etiquetasDe))].slice(0,200).map(t=>`<option value="${esc(t)}">`).join("")}</datalist>
-    <label>Colección (opcional)</label><input id="abC" list="abCL" style="width:100%"><datalist id="abCL">${cols.map(c=>`<option value="${esc(c)}">`).join("")}</datalist>
+    <label>Libreta (opcional)</label><input id="abC" list="abCL" style="width:100%"><datalist id="abCL">${cols.map(c=>`<option value="${esc(c)}">`).join("")}</datalist>
     <label class="small"><input type="checkbox" id="abEs"> Marcar «por leer»</label>
     <label class="small"><input type="checkbox" id="abM"> <b>Mover</b>: quitar del Diario (si no, queda copiado y relacionado con su nota)</label>`,
    [["Cancelar","",cerrar],["Copiar","p",async()=>{const tf=$("#abT").value,et=$("#abE").value.split(",").map(x=>x.trim().replace(/^#/,"")).filter(Boolean),co=$("#abC").value.trim(),mov=$("#abM").checked,est=$("#abEs").checked?"por leer":"",ah=new Date().toISOString();let n=0,ult=null;
