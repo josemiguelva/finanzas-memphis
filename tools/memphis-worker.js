@@ -1,6 +1,6 @@
 // =====================================================================================================
 // Intermediario de Memphis para Cloudflare Workers (gratis). Pegar tal cual en el editor del Worker.
-// Versión 12 (planes compartidos con enlace cifrado: ver y proponer gastos; enlaces cortos de mapas; búsqueda por significado; leer recibos con IA; sacar tareas de una nota y resumir con IA; transcribir notas de voz con Whisper de Cloudflare; notificaciones de Memphis en el teléfono con botones «Hecha» y «Posponer 1 h»; selector de archivos de Dropbox y Google Drive; vista previa de X, Instagram, Facebook, Threads y TikTok; una lista de avisos por persona: varios perfiles, cada uno con su chat de Telegram). Solo trabaja para tu Memphis y exige la cabecera X-Memphis-Clave = variable secreta MEMPHIS_CLAVE.
+// Versión 13 (títulos de audios con IA y transcripción con Deepgram Nova-3, con Whisper de respaldo; planes compartidos con enlace cifrado: ver y proponer gastos; enlaces cortos de mapas; búsqueda por significado; leer recibos con IA; sacar tareas de una nota y resumir con IA; transcribir notas de voz con Whisper de Cloudflare; notificaciones de Memphis en el teléfono con botones «Hecha» y «Posponer 1 h»; selector de archivos de Dropbox y Google Drive; vista previa de X, Instagram, Facebook, Threads y TikTok; una lista de avisos por persona: varios perfiles, cada uno con su chat de Telegram). Solo trabaja para tu Memphis y exige la cabecera X-Memphis-Clave = variable secreta MEMPHIS_CLAVE.
 //   GET  /ics?u=<dirección secreta iCal>   → trae tu calendario (Google, Outlook o iCloud)
 //   GET  /tg/<ruta del archivo>            → trae un adjunto de tu bot de Telegram
 //   GET  /meta?u=<enlace>                  → título, descripción e imagen de una página (vista previa)
@@ -13,7 +13,7 @@
 //   GET  /avisos/acciones · POST /avisos/acciones/ok → Memphis recoge las tareas marcadas desde la notificación
 //   POST /ia {tarea:"extraer"|"resumir"|"recibo"|"vectores", texto|imagen|textos} → saca tareas/eventos/gastos de un texto o lo resume (Workers AI). No se guarda.
 //   GET  /geo/resolver?u=<enlace corto de mapas> → enlace largo y coordenadas
-//   POST /transcribir?lang=es              → convierte una nota de voz en texto (Whisper de Workers AI; necesita la vinculación «AI»). El audio no se guarda.
+//   POST /transcribir?lang=es[&modelo=nova3] → convierte una nota de voz en texto (Whisper, o Deepgram Nova-3 con modelo=nova3, de Workers AI; necesita la vinculación «AI»). El audio no se guarda.
 //   GET  /comp/<id>                        → (público) el plan compartido, CIFRADO: la llave va en el enlace y nunca llega aquí
 //   POST /comp/<id>/aporte                 → (público) una propuesta cifrada de alguien con el enlace (solo si lo permitiste; máx. 50 pendientes)
 //   POST /comp/<id>/publicar · /comp/<id>/borrar · GET /comp/<id>/aportes · POST /comp/<id>/aportes/ok → solo tu Memphis (con la clave)
