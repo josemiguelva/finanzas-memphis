@@ -1,0 +1,82 @@
+/* Memphis · Biblioteca unificada + Mesa de trabajo (solo presentación; usa los tokens del tema) */
+#bmVolver{white-space:nowrap}
+body.bm #bmVolver{display:none}
+body.bm #tabsB{display:none!important}
+body:not(.bm) #bmNav,body:not(.bm) #bmHead,body:not(.bm) #bmVelo{display:none}
+/* navegación lateral común */
+body.bm #view{position:relative}
+#bmNav{font-size:.95em}
+.bmNavIn{display:flex;flex-direction:column;gap:2px;padding:6px 4px 16px}
+.bmI{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:6px 10px;border:0;border-radius:9px;background:none;color:var(--ink);text-align:left;cursor:pointer;font:inherit;line-height:1.25}
+.bmI:hover{background:color-mix(in srgb,var(--mod) 8%,transparent)}
+.bmI:focus-visible{outline:2px solid var(--mod);outline-offset:-2px}
+.bmI.on{background:color-mix(in srgb,var(--mod) 15%,transparent);color:var(--mod);font-weight:600}
+.bmI .bmIc{flex:none;width:22px;display:inline-flex;justify-content:center}
+.bmI .bmIc .ic{width:18px;height:18px}
+.bmI .bmL{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bmI i,.bmPl i{font-style:normal;color:var(--mut);font-size:.85em;font-variant-numeric:tabular-nums}
+.bmI.drop{outline:2px dashed var(--mod);outline-offset:-2px}
+.bmPrim{display:flex;flex-direction:column;gap:2px;padding-bottom:6px;border-bottom:1px solid var(--line);margin-bottom:4px}
+.bmG{margin-top:4px}
+.bmGh{display:flex;align-items:center;gap:4px}
+.bmPl{flex:1;border:0;background:none;color:var(--mut);font:inherit;font-size:.85em;text-align:left;padding:6px 8px;cursor:pointer;border-radius:8px;min-height:32px}
+.bmPl:focus-visible{outline:2px solid var(--mod)}
+.bmMasL{min-height:28px;padding:2px 9px}
+.bmLi{display:flex;align-items:center;padding-left:calc(var(--niv,0) * 14px)}
+.bmLi .bmI{flex:1;min-width:0}
+.bmE{flex:none;border:0;background:none;color:var(--mut);cursor:pointer;min-width:30px;min-height:30px;border-radius:8px;opacity:.55}
+.bmLi:hover .bmE,.bmE:focus-visible{opacity:1}
+.bmVac{margin:4px 10px}
+/* cabecera */
+.bmHead{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:0 0 12px}
+.bmTit{display:flex;flex-direction:column;min-width:0;margin-right:6px}
+.bmTit .small{line-height:1.1}
+.bmTit h2{margin:0;font-size:1.35em;line-height:1.2;overflow-wrap:anywhere}
+.bmModo button{white-space:nowrap}
+.bmMenu{display:none}
+.bmFil{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+/* captura nativa (#bq0) plegada hasta que se pide */
+body.bm:not(.bmCapAb) #view>.cap{display:none}
+/* filtros plegables también en el computador; «Filtros (n)» siempre visible */
+body.bm .bvfbtn{display:inline-block}
+body.bm .bvf:not(.abierta) select{display:none}
+/* el lateral propio de cada vista queda dentro de la navegación común */
+body.bm .bvside{display:none}
+body.bm .bvlay.side{grid-template-columns:1fr}
+body.bm .bvlay.side.lado{grid-template-columns:minmax(260px,1fr) 10px var(--lw,minmax(340px,40%))}
+/* Notas: su lateral original (#nuS) vive dentro de la navegación común; «Biblioteca completa» ya es «Todo» */
+#bmNav .nuS{display:block!important;border:0;background:none;padding:0;overflow:visible;max-height:none}
+#bmNav #nuBib{display:none}
+body.bm .nuS:not(#bmNav .nuS){display:none}
+.bmVacL{text-align:center;padding:40px 16px;color:var(--mut)}
+.bmLect .bmLectB{margin:0 0 8px}
+.bmNg{margin:0 0 12px}.bmNb{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;margin-top:6px}.bmNb .b{justify-content:flex-start;text-align:left}
+/* computador y tablet ancha: lateral fijo de 220 px */
+@media (min-width:900px){
+  body.bm #view{padding-left:236px;min-height:calc(100dvh - 150px)}
+  #bmNav{position:absolute;left:0;top:0;bottom:0;width:220px}
+  .bmNavIn{position:sticky;top:8px;max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain;border-right:1px solid var(--line)}
+  #bmVelo{display:none}
+  body.bm #bmMenu{display:none!important}
+  body.bm .nu{grid-template-columns:minmax(250px,300px) 1fr;height:calc(100dvh - 250px)}
+  /* modo Biblioteca: lista amplia; el editor/lector aparece al elegir */
+  body.bmBib .nu[data-panel=lista]{grid-template-columns:1fr}
+  body.bmBib .nu[data-panel=lista] .nuE{display:none}
+  body.bmBib .nu[data-panel=lista] .nuL{border-right:0}
+  body.bmBib #nuBack{display:inline-flex}
+}
+/* celular y tablet: la navegación es un cajón; lista → detalle */
+@media (max-width:899px){
+  .bmMenu{display:inline-flex}
+  #bmNav{position:fixed;top:0;bottom:0;left:0;width:min(300px,86vw);z-index:1000;background:var(--card);border-right:1px solid var(--line);box-shadow:0 0 30px rgba(0,0,0,.25);transform:translateX(-105%);transition:transform .18s ease;visibility:hidden}
+  body.bmNavAb #bmNav{transform:none;visibility:visible}
+  .bmNavIn{height:100%;overflow:auto;padding:12px 8px calc(24px + env(safe-area-inset-bottom))}
+  #bmVelo{position:fixed;inset:0;z-index:999;background:rgba(0,0,0,.35);display:none}
+  body.bmNavAb #bmVelo{display:block}
+  .bmHead{gap:6px 8px}
+  .bmTit{flex:1;min-width:120px}
+}
+/* en el celular ambos modos son lista → detalle a pantalla completa: el selector de modo no cambia nada y se oculta */
+@media (max-width:759px){body.bm .bmModo{display:none}}
+@media (max-width:560px){.bmML{display:none}}
+@media (prefers-reduced-motion:reduce){#bmNav{transition:none}}
