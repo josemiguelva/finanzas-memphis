@@ -452,3 +452,16 @@ Propuesta de compatibilidad aprobada por el dueño. Campo nuevo opcional en cada
   - Suite completa (antes de poner Nova-3 por defecto): 90 de 91 TODO OK.
   - t_marca falla de forma intermitente en `page.reload`, igual que en las corridas seguidas anteriores (rec1, puerta1, ligar1); sola pasó 1 de 3 veces.
   - Después de poner Nova-3 por defecto: t_captura_rapida, t_tareas_hice y t_estado TODO OK.
+
+## «🔒 Mis notas privadas» vuelve a tener entrada
+- **El problema:** el botón «🔒 Buscar en privadas» vivía en la vista Buscar de la Agenda, que ya no tenía botón para llegar a ella. Las notas privadas solo se encontraban recorriendo los días.
+- **privadas.js:**
+  - `abrirMisPrivadas()`: pide el PIN, abre las privadas y muestra la vista Buscar en modo privadas.
+  - «Salir y cerrar» vuelve a la vista anterior.
+  - El buscador general (🔎) muestra «🔒 Mis notas privadas (N)» cuando hay privadas.
+- **diario.js:**
+  - El menú ⋯ de la Agenda tiene «🔒 Mis notas privadas» cuando hay privadas.
+  - En modo privadas, `vBuscar` lista todas sin tener que escribir.
+- **Datos y cifrado:** sin cambios.
+- Versión 2026.12.27-privadas1.
+- **Pruebas:** `t_privadas_ver.py` (nueva). Regresiones TODO OK: editor0, relaciones, biblio4, vinculos_b, tareas_editor y vista.

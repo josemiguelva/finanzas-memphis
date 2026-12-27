@@ -116,3 +116,12 @@ function pintarPv(){const b=$("#pvIn");if(!b)return;const n=[...(S.diario||[]),.
   if($("#pvMin"))$("#pvMin").onchange=()=>{S.privada.min=+$("#pvMin").value;changed()};
   if($("#pvCerrar"))$("#pvCerrar").onclick=async()=>{await cerrarPrivadas();pintarPv()};
   if($("#pvCambiar"))$("#pvCambiar").onclick=cambiarPin;if($("#pvOlv"))$("#pvOlv").onclick=async()=>{await olvidePin();pintarPv()}}
+// ---- 🔒 Mis notas privadas: entrada visible (menú ⋯ de la Agenda y buscador general). Pide el PIN y muestra solo las privadas, con buscador.
+async function abrirMisPrivadas(){if(!S)return;const n=(S.diario||[]).filter(e=>e.priv).length;if(!n){aviso("🔒 No tienes notas privadas todavía");return}
+  if(!await pedirPin("Para ver tus notas privadas, escribe tu PIN."))return;await abrirTodas();PRIV.vistaAntes=TD.vista==="buscar"?"dia":TD.vista;TD.enPriv=true;TD.vista="buscar";TD.q="";if(typeof irModulo==="function"&&MOD!=="dia")irModulo("dia");else render()}
+window.addEventListener("load",()=>{
+  // al salir de las privadas se vuelve a la vista que tenías
+  const cp=window.cerrarPrivadas;if(typeof cp==="function")window.cerrarPrivadas=async function(){const estaba=TD.enPriv&&TD.vista==="buscar";if(estaba)TD.vista=PRIV.vistaAntes||"dia";return cp.apply(this,arguments)};
+  const bg=window.abrirBusquedaG;if(typeof bg==="function")window.abrirBusquedaG=function(){const r=bg.apply(this,arguments);try{const n=(S&&S.diario||[]).filter(e=>e.priv).length,c=document.querySelector("#gbDlg .gbcab");
+    if(n&&c&&!document.getElementById("gbPriv")){c.insertAdjacentHTML("afterend",`<div class="filters" style="margin:6px 0 0"><button class="b s" type="button" id="gbPriv">🔒 Mis notas privadas (${n})</button></div>`);
+      document.getElementById("gbPriv").onclick=()=>{const d=document.getElementById("gbDlg");if(d&&d.open)d.close();setTimeout(abrirMisPrivadas,30)}}}catch(e){}return r}});
