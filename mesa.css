@@ -98,9 +98,8 @@ body.bm .nuS:not(#bmNav .nuS){display:none}
   body.msh header nav.mshNav>button{border:0!important}
   body.msh header #tabsG{display:none!important}
 }
-/* ---------- Modos por módulo ---------- */
-.mdHead{display:flex;justify-content:flex-end;margin:0 0 10px}
-.mdModo button{white-space:nowrap}
+/* ---------- Modos por módulo: dentro del lateral/cajón («Ver como») ---------- */
+.mdOpt{display:none}
 /* Diario · Mesa de escritura: lista + editor de las notas del diario */
 body.dmesa .nuS{display:none!important}
 @media (min-width:801px){body.dmesa .nu{grid-template-columns:minmax(250px,320px) 1fr;height:calc(100dvh - 210px)}}
@@ -132,6 +131,12 @@ body.dlgDock #view{padding-right:calc(min(460px,36vw) + 20px)}
   body.msh.mshAb #mshVelo{display:block}
 }
 /* Salud: la Mesa de historial acopla la ficha al lado; en pantallas chicas no cambiaría nada, así que no se ofrece */
-@media (max-width:999px){body[data-mod=sal] .mdHead{display:none}}
+@media (max-width:999px){body[data-mod=sal] .mdOpt{display:none!important}}
 @media (prefers-reduced-motion:reduce){body.msh header nav.mshNav{transition:none}}
 body.msh header nav.mshNav>button[data-mshl]::after{content:attr(data-mshl)}
+body.msh header nav.mshNav>.mdOptH{display:block;margin:10px 0 2px;padding:6px 10px 2px;border-top:1px solid var(--line);color:var(--mut);font-size:.85em}
+body.msh header nav.mshNav>button.mdOpt{display:flex!important}
+body.msh header nav.mshNav>button.mdOpt.mdOn{background:color-mix(in srgb,var(--mod) 15%,transparent)!important;color:var(--mod)!important;font-weight:600}
+.bmModoN{padding:4px 0 6px;border-bottom:1px solid var(--line);margin-bottom:4px}
+#bmNav .nuS .nuS1{justify-content:flex-start!important;text-align:left!important;font-weight:400}#bmNav .nuS .nuS1.on{font-weight:600}#bmNav .nuS .nuS1>span{flex:1 1 auto!important;text-align:left!important}
+#bmNav .nuS .nuS1>span.icow,#bmNav .nuS .nuS1>.icow{flex:none!important;width:22px;display:inline-flex;justify-content:center}

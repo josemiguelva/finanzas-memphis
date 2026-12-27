@@ -45,13 +45,15 @@ function bmNavHtml(){const s=bmSec(),B=S.biblio||[],N=typeof notasU==="function"
   // en Notas, la sub-navegación es el lateral ORIGINAL de Notas (#nuS), que se coloca aquí: mismos botones, arrastre y edición
   const enNotas=TB.vista==="notas"&&!!$("#nuS");
   const prim=`<div class="bmPrim">${BM_PRIM.filter(([k])=>!(enNotas&&k==="tareas")).map(([k,ic,l])=>it(k,ic,l,cnt[k]||"")).join("")}</div>`;
-  if(enNotas)return prim+`<div class="bmSubN"><div class="bmGh"><span class="bmPl">En Notas</span></div><div id="bmSlotN"></div></div>`+`<div class="bmG"><div class="bmGc">${it("colecciones","📓","Libretas (tarjetas)","")}${extra.join("")}${inf}${it("_clasica","↩️","Vista clásica de la Biblioteca","")}</div></div>`;
-  return`${prim}
+  const modo=`<div class="bmModoN"><div class="bmGh"><span class="bmPl">Ver como</span></div>${[["bib","📚","Biblioteca"],["mesa","🗂️","Mesa de trabajo"]].map(([k,ic,l])=>`<button type="button" class="bmI${BM.modo===k?" on":""}" data-bmmodo="${k}" aria-pressed="${BM.modo===k}"><span class="bmIc" aria-hidden="true">${ic}</span><span class="bmL">${l}</span></button>`).join("")}</div>`;
+  if(enNotas)return prim+modo+`<div class="bmSubN"><div class="bmGh"><span class="bmPl">En Notas</span></div><div id="bmSlotN"></div></div>`+`<div class="bmG"><div class="bmGc">${it("colecciones","📓","Libretas (tarjetas)","")}${extra.join("")}${inf}${it("_clasica","↩️","Vista clásica de la Biblioteca","")}</div></div>`;
+  return`${prim}${modo}
    ${grupo("lib","Libretas",LB.length,libs,`<button type="button" class="b s bmMasL" id="bmLibN" title="Nueva libreta" aria-label="Nueva libreta">＋</button>`)}
    ${grupo("etq","Etiquetas",ets.length,etq)}
    ${grupo("mas","Más","",mas)}`}
 function bmBindNav(nav){
   nav.querySelectorAll("[data-bm]").forEach(b=>b.onclick=()=>{const k=b.dataset.bm,i=k.indexOf(":");if(i>0)bmIr(k.slice(0,i),k.slice(i+1));else bmIr(k)});
+  nav.querySelectorAll("[data-bmmodo]").forEach(b=>b.onclick=()=>{bmModo(b.dataset.bmmodo);document.body.classList.remove("bmNavAb")});
   nav.querySelectorAll("[data-bmpl]").forEach(b=>b.onclick=()=>{const k=b.dataset.bmpl;bmLS("memphisBmPleg_"+k,b.getAttribute("aria-expanded")==="true"?"1":"0");bmNav()});
   const ln=nav.querySelector("#bmLibN");if(ln)ln.onclick=()=>{if(typeof renombrarLibNU==="function")renombrarLibNU("")};
   nav.querySelectorAll("[data-bmle]").forEach(b=>b.onclick=e=>{e.stopPropagation();if(typeof renombrarLibNU==="function")renombrarLibNU(b.dataset.bmle)});
@@ -83,7 +85,6 @@ function bmClasica(on){BM.on=on;bmLS("memphisBibShell",on?"1":"0");if(!on){["bm"
 function bmHeadHtml(){const m=BM.modo,nf=["todo","leer"].includes(TB.vista)?[TB.tipo&&!(TB.tipo==="referencia"&&bmSec()==="ref")?TB.tipo:"",TB.etq,TB.col,TB.vista==="leer"?"":TB.estado].filter(Boolean):[];
   return`<button type="button" class="b s bmMenu" id="bmMenu" aria-controls="bmNav" aria-expanded="${document.body.classList.contains("bmNavAb")}" title="Secciones" aria-label="Abrir secciones de la Biblioteca">☰</button>
    <div class="bmTit"><span class="small muted">Biblioteca</span><h2 id="bmH">${esc(bmTitulo())}</h2></div>
-   <div class="seg bmModo" role="group" aria-label="Modo de trabajo"><button type="button" title="Biblioteca: consulta amplia; el lector se abre al elegir" data-bmmodo="bib" class="${m==="bib"?"on":""}" aria-pressed="${m==="bib"}">📚<span class="bmML"> Biblioteca</span></button><button type="button" title="Mesa de trabajo: lista y lector/editor siempre a la vista" data-bmmodo="mesa" class="${m==="mesa"?"on":""}" aria-pressed="${m==="mesa"}">🗂️<span class="bmML"> Mesa de trabajo</span></button></div>
    <span class="sp"></span><button type="button" class="b s" id="bmCap" title="Pegar un enlace, DOI o idea">⚡<span class="bmML"> Captura</span></button><button type="button" class="b p" id="bmNuevo">＋ Nuevo</button>
    ${nf.length?`<div class="bmFil small"><span class="muted">Filtros activos:</span> ${nf.map(f=>`<span class="chip">${esc(f)}</span>`).join(" ")} <button type="button" class="b s" id="bmLimpia">✕ Limpiar filtros</button></div>`:""}`}
 function bmBindHead(h){h.querySelectorAll("[data-bmmodo]").forEach(b=>b.onclick=()=>bmModo(b.dataset.bmmodo));
@@ -182,23 +183,29 @@ window.addEventListener("load",()=>{const r=window.render;if(typeof r==="functio
   for(const sel of Object.values(MSH_NAV)){const n=$(sel);if(n&&!n.querySelector(".mshLat")){const bt=document.createElement("button");bt.type="button";bt.className="mshLat";bt.textContent="⇤ Lateral";bt.title="Ver las pestañas en un lateral (computador)";bt.onclick=ev=>{ev.stopPropagation();mshModo(true)};n.appendChild(bt)}}
   try{mshDecorar()}catch(e){}});
 // =====================================================================================================
-// Modos por módulo (solo presentación, preferencia local memphisModo_<módulo>):
+// Modos por módulo (solo presentación, no se guarda: al entrar se empieza por el resumen; las opciones están en el menú ☰ y en el lateral, bajo «Ver como»):
 //  · Diario: 🗓️ Agenda | ✍️ Mesa de escritura → las notas del diario en lista + editor (el mismo editor de Notas sobre
 //    las mismas entradas de S.diario, libreta virtual «📔 Nota diaria»).
 //  · Hogar: 🏠 Resumen | 🗂️ Tablero → las mismas actividades (filaHo, filtrosHo) en columnas Vencido/Pendiente/En curso/Hecho;
 //    el estado solo cambia con la casilla original (marcarHechoHo).
 //  · Salud: 🩺 Resumen | 📋 Mesa de historial → la ficha original (verS) se abre acoplada al lado, sin tapar la lista.
-// El selector solo aparece donde el modo hace algo.
+// «Ver como» solo aparece donde el modo hace algo.
 // =====================================================================================================
 const MODOS={
   dia:{secs:()=>["dia","semana","mes","anio"].includes(TD.vista),op:[["agenda","🗓️","Agenda"],["mesa","✍️","Mesa de escritura"]]},
   hog:{secs:()=>["linea","prox"].includes(HO.vista),op:[["resumen","🏠","Resumen"],["tablero","🗂️","Tablero"]]},
   sal:{secs:()=>["resumen","historial","perfiles","perfil"].includes(TS.vista),op:[["resumen","🩺","Resumen"],["mesa","📋","Mesa de historial"]]}};
-const modoDe=m=>{const M=MODOS[m];if(!M)return"";const v=bmLS("memphisModo_"+m);return M.op.some(o=>o[0]===v)?v:M.op[0][0]};
+// el modo no se guarda: al entrar a un módulo se empieza siempre por su resumen (Agenda/Resumen); el resto está en el menú ☰
+const MODO_SES={};let MODO_MOD="";
+const modoDe=m=>{const M=MODOS[m];if(!M)return"";const v=MODO_SES[m];return M.op.some(o=>o[0]===v)?v:M.op[0][0]};
+function mdElegir(m,k){MODO_SES[m]=k;document.body.classList.remove("mshAb");render();window.scrollTo(0,0)}
 function modoActivo(m){try{return typeof MOD!=="undefined"&&MOD===m&&!!S&&MODOS[m].secs()&&modoDe(m)}catch(e){return""}}
-function mdSelector(m){const M=MODOS[m],cur=modoDe(m);return`<div class="mdHead"><div class="seg mdModo" role="group" aria-label="Modo de trabajo">${M.op.map(([k,ic,l])=>`<button type="button" data-mdmodo="${k}" class="${cur===k?"on":""}" aria-pressed="${cur===k}">${ic} ${l}</button>`).join("")}</div></div>`}
-function mdPoner(m){const v=$("#view");if(!v||v.querySelector(".mdHead"))return;v.insertAdjacentHTML("afterbegin",mdSelector(m));
-  v.querySelectorAll("[data-mdmodo]").forEach(b=>b.onclick=()=>{bmLS("memphisModo_"+m,b.dataset.mdmodo);render();window.scrollTo(0,0)})}
+// opciones de modo dentro del lateral/cajón del módulo (no ocupan espacio en la página)
+function mdPoner(m){const n=mshNav();if(!n)return;n.querySelectorAll(".mdOpt").forEach(x=>x.remove());const M=MODOS[m],cur=modoDe(m);
+  const h=document.createElement("div");h.className="mdOpt mdOptH";h.textContent="Ver como";const ref=n.querySelector(".mshVolver,.mshLat");n.insertBefore(h,ref);
+  for(const [k,ic,l] of M.op){const b=document.createElement("button");b.type="button";b.className="mdOpt"+(cur===k?" mdOn":"");b.dataset.mdmodo=k;b.setAttribute("aria-pressed",String(cur===k));b.textContent=ic+" "+l;
+    b.onclick=ev=>{ev.stopPropagation();mdElegir(m,k)};n.insertBefore(b,ref)}}
+function mdQuitar(){document.querySelectorAll(".mdOpt").forEach(x=>x.remove())}
 // ---- Diario · Mesa de escritura
 const DMESA={prev:null};
 function dMesaEntrar(){if(!DMESA.prev)DMESA.prev={sec:NU.sec,lib:NU.lib,cls:NU.cls,id:NU.id,ses:NU.ses};if(NU.sec!=="lib"||NU.lib!==NU_DIA){NU.id=null;NU.ses=null}NU.sec="lib";NU.lib=NU_DIA;NU.cls="notas"}
@@ -225,10 +232,11 @@ window.addEventListener("load",()=>{
   const of=window.filtrarNU;if(typeof of==="function")window.filtrarNU=function(){if(DMESA.prev&&typeof MOD!=="undefined"&&MOD==="dia"){const s=NU.sec;NU.sec="todas";try{return of.apply(this,arguments).filter(x=>x.__dia)}finally{NU.sec=s}}return of.apply(this,arguments)};
   const ov=window.verS;if(typeof ov==="function")window.verS=function(){DOCK.req=modoActivo("sal")==="mesa";try{return ov.apply(this,arguments)}finally{DOCK.req=false}};
   const r=window.render;if(typeof r==="function")window.render=function(){
+    if(typeof MOD!=="undefined"&&MOD!==MODO_MOD){if(MODO_MOD&&MODOS[MOD])delete MODO_SES[MOD];MODO_MOD=MOD}
     const dm=modoActivo("dia")==="mesa";if(!dm)dMesaSalir();
     if(!(typeof MOD!=="undefined"&&MOD==="sal"&&modoDe("sal")==="mesa"))dockCerrar();
     const o=r.apply(this,arguments);
-    try{document.body.classList.toggle("dmesa",dm);
+    try{document.body.classList.toggle("dmesa",dm);mdQuitar();
       if(dm){dMesaEntrar();vNotasU();mdPoner("dia");const n=$("#nu");if(n&&!NU.id)n.dataset.panel="lista"}
       else if(modoActivo("hog")){if(modoDe("hog")==="tablero"){const f=document.querySelector("#view .hofil");if(f){while(f.nextSibling)f.nextSibling.remove();f.insertAdjacentHTML("afterend",tableroHo());bindHogar()}}mdPoner("hog")}
       else if(modoActivo("sal"))mdPoner("sal");

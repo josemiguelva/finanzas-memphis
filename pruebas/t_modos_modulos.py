@@ -12,7 +12,7 @@ async def c(pg,W):
   f0=await pg.evaluate(FOTO)
   # ---- Diario
   await pg.evaluate('()=>{irModulo("dia");TD.vista="dia";render()}'); await pg.wait_for_timeout(400)
-  check(await pg.evaluate('!!document.querySelector("#view .mdHead")&&!document.body.classList.contains("dmesa")&&!$("#nu")'),f'[{W}] Diario: por defecto la Agenda, con el selector de modo')
+  check(await pg.evaluate('!document.querySelector("#view .mdHead")&&!!document.querySelector("#tabsD [data-mdmodo=mesa]")&&!document.body.classList.contains("dmesa")&&!$("#nu")'),f'[{W}] Diario: se entra a la Agenda; los modos están en el menú, no en la página')
   await pg.evaluate('()=>document.querySelector("[data-mdmodo=mesa]").click()'); await pg.wait_for_timeout(500)
   t=await pg.evaluate('($("#nuLs")||{}).textContent||""')
   check(await pg.evaluate('document.body.classList.contains("dmesa")&&!!$("#nu")&&getComputedStyle($("#nuS")).display==="none"') and 'Zq nota del diario sin libreta' in t and 'Zq nota del diario con libreta' in t,f'[{W}] Mesa de escritura: todas las notas del diario en lista + editor')
@@ -22,8 +22,10 @@ async def c(pg,W):
   check(await pg.evaluate('S.diario.find(e=>e.id==="zq1").texto==="Zq nota del diario editada"&&S.diario.filter(e=>e.id==="zq1").length===1&&!$("#nu")'),f'[{W}] lo escrito se guarda en la misma entrada al volver a la Agenda')
   check(await pg.evaluate('NU.sec!=="lib"||NU.lib!=="📔 Nota diaria"'),f'[{W}] al salir, Notas de la Biblioteca recupera su sección')
   await pg.evaluate('()=>{TD.vista="buscar";render()}'); await pg.wait_for_timeout(300)
-  check(await pg.evaluate('!document.querySelector("#view .mdHead")'),f'[{W}] el selector no aparece donde no hace nada (Buscar)')
+  check(await pg.evaluate('!document.querySelector("[data-mdmodo]")'),f'[{W}] el selector no aparece donde no hace nada (Buscar)')
   f0=await pg.evaluate(FOTO)
+  await pg.evaluate('()=>{TD.vista="dia";irModulo("fin");render();irModulo("dia");render()}'); await pg.wait_for_timeout(300)
+  check(await pg.evaluate('!document.body.classList.contains("dmesa")&&!$("#nu")'),f'[{W}] al volver a entrar al Diario se empieza por la Agenda')
   # ---- Hogar
   await pg.evaluate('()=>{irModulo("hog");HO.vista="linea";render()}'); await pg.wait_for_timeout(400)
   await pg.evaluate('()=>document.querySelector("[data-mdmodo=tablero]").click()'); await pg.wait_for_timeout(400)
@@ -35,7 +37,7 @@ async def c(pg,W):
   await pg.evaluate('()=>document.querySelector(".hoCol [data-ho=zqh1]").click()'); await pg.wait_for_timeout(300)
   check(await pg.evaluate('$("#dlg").open&&!!$("#hoOk")'),f'[{W}] una tarjeta abre el editor original de Hogar'); await pg.evaluate('()=>cerrar()')
   await pg.evaluate('()=>{HO.vista="compras";render()}'); await pg.wait_for_timeout(300)
-  check(await pg.evaluate('!document.querySelector("#view .mdHead")&&!document.querySelector(".hoTab")'),f'[{W}] Compras sigue igual, sin selector')
+  check(await pg.evaluate('!document.querySelector("[data-mdmodo]")&&!document.querySelector(".hoTab")'),f'[{W}] Compras sigue igual, sin selector')
   # ---- Salud
   await pg.evaluate('()=>{irModulo("sal");TS.vista="historial";render()}'); await pg.wait_for_timeout(400)
   await pg.evaluate('()=>document.querySelector("[data-mdmodo=mesa]").click()'); await pg.wait_for_timeout(400)
@@ -47,7 +49,7 @@ async def c(pg,W):
     check(await pg.evaluate('(()=>{const r=document.querySelector("#view [data-s=zqs1]").getBoundingClientRect(),d=$("#dlg").getBoundingClientRect();return r.right<=d.left})()'),f'[{W}] la lista sigue visible junto a la ficha')
     await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
     check(await pg.evaluate('!$("#dlg").open&&!document.body.classList.contains("dlgDock")'),f'[{W}] Escape cierra la ficha acoplada')
-    await pg.evaluate('()=>{localStorage.setItem("memphisModo_sal","resumen");render();verS("zqs1")}'); await pg.wait_for_timeout(300)
+    await pg.evaluate('()=>{MODO_SES.sal="resumen";render();verS("zqs1")}'); await pg.wait_for_timeout(300)
     check(await pg.evaluate('$("#dlg").open&&!$("#dlg").classList.contains("dock")'),f'[{W}] en Resumen la ficha vuelve a ser la ventana de siempre')
     await pg.evaluate('()=>cerrar()')
   check(await pg.evaluate('JSON.stringify(S.salud.find(x=>x.id==="zqs1"))')!='null',f'[{W}] la ficha de salud sigue ahí')

@@ -586,3 +586,14 @@ Es solo presentación. Sigue el prototipo aprobado; su modelo de datos ficticio 
 - Salud · Mesa de historial: el selector solo aparece desde 1000 px, porque en pantallas chicas no cambiaba nada (reporte del propietario).
 - `t_lote1.py`: en celular abre primero el cajón ☰ antes de pulsar la pestaña «Lugares». Mismas comprobaciones. `t_shell_modulos.py` comprueba el cajón.
 - **Suite completa (98 pruebas, sobre mesa4):** 98 TODO OK.
+
+## «Ver como» dentro del menú (versión 2026.12.27-mesa5)
+- A pedido del propietario: los selectores de modo salen de la página y pasan al lateral (computador) y al cajón ☰ (celular), bajo «Ver como».
+  - Diario: Agenda / Mesa de escritura.
+  - Hogar: Resumen / Tablero.
+  - Salud: Resumen / Mesa de historial, solo desde 1000 px.
+  - Biblioteca: Biblioteca / Mesa de trabajo.
+- Los modos de Diario, Hogar y Salud ya no se guardan (se eliminó `memphisModo_*`). Al entrar a cada módulo se empieza por su resumen. El de la Biblioteca se sigue recordando (`memphisBibModo`).
+- Las opciones de modo son botones añadidos a la barra original con `stopPropagation`, para que el manejador de pestañas no los tome por una pestaña. Se marcan con `.mdOn`, no con `.on`, porque `syncTabs*` limpia esa clase.
+- Corrección visual: en el lateral común, los ítems del lateral de Notas quedan alineados a la izquierda. Antes el ícono y el texto se repartían el ancho.
+- **Suite completa (98 pruebas, sobre mesa5):** 97 TODO OK. t_marca falló una vez en `page.reload`, la inestabilidad ya conocida, y al repetirla dio TODO OK.
