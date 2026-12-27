@@ -597,3 +597,25 @@ Es solo presentación. Sigue el prototipo aprobado; su modelo de datos ficticio 
 - Las opciones de modo son botones añadidos a la barra original con `stopPropagation`, para que el manejador de pestañas no los tome por una pestaña. Se marcan con `.mdOn`, no con `.on`, porque `syncTabs*` limpia esa clase.
 - Corrección visual: en el lateral común, los ítems del lateral de Notas quedan alineados a la izquierda. Antes el ícono y el texto se repartían el ancho.
 - **Suite completa (98 pruebas, sobre mesa5):** 97 TODO OK. t_marca falló una vez en `page.reload`, la inestabilidad ya conocida, y al repetirla dio TODO OK.
+
+## ⋯ Menú de tareas (versión 2026.12.27-tareas1)
+- `tareas-menu.js` (nuevo): en cada fila de tarea hay un botón «⋯», y el mismo menú se abre con clic derecho o manteniendo presionado.
+  - Aplica a: Inicio («Tareas de hoy»), Diario › Tareas, proyectos, personas, tarjetas de tareas y de Hogar en la agenda (`.tarea-f`, `.it.hoag`, `.it[data-ho]`).
+  - Reutiliza el menú de contexto existente (`abrirMenu`, mediante el envoltorio de `menuPara`).
+- **Tareas completas (S.hogar):**
+  - Editar y Marcar hecha, con su casilla o con `marcarHechoHo`.
+  - Fecha rápida: Hoy, Mañana, Próxima semana (lunes) o Elegir fecha. Cambia `fecha` con `tocaHo` y `changed`.
+  - Aviso… y Mover a proyecto o Hogar abren el editor en ese campo.
+  - Borrar usa `borrarHo`, que confirma y ofrece deshacer.
+- **Subtareas:** Marcar hecha y Editar la tarea.
+- **Casillas «- [ ]» de notas:**
+  - Tocar el texto abre un editor pequeño que reescribe solo esa línea (`RE_TAREA` + `guardarVersion`, como `marcarTarea`). La fecha sigue escribiéndose en el texto.
+  - El menú también ofrece Abrir la nota de origen, Any.do, Convertir en tarea de proyecto (`accionesTk`) y Archivar.
+  - Las notas privadas solo ofrecen abrirlas.
+- **La casilla solo marca hecho:** queda más grande (22 px) y separada del texto.
+- El botón ⏰ «Recordar en Any.do» de las casillas pasa al menú ⋯. Sigue en la página, oculto, y el menú lo pulsa; así el texto conserva su ancho. 🗄 Archivar sigue visible.
+- Sin gestos de deslizar, por decisión del propietario.
+- Las actividades de Hogar sin ámbito conservan su menú de siempre (`accionesHo`); su «⋯» abre ese mismo menú.
+- **Datos:** solo los cambios que ya hacían las funciones originales (fecha, hecho, texto de la línea). Sin campos nuevos.
+- **Pruebas:** `t_tareas_menu.py` (nueva), a 1280 y 412 px. TODO OK.
+- **Suite completa (99 pruebas, sobre tareas1):** 99 TODO OK.

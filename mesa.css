@@ -140,3 +140,15 @@ body.msh header nav.mshNav>button.mdOpt.mdOn{background:color-mix(in srgb,var(--
 .bmModoN{padding:4px 0 6px;border-bottom:1px solid var(--line);margin-bottom:4px}
 #bmNav .nuS .nuS1{justify-content:flex-start!important;text-align:left!important;font-weight:400}#bmNav .nuS .nuS1.on{font-weight:600}#bmNav .nuS .nuS1>span{flex:1 1 auto!important;text-align:left!important}
 #bmNav .nuS .nuS1>span.icow,#bmNav .nuS .nuS1>.icow{flex:none!important;width:22px;display:inline-flex;justify-content:center}
+/* ---------- Tareas: casilla grande, «⋯» en cada fila ---------- */
+.tarea-f>input[type=checkbox],.it.hoag input[type=checkbox]{width:22px;height:22px;flex:none;margin:2px 8px 2px 2px;cursor:pointer;accent-color:var(--mod)}
+.tarea-f{position:relative}
+.tarea-f .tt{cursor:pointer}
+.tmMas{flex:none;border:0;background:none;color:var(--mut);font-size:20px;line-height:1;min-width:36px;min-height:36px;border-radius:8px;cursor:pointer;margin-left:4px}
+.tmMas:hover,.tmMas:focus-visible{background:var(--chip);color:var(--ink)}
+.tmMas:focus-visible{outline:2px solid var(--mod)}
+@media (hover:hover) and (pointer:fine){.tmMas{opacity:.35}.tarea-f:hover .tmMas,.it.hoag:hover .tmMas,.tmMas:focus-visible{opacity:1}}
+@media (max-width:640px){.tarea-f>.tmMas{margin-left:auto}.tarea-f:has(>.tmMas) .tt{flex-basis:calc(100% - 84px)}}
+@media (min-width:641px){.tarea-f>.tmMas{order:9}}
+/* «Recordar en Any.do» de las casillas pasa al menú ⋯ (sigue en la página, oculto, y el menú lo pulsa) */
+.tarea-f:has(>.tmMas) .tfa [data-tad]{display:none}
