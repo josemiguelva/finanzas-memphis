@@ -423,3 +423,32 @@ Propuesta de compatibilidad aprobada por el dueño. Campo nuevo opcional en cada
 - **Datos:** sin campos nuevos.
 - Versión 2026.12.26-ligar2.
 - **Pruebas:** `t_ligar_palabra.py` ampliada. Regresiones relacionadas TODO OK: tareas (5 pruebas), sugerir, quien, mencion_clic, hogar6 y teclado.
+
+## 🎙 Audio y 📷 foto rápidos con transcripción automática
+- **captura-rapida.js (nuevo, compartido por nota.html e index.html):**
+  - Graba al instante con MediaRecorder; cada ~5 s guarda un borrador. «Guardar» lo deja listo y lo verifica.
+  - Foto con la cámara. Toma la ubicación (GPS, con permiso).
+  - Guarda en la base de la ⚡ Nota rápida (`memphisNotas/pend`), cifrado con la llave pública de Memphis: AES-GCM por registro para los datos y para el archivo (`miv`/`mct`), y la llave envuelta con RSA-OAEP. Sin llave, igual que la nota de texto, queda sin cifrar en el teléfono hasta que Memphis la recoja.
+  - Responde «abierta» por BroadcastChannel mientras graba.
+- **nota.html / nota.js:** botones 🎙 y 📷. `?audio=1` y `?foto=1` empiezan solos (son los atajos del ícono).
+- **notarapida.js:** `abrirNota` descifra también el archivo. Las capturas de audio o foto pasan a `notaDeCaptura`. Solo se borran del teléfono después de `persist()`.
+- **audiorapido.js (nuevo):**
+  - `notaDeCaptura` crea una nota de la Agenda: fecha, hora, el adjunto, el lugar conocido más cercano (≤150 m) o un enlace a la ubicación, y «Transcripción pendiente».
+  - Cola de transcripción en este dispositivo (`localStorage memphisTrPend`).
+  - `procesarTrPend` transcribe al recoger las notas, al volver internet y cada 5 min. Pone título con la IA (tarea `titulo`), con respaldo en las primeras palabras, y un resumen si el texto pasa de 600 caracteres. No envía notas privadas y respeta la IA apagada.
+  - Entradas: «Audio rápido» y «Foto rápida» en el ＋; mantener presionado el ＋ o el micrófono de la nota del Inicio graba (tocarlo sigue siendo dictar).
+  - En Ajustes › ⚡ Nota rápida: interruptor de la transcripción automática (encendido), modelo de voz y «Transcribir ahora».
+- **IA (señalado aparte):** la transcripción automática de los audios rápidos es una excepción a «IA solo a pedido», aprobada por el dueño. Se apaga en Ajustes y va solo a su intermediario.
+- **transcribir.js:** el modelo de voz por defecto es Nova-3 (elección del dueño). Pide `&modelo=nova3`; un intermediario viejo lo ignora y usa Whisper. Whisper se puede elegir en Ajustes.
+- **tools/memphis-worker.js (versión 13):**
+  - `/ia` con tarea «titulo».
+  - `/transcribir?modelo=nova3` usa Deepgram Nova-3 y, si falla, Whisper.
+  - estado2.js pide la versión 13 (t_estado actualizado al número nuevo).
+- **Manifiestos:** atajo «Audio rápido» en manifest, marca y las 64 variantes. nota.webmanifest con «Audio rápido» y «Foto rápida».
+- **Datos:** sin campos nuevos.
+- Versión 2026.12.26-captura1.
+- **Pruebas:**
+  - `t_captura_rapida.py` (nueva; incluye nota.html con micrófono y ubicación falsos). TODO OK.
+  - Suite completa (antes de poner Nova-3 por defecto): 90 de 91 TODO OK.
+  - t_marca falla de forma intermitente en `page.reload`, igual que en las corridas seguidas anteriores (rec1, puerta1, ligar1); sola pasó 1 de 3 veces.
+  - Después de poner Nova-3 por defecto: t_captura_rapida, t_tareas_hice y t_estado TODO OK.

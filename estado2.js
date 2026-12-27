@@ -5,7 +5,7 @@
 //  · la prueba de respaldo, las notificaciones de ESTE dispositivo, registros dañados y planes compartidos.
 // Cada línea dice qué hacer. Lo rojo enciende el punto de Ajustes. No envía nada nuevo: solo pregunta /version a TU intermediario.
 // =====================================================================================================
-const WORKER_REQ=12,WORKER_POR={12:"compartir planes",11:"enlaces cortos de mapas",10:"buscar por significado",9:"leer recibos",8:"resumir",7:"transcribir"};
+const WORKER_REQ=13,WORKER_POR={13:"títulos de audios y voz Nova-3",12:"compartir planes",11:"enlaces cortos de mapas",10:"buscar por significado",9:"leer recibos",8:"resumir",7:"transcribir"};
 const EST2={px:null,pxT:0,integ:null};
 async function revisarIntermediario(forzar){const X=S&&S.calext;if(!X||!X.proxy||!X.clave){EST2.px={no:true};return EST2.px}// un fallo de red se guarda solo 5 min (antes 6 h): al abrir la app el teléfono a veces tarda en tener red
   if(!forzar&&EST2.px&&Date.now()-EST2.pxT<(EST2.px.err&&EST2.px.err!=="clave"?5*6e4:6*36e5))return EST2.px;

@@ -45,5 +45,10 @@ window.addEventListener("load",async()=>{
   const ya=()=>{clearTimeout(tmr);guardarBorrador().catch(()=>{})};document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")ya()});addEventListener("pagehide",ya);
   try{const bc=new BroadcastChannel("memphisNota");bc.onmessage=ev=>{const d=ev.data||{};if(d.pregunta&&document.visibilityState==="visible")bc.postMessage({abierta:1});
     if(Array.isArray(d.recibidas)){if(NR.id&&d.recibidas.includes(NR.id)){NR.id=null;NR.t=null}contar()}}}catch(e){}
-  addEventListener("online",contar);addEventListener("offline",contar);contar();$("#t").focus();
+  // 🎙 audio y 📷 foto rápidos (captura-rapida.js); ?audio=1 o ?foto=1 desde el atajo del ícono empiezan solos
+  const capOk=()=>{contar();est("✅ Guardado en este teléfono. Pasa a Memphis la próxima vez que la abras.","ok")};
+  if(typeof capAudio==="function"){$("#capA").onclick=()=>capAudio({alTerminar:capOk});$("#capF").onclick=()=>{const tx=$("#t").value.trim();capFoto({texto:tx,alTerminar:()=>{if(tx){$("#t").value="";if(NR.id){const id=NR.id;NR.id=null;NR.t=null;tx2(id)}}capOk()}})}}
+  function tx2(id){tx("readwrite",st=>st.delete(id)).catch(()=>{})}
+  const qp=new URLSearchParams(location.search);if(qp.get("audio")&&typeof capAudio==="function")capAudio({alTerminar:capOk});else if(qp.get("foto")&&typeof capFoto==="function")capFoto({alTerminar:capOk});
+  addEventListener("online",contar);addEventListener("offline",contar);contar();if(!/[?&](audio|foto)=/.test(location.search))$("#t").focus();
   if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})});

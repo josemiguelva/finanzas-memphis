@@ -35,7 +35,7 @@ function botonDictar(ancla,el,donde){if(!ancla||!el||ancla.parentElement&&ancla.
 
 // ---------------------------------------------------------------- transcribir un audio guardado
 async function transcribirBytes(bytes,mime){if(typeof iaOn==="function"&&!iaOn())throw new Error("La IA está apagada (Ajustes › ✨ IA).");if(!trListo())throw new Error("Para transcribir hace falta tu intermediario de Cloudflare (Ajustes › Conexiones), con Workers AI activado.");
-  const X=S.calext,r=await fetch(X.proxy+"/transcribir?lang=es",{method:"POST",headers:{"X-Memphis-Clave":X.clave,"Content-Type":mime||"audio/webm"},body:bytes});
+  const X=S.calext,mod=(()=>{try{return localStorage.getItem("memphisTrModelo")||"nova3"}catch(e){return"nova3"}})(),r=await fetch(X.proxy+"/transcribir?lang=es"+(mod==="nova3"?"&modelo=nova3":""),{method:"POST",headers:{"X-Memphis-Clave":X.clave,"Content-Type":mime||"audio/webm"},body:bytes});
   if(r.status===501)throw new Error("Falta activar Workers AI en tu intermediario: en Cloudflare, Worker › Configuración › Vinculaciones › Agregar › Workers AI, con el nombre AI. Y actualiza el código del Worker a la versión 7.");
   if(r.status===404)throw new Error("Tu intermediario es de una versión anterior: pega el código nuevo (versión 7) y agrega la vinculación Workers AI con el nombre AI.");
   if(!r.ok)throw new Error((await r.text()).slice(0,200)||"No se pudo transcribir");const j=await r.json();return String(j.text||"").trim()}

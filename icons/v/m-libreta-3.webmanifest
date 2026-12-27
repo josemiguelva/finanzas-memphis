@@ -58,6 +58,18 @@
  "id": "../../",
  "shortcuts": [
   {
+   "name": "Audio rápido",
+   "short_name": "Audio",
+   "url": "../../nota.html?audio=1",
+   "icons": [
+    {
+     "src": "../../icons/icon-192.png",
+     "sizes": "192x192",
+     "type": "image/png"
+    }
+   ]
+  },
+  {
    "name": "Anotar gasto",
    "short_name": "Gasto",
    "url": "../../?ir=gasto",

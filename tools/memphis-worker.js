@@ -218,6 +218,7 @@ export default {
       const hoy = /^\d{4}-\d\d-\d\d$/.test(b.hoy || "") ? b.hoy : new Date().toISOString().slice(0, 10);
       const P = {
         extraer: `Hoy es ${hoy}. Te doy un texto en español (a menudo la transcripción de una nota de voz). Saca SOLO lo accionable o registrable: tareas por hacer, citas o eventos, gastos o pagos hechos, síntomas o asuntos de salud. Para cada uno escribe una frase corta en español, en primera persona, como la anotaría la persona, conservando EXACTAMENTE las fechas, horas, montos, lugares y nombres como se dijeron (por ejemplo «mañana a las 9», «el viernes», «25 mil»). No inventes nada que no esté en el texto, no repitas ideas y no incluyas saludos ni comentarios. Máximo 10. Responde solo JSON: {"items":[{"tipo":"tarea|evento|gasto|salud","frase":"..."}]}. Si no hay nada, {"items":[]}.`,
+        titulo: `Escribe un título corto en español (de 3 a 8 palabras) para esta nota, que es la transcripción de un audio que la persona se grabó para acordarse de algo. Di lo esencial: qué hay que hacer o qué pasó (por ejemplo «Enviar correo a la coordinadora sobre notas»). Sin comillas, sin punto final, sin explicaciones: responde solo el título.`,
         resumir: `Resume en español el siguiente texto en 2 a 5 viñetas cortas (cada una empieza con «- »), con lo esencial: decisiones, datos, fechas y pendientes. No inventes. Responde solo las viñetas.` };
       if (b.tarea === "vectores") { const T = (Array.isArray(b.textos) ? b.textos : []).slice(0, 40).map(t => String(t || "").slice(0, 2500)); if (!T.length) return no(400, "Sin textos");
         try { const r = await env.AI.run("@cf/baai/bge-m3", { text: T }); return json({ v: (r && r.data) || [] }) } catch (e) { return no(502, "La IA no respondió: " + String(e && e.message || e).slice(0, 200)) } }
@@ -240,6 +241,11 @@ export default {
       const buf = await req.arrayBuffer(); if (!buf.byteLength) return no(400, "Audio vacío"); if (buf.byteLength > 15e6) return no(413, "El audio es muy largo (máx. 15 MB, unos 60 minutos de nota de voz)");
       const b = new Uint8Array(buf); let bin = ""; for (let i = 0; i < b.length; i += 0x8000) bin += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
       const lang = /^[a-z]{2}$/.test(u.searchParams.get("lang") || "") ? u.searchParams.get("lang") : "es";
+      // modelo=nova3: Deepgram Nova-3 (más preciso, de pago por minuto); si falla, Whisper
+      if (u.searchParams.get("modelo") === "nova3") { try { const ct = /^audio\/[\w.+-]+$/.test((req.headers.get("Content-Type") || "").split(";")[0]) ? req.headers.get("Content-Type").split(";")[0] : "audio/webm";
+          const r = await env.AI.run("@cf/deepgram/nova-3", { audio: { body: new Response(buf).body, contentType: ct }, language: lang, punctuate: true, smart_format: true });
+          const alt = r && r.results && r.results.channels && r.results.channels[0] && r.results.channels[0].alternatives && r.results.channels[0].alternatives[0];
+          const text = String((alt && alt.transcript) || "").replace(/\s+/g, " ").trim(); if (text) return json({ text, modelo: "nova3", dur: (r.metadata && r.metadata.duration) || 0 }) } catch (e) {} }
       try { const r = await env.AI.run("@cf/openai/whisper-large-v3-turbo", { audio: btoa(bin), language: lang, vad_filter: true });
         const text = String((r && (r.text || (Array.isArray(r.segments) ? r.segments.map(x => x.text).join(" ") : ""))) || "").replace(/\s+/g, " ").trim();
         return json({ text, dur: (r && r.transcription_info && r.transcription_info.duration) || 0 }) }
@@ -292,7 +298,7 @@ export default {
       const ruta = u.pathname.slice(4);
       if (!/^[\w./-]{1,300}$/.test(ruta) || ruta.includes("..")) return no(400, "Ruta no válida");
       destino = new URL(`https://api.telegram.org/file/bot${bot}/${ruta}`);
-    } else if (u.pathname === "/version") return json({ v: 12, comp: true, avisos: !!env.AVISOS, push: true, ai: !!env.AI, ia: true });
+    } else if (u.pathname === "/version") return json({ v: 13, comp: true, avisos: !!env.AVISOS, push: true, ai: !!env.AI, ia: true });
     else return no(404, "No existe");
     const r = await fetch(destino.href, { headers: { "User-Agent": "Memphis" }, redirect: "follow", cf: { cacheTtl: 0 } });
     const h = new Headers(cors);
