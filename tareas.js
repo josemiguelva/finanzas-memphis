@@ -189,3 +189,17 @@ window.addEventListener("load",()=>{
   const sp=supPendientes;supPendientes=function(modo){const L=sp(modo);if(typeof MOD==="undefined"||MOD!=="dia"||!TAR.filtro)return L;const f=TAR.filtro;
     return L.filter(x=>{const a=x.amb||"";return f==="hog"?!a:f==="per"?a==="per":f==="tra"?a==="tra":f==="proy"?a.startsWith("proy:"):true})};
 });
+// =====================================================================================================
+// Personas en las tareas (el editor único de tareas): @ y sugerencias en el título y la nota, y la ficha de cada persona muestra sus tareas
+// =====================================================================================================
+if(typeof CAMPOS_ESC!=="undefined")for(const k of ["hoTit","hoNota"])if(!CAMPOS_ESC.includes(k))CAMPOS_ESC.push(k);
+// al guardar una tarea, las personas nuevas mencionadas con @[…] quedan como fichas (igual que en las notas)
+document.addEventListener("click",ev=>{const b=ev.target.closest&&ev.target.closest("#dlgF button.p");if(!b||!$("#hoSubs")||typeof asegurarFichas!=="function")return;
+  try{asegurarFichas((($("#hoTit")||{}).value||"")+" "+(($("#hoNota")||{}).value||""))}catch(e){}},true);
+function tareasDePersona(f){const ks=new Set([f.nombre,...(f.alias||[])].map(claveF));const es=n=>ks.has(claveF(n))||(typeof fichaDe==="function"&&fichaDe(n,"persona")===f);
+  return(S.hogar||[]).filter(x=>(x.personas||[]).some(es)||(x.resp||[]).some(es)||(x.subs||[]).some(s=>s.resp&&es(s.resp))||menciones((x.titulo||"")+" "+(x.nota||"")).some(m=>m.tipo==="persona"&&es(m.nombre)))}
+window.addEventListener("load",()=>{const vf=window.vFichas;if(typeof vf!=="function")return;
+  window.vFichas=function(){const h=vf.apply(this,arguments);try{const f=(S.fichas||[]).find(y=>y.id===TD.ficha);if(!f||f.tipo!=="persona")return h;const T=tareasDePersona(f);if(!T.length)return h;
+    const P=T.filter(x=>!x.hecho).sort((a,b)=>((a.fecha||"9")+a.hora).localeCompare((b.fecha||"9")+b.hora)),H=T.filter(x=>x.hecho).sort((a,b)=>String(b.hechoEn).localeCompare(String(a.hechoEn))).slice(0,10);
+    return h+`<div class="card" id="tarPer"><h2 style="margin:0 0 6px">✅ Tareas con ${esc(f.nombre)} <span class="small muted">${P.length}</span></h2>${P.map(filaSuper).join("")||'<p class="small muted">Sin tareas pendientes.</p>'}
+      ${H.length?`<details><summary class="small">Hechas recientes (${H.length})</summary>${H.map(x=>`<div class="tarea-f hecha"><span class="tt click" data-stv="${esc(x.id)}">${esc(x.titulo)}</span><span class="tfa"><span class="small muted">${x.hechoEn?esc(fechaCorta(String(x.hechoEn).slice(0,10))):""}</span></span></div>`).join("")}</details>`:""}</div>`}catch(e){console.warn(e);return h}}});

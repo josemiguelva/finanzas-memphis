@@ -78,16 +78,16 @@ window.addEventListener("load",()=>{
 // escribir @ (teclado físico o del celular) con una palabra seleccionada
 document.addEventListener("beforeinput",ev=>{const el=ev.target;if(ev.inputType!=="insertText"||ev.data!=="@"||!el||typeof CAMPOS_ESC==="undefined"||!CAMPOS_ESC.includes(el.id))return;if(el.selectionEnd>el.selectionStart&&arrobaSel(el))ev.preventDefault()},true);
 // ---- sugerencias de personas también en las notas completas (Agenda y Salud): chips debajo del texto, nada se escribe hasta tocarlos
-const LIGPS={x:new Set(),t:0};
+const LIGPS={x:new Set(),t:0};const LIGP_CAMPOS=["deX","seX","hoNota","hoTit"];
 function lpYaMencionada(f,txt){return menciones(txt).some(m=>m.tipo==="persona"&&fichaDe(m.nombre,"persona")===f)}
-function sugEd(el){if(!el||!["deX","seX"].includes(el.id)||typeof perDetect!=="function")return;const txt=el.value;let box=document.getElementById("lpEd_"+el.id);
+function sugEd(el){if(!el||!LIGP_CAMPOS.includes(el.id)||typeof perDetect!=="function")return;const txt=el.value;let box=document.getElementById("lpEd_"+el.id);
   const G=perDetect(txt).filter(g=>!LIGPS.x.has(g.k)&&reNombre(g.k).test(txt)&&!g.fichas.some(f=>lpYaMencionada(f,txt))).slice(0,6);
   if(!G.length){if(box)box.remove();return}
   if(!box){box=document.createElement("div");box.id="lpEd_"+el.id;box.className="lp-ed small";el.insertAdjacentElement("afterend",box)}
   box.innerHTML=`<span class="muted">¿Ligar?</span> `+G.map(g=>{const m=txt.match(reNombre(g.k)),w=m?m[2]:g.k;
     return g.fichas.length===1?`<span class="lp-c"><button type="button" class="b s" data-lpg="${esc(g.k)}" data-lpf="${esc(g.fichas[0].id)}" title="Ligar «${esc(w)}» con ${esc(g.fichas[0].nombre)}">👤 ${esc(w)} → ${esc(g.fichas[0].nombre)}</button><button type="button" class="b s" data-lpx="${esc(g.k)}" title="Ignorar aquí">✕</button><button type="button" class="b s" data-lpno="${esc(g.fichas[0].id)}" title="No sugerir más a ${esc(g.fichas[0].nombre)}">🚫</button></span>`
       :`<span class="lp-c">👤 ${esc(w)} → ¿cuál? ${g.fichas.map(f=>`<button type="button" class="b s" data-lpg="${esc(g.k)}" data-lpf="${esc(f.id)}" data-lpamb="1">${esc(f.nombre)}</button>`).join("")}<button type="button" class="b s" data-lpx="${esc(g.k)}" title="Ignorar aquí">✕</button></span>`}).join(" ")}
-document.addEventListener("input",ev=>{const el=ev.target;if(!el||!["deX","seX"].includes(el.id))return;clearTimeout(LIGPS.t);LIGPS.t=setTimeout(()=>sugEd(el),350)});
+document.addEventListener("input",ev=>{const el=ev.target;if(!el||!LIGP_CAMPOS.includes(el.id))return;clearTimeout(LIGPS.t);LIGPS.t=setTimeout(()=>sugEd(el),350)});
 document.addEventListener("mousedown",ev=>{const b=ev.target.closest&&ev.target.closest(".lp-ed button");if(b)ev.preventDefault()},true);
 document.addEventListener("click",ev=>{const b=ev.target.closest&&ev.target.closest(".lp-ed button");if(!b)return;ev.preventDefault();const box=b.closest(".lp-ed"),el=document.getElementById(box.id.slice(5));if(!el)return;
   if(b.dataset.lpx){LIGPS.x.add(b.dataset.lpx);sugEd(el);return}

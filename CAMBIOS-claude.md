@@ -414,3 +414,12 @@ Propuesta de compatibilidad aprobada por el dueño. Campo nuevo opcional en cada
 - **Datos:** solo se agregan alias a las fichas (campo existente, máximo 20). No hay campos nuevos.
 - Versión 2026.12.26-ligar1.
 - **Pruebas:** `t_ligar_palabra.py` (nueva). Suite completa: 89 de 90 TODO OK en la corrida seguida. t_marca no dio resultado en esa corrida y pasa sola (TODO OK).
+
+## Personas en el editor único de tareas
+- **tareas.js:**
+  - El título y la nota de cualquier tarea (`hoTit` y `hoNota`, en todos los ámbitos) tienen @, la opción de ligar la palabra seleccionada y los chips de sugerencias (`LIGP_CAMPOS` en sugerir.js).
+  - Al guardar, `asegurarFichas` crea las personas nuevas mencionadas, como en las notas.
+  - La ficha de una persona muestra «✅ Tareas con…» (pendientes y hechas recientes): tareas que la mencionan, la tienen como persona o responsable, o la tienen como responsable de una subtarea.
+- **Datos:** sin campos nuevos.
+- Versión 2026.12.26-ligar2.
+- **Pruebas:** `t_ligar_palabra.py` ampliada. Regresiones relacionadas TODO OK: tareas (5 pruebas), sugerir, quien, mencion_clic, hogar6 y teclado.
