@@ -22,11 +22,21 @@ const RE_PIDE_REC=/\b(recuerdame|recuerdeme|recordarme|recordarmelo|recordarlo|r
 function sacarRecordatorio(t){t=String(t||"");const P=t.split(/(?<=[.!?;\n])\s*/);
   for(let i=0;i<P.length;i++){const c=P[i];if(!RE_PIDE_REC.test(normK(c)))continue;let r=null;
     const ra=typeof relAhora==="function"?relAhora(c):null;if(ra&&!/\bhace\b/.test(normK(c)))r={fecha:ra.fecha,hora:ra.hora};
-    if(!r){const x=leerCuando(c,hoyISO(),{modo:"futuro"});if(x.encontrado&&x.fecha&&(x.fecha>hoyISO()||x.hora))r={fecha:x.fecha,hora:x.hora||""}}
+    if(!r){const x=leerCuando(c,hoyISO(),{modo:"futuro"});if(x.encontrado&&(x.fecha||x.hora)){ // «recuérdame a las 5 pm» trae solo la hora: hoy, o mañana si ya pasó
+        let f=x.fecha||hoyISO();if(!x.fecha&&x.hora&&typeof ahoraHM==="function"&&x.hora<=ahoraHM())f=masDias(hoyISO(),1);if(f>hoyISO()||x.hora)r={fecha:f,hora:x.hora||""}}}
     if(!r)continue;const mt=c.match(/(\b(si no( lo hace| lo hacen| me responde| llega)?,?\s*)?)(recu[eé]rd[ae]me|recordarme(lo)?|recordarlo|recordar|av[ií]sa(me|rme)|al[eé]rta(me)?|(pon(er)?(me)? )?(una )?alarma|recordatorio)\b[^.!?;\n]*/i);
     const quitar=mt?mt[0]:c,limpio=c.replace(quitar,"").replace(/[,\s]+$/,"").trim();
-    const prev=(P[i-1]||"").trim(),txt=(limpio.length>=12?limpio:prev||limpio||c).replace(/[.;]+$/,"").slice(0,200);
+    const prev=(P[i-1]||"").trim(),txt=limpiarRecTxt(limpio.length>=12?limpio:prev||limpio||c).slice(0,200);
     const resto=t.replace(quitar,"").replace(/\s{2,}/g," ").replace(/\s+([.,;])/g,"$1").replace(/,\s*\./g,".").trim();return{fecha:r.fecha,hora:r.hora,frase:quitar,resto:resto||t,txt}}return null}
+// el texto del aviso sin «recuérdame» ni la fecha: «recuérdame mañana pagar el agua» → «Pagar el agua»
+function limpiarRecTxt(t){const o=String(t||"");let s=o.replace(/\b(si no( lo hace| lo hacen| me responde| llega)?,?\s*)?(recu[eé]rd[ae]me(lo)?|recordarme(lo)?|recordarlo|av[ií]sa(me|rme)|al[eé]rta(me)?|(pon(er)?(me)? )?(una )?alarma|recordatorio:?)\b/gi," ")
+    .replace(/\b(en|dentro de)\s+(\d+|un|una|media|dos|tres|cuatro|cinco|seis|diez|quince|veinte|treinta|cuarenta)\s*(y media\s*)?(min(uto)?s?|m|h|horas?|d[ií]as?|semanas?|mes(es)?)\b/gi," ")
+    .replace(/\b(pasado mañana|pasado manana|mañana|manana|hoy|esta (tarde|noche|mañana|manana)|en la (tarde|noche|mañana|manana))\b/gi," ")
+    .replace(/\b((el|este|el pr[oó]ximo)\s+)?(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)\b/gi," ")
+    .replace(/\ba\s+las?\s+\d{1,2}([:.]\d\d)?\s*(am|pm|a\.\s?m\.|p\.\s?m\.|de la (mañana|manana|tarde|noche))?/gi," ")
+    .replace(/\b(el\s+)?\d{1,2}\s+de\s+(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)\b/gi," ")
+    .replace(/\s{2,}/g," ").replace(/^[\s,;:.-]*(que|de|para|y)?\s+/i,"").replace(/^[\s,;:.-]+|[\s,;:.-]+$/g,"").trim();
+  if(s.length<3)s=o.replace(/[.;]+$/,"").trim();return s.charAt(0).toUpperCase()+s.slice(1)}
 const RE_PASADO_E=/\b(fui|fue|fuimos|tuve|tuvimos|hubo|estuve|estuvimos|quedo|quedamos|dijo|asisti|asistimos|termino|acabo|hablamos|hable|llego|llegue|salio|sali)\b/;
 const empiezaConFecha=t=>{const c=String(t||"").trim().slice(0,40);const x=leerCuando(c,hoyISO(),{modo:"pasado"});return x.encontrado&&/^(hoy|ayer|anteayer|el |la |esta |este |anoche|manana|mañana|lunes|martes|miercoles|miércoles|jueves|viernes|sabado|sábado|domingo|\d)/i.test(c)};
 const fechaBonitaE=(f,h)=>{const d=dDe(f);return d.toLocaleDateString("es-CO",{weekday:"short",day:"numeric",month:"short"})+(h?" "+h:"")};
@@ -83,7 +93,8 @@ window.addEventListener("load",()=>{
     bindChips("iq",INI2.st,"iq",()=>window.previewI());return o};
   const gi=window.guardarI;if(typeof gi==="function")window.guardarI=function(abrir){if(INI.busca)return gi.apply(this,arguments);const q=$("#iq");if(q)q.value=sinComillas(q.value);
     const o=window.previewI();const n0=(S.diario||[]).length,st=INI2.st;const r=gi.apply(this,arguments);const e=(S.diario||[]).length>n0?S.diario[S.diario.length-1]:null;
-    if(e&&o){if(o.tipo==="nota"&&!o.fecha&&e.fecha!==hoyISO()){e.fecha=hoyISO();e.hora=ahoraHM()}if(typeof e.lugar!=="string")e.lugar=(e.lugar&&e.lugar.nombre)||"";aplicarAEntrada(e,{...o,lug:o._lug},st);if(o.rec&&st.rec!==false)aviso("⏰ Recordatorio creado para "+fechaBonitaE(o.rec.fecha,o.rec.hora||"08:00"));render()}
+    if(e&&o){if(o.tipo==="nota"&&!o.fecha&&e.fecha!==hoyISO()){e.fecha=hoyISO();e.hora=ahoraHM()}
+      if(o.rec&&o.tipo==="nota"&&!empiezaConFecha(o.t)){e.fecha=hoyISO();e.hora=ahoraHM()}if(typeof e.lugar!=="string")e.lugar=(e.lugar&&e.lugar.nombre)||"";aplicarAEntrada(e,{...o,lug:o._lug},st);if(o.rec&&st.rec!==false)aviso("⏰ Recordatorio creado para "+fechaBonitaE(o.rec.fecha,o.rec.hora||"08:00"));render()}
     INI2.st=nuevoEst();INI2.t="";return r};
 });
 // ---------------------------------------------------------------- Editor de notas y actividades

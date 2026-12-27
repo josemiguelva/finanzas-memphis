@@ -34,7 +34,10 @@ async function recogerNotas(){if(!S||NRM.ocupado||(typeof SUF_P!=="undefined"&&S
       if((o.tipo==="audio"||o.tipo==="foto")&&o.__media){if(typeof notaDeCaptura==="function"&&await notaDeCaptura(o,idN,r.estado==="borrador")){rec.set(r.id,r.act||Date.now());hechas.push(r.id);n++}continue}
       if(!texto){hechas.push(r.id);continue}
       const fecha=new Date(o.t||r.t||Date.now()).toISOString(),bor=r.estado==="borrador"?"📝 (borrador recuperado)\n":"";
-      if(o.dest==="diario"&&!bor){const d=new Date(o.t||Date.now());(S.diario=S.diario||[]).push({id:idN,tipo:"nota",titulo:"",texto,fecha:diaLocal(fecha),hora:String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"),horaFin:"",fechaFin:"",todoDia:false,lugar:"",alertas:[],adjuntos:[],enlaces:[],creado:fecha,editado:"",fijado:false,versiones:[]})}
+      // «recuérdame…/avísame en…» en la nota rápida: queda como nota de hoy con su ⏰ recordatorio (si fuera a la Bandeja, no avisaría)
+      const rq=!bor&&(o.dest==="diario"||o.dest==="bandeja"||!o.dest)&&typeof sacarRecordatorio==="function"?sacarRecordatorio(texto):null;
+      if(rq&&rq.fecha>=hoyISO()){const d=new Date(o.t||Date.now());(S.diario=S.diario||[]).push({id:idN,tipo:"nota",titulo:"",texto,fecha:diaLocal(fecha),hora:String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"),horaFin:"",fechaFin:"",todoDia:false,lugar:"",alertas:[],adjuntos:[],enlaces:[],creado:fecha,editado:"",fijado:false,versiones:[],recs:[{id:"r"+Date.now().toString(36)+n,fecha:rq.fecha,hora:rq.hora||"",txt:rq.txt,hecho:false}]})}
+      else if(o.dest==="diario"&&!bor){const d=new Date(o.t||Date.now());(S.diario=S.diario||[]).push({id:idN,tipo:"nota",titulo:"",texto,fecha:diaLocal(fecha),hora:String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"),horaFin:"",fechaFin:"",todoDia:false,lugar:"",alertas:[],adjuntos:[],enlaces:[],creado:fecha,editado:"",fijado:false,versiones:[]})}
       else if((o.dest==="hogar"||o.dest==="compras")&&!bor)await aBandeja({de:"rapida",texto:(o.dest==="hogar"?"hogar: ":"🛒 ")+texto,fecha});
       else await aBandeja({id:idN,de:"rapida",titulo:o.dest==="gasto"?"💰 Gasto":"",texto:bor+texto,fecha});
       rec.set(r.id,r.act||Date.now());hechas.push(r.id);n++}

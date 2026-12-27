@@ -465,3 +465,29 @@ Propuesta de compatibilidad aprobada por el dueño. Campo nuevo opcional en cada
 - **Datos y cifrado:** sin cambios.
 - Versión 2026.12.27-privadas1.
 - **Pruebas:** `t_privadas_ver.py` (nueva). Regresiones TODO OK: editor0, relaciones, biblio4, vinculos_b, tareas_editor y vista.
+
+## 🔁 Suscripciones (software, streaming, nube)
+- **suscripciones.js (nuevo).** Se apoya en los Recurrentes de tipo «Suscripción», **sin campos nuevos**:
+  - **Renovación:** `auto=true` se renueva sola; `auto=false` hay que volver a pagar.
+  - **Prueba gratis:** una entrada del `historial` con valor 0 y nota «🎁 Prueba gratis» hasta el día antes del primer cobro (`inicio`).
+  - **Cancelada:** `fin` es el último día con servicio, y la nota lleva «Cancelada el …».
+  - Al guardar un gasto nuevo de software o de un servicio conocido aparece «¿Es una suscripción?». El diálogo pregunta si se renueva sola, si hay que volver a pagar o si es una prueba; el plan; el valor; la fecha y los días de aviso. Crea el recurrente ligado al pago (`recId`) y copia `div`.
+  - `suscCancelar` propone que siga activa hasta el día antes de la próxima renovación.
+  - Tarjeta «Mis suscripciones» al inicio de Recurrentes: costo al mes y al año, próximos 30 días, subidas de precio, en otra moneda, canceladas, cobros después de cancelar y posibles suscripciones no anotadas. «No es» se guarda en `localStorage memphisSuscNo`.
+- **avisos.js:** textos propios para suscripciones (se renueva sola / vence: paga / termina la prueba) y un aviso extra con los días elegidos.
+- **Pruebas:** `t_suscripciones.py` (nueva). TODO OK.
+
+## ⏰ Recordatorios al escribir «recuérdame / avísame en…»
+- **escritura.js:**
+  - `sacarRecordatorio`: «recuérdame a las 5 pm …» (solo la hora) ya crea el recordatorio; antes no se creaba. Usa hoy, o mañana si esa hora ya pasó.
+  - `limpiarRecTxt`: el texto del aviso queda sin «recuérdame» ni la fecha («recuérdame mañana pagar el agua» → «Pagar el agua»).
+  - En Inicio, una nota con recordatorio queda con la hora en que se escribió, no con la del aviso.
+- **notarapida.js:** una nota rápida (nota.html) con «recuérdame / avísame en…» queda como nota de hoy con su ⏰. Antes iba a la Bandeja y no avisaba.
+- **audiorapido.js:** si en el audio se dice «recuérdame…», al transcribirse se crea el ⏰.
+- **Datos:** usa `recs` de las entradas del Diario, que ya existía.
+- **Pruebas:** `t_recordatorio_inicio.py` (nueva). TODO OK.
+
+## Pruebas y versión
+- `t_privadas_ver.py`: espera la llave del PIN con predicados de función. La versión anterior usaba texto, que la CSP rechaza, y fallaba en la corrida seguida. Ahora pasó 3 de 3 veces.
+- Suite completa: 92 de 94 TODO OK. Las dos que no dieron resultado fueron t_privadas_ver (ya corregida) y t_marca (intermitente en `page.reload`, como en corridas anteriores).
+- Versión 2026.12.27-susc1.

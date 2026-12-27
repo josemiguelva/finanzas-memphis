@@ -41,6 +41,8 @@ async function procesarTrPend(){if(TRP.on||!S||!navigator.onLine||!trRapidaOn())
       const bloque=txt?"> 🎙️ "+txt.replace(/\s*\n+\s*/g," "):"> 🎙️ _No se entendió nada en el audio._",t0=String(e.texto||"");
       e.texto=t0.includes(TR_PEND)?t0.replace(TR_PEND,bloque):(t0.replace(/\s*$/,"")+(t0.trim()?"\n\n":"")+bloque);a.trans=1;
       if(txt){if(!e.titulo)e.titulo=await tituloAudio(txt);
+        // «recuérdame…/avísame en…» dicho en el audio: ⏰ recordatorio en la nota
+        try{const rq=typeof sacarRecordatorio==="function"?sacarRecordatorio(txt):null;if(rq&&(rq.fecha>hoyISO()||rq.fecha===hoyISO()&&(!rq.hora||rq.hora>ahoraHM())))e.recs=[...(e.recs||[]),{id:"r"+Date.now().toString(36),fecha:rq.fecha,hora:rq.hora||"",txt:rq.txt,hecho:false}]}catch(x){}
         if(txt.length>600)try{const r=String((await iaPedir("resumir",txt)).texto||"").trim();if(r)e.texto="> ✨ **Resumen**\n"+r.split("\n").filter(l=>l.trim()).map(l=>"> "+l.trim()).join("\n")+"\n\n"+e.texto}catch(x){}}
       e.editado=new Date().toISOString();Q=Q.filter(x=>x!==p);hechos++}}
   finally{trpGuardar(Q);TRP.on=false;if(hechos){changed();if(typeof render==="function")render();aviso(`📝 ${hechos} audio${hechos>1?"s":""} transcrito${hechos>1?"s":""}`)}}return hechos}
