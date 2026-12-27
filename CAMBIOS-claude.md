@@ -491,3 +491,52 @@ Propuesta de compatibilidad aprobada por el dueño. Campo nuevo opcional en cada
 - `t_privadas_ver.py`: espera la llave del PIN con predicados de función. La versión anterior usaba texto, que la CSP rechaza, y fallaba en la corrida seguida. Ahora pasó 3 de 3 veces.
 - Suite completa: 92 de 94 TODO OK. Las dos que no dieron resultado fueron t_privadas_ver (ya corregida) y t_marca (intermitente en `page.reload`, como en corridas anteriores).
 - Versión 2026.12.27-susc1.
+
+## 📓 Libretas y sublibretas en toda la Biblioteca (rama `feat/biblioteca-mesa`, commit 7af36f1)
+- Lo visible dice «Libreta» en vez de «Colección». Los identificadores y los datos no cambian: siguen el campo `coleccion` y `S.colecciones`.
+- **Notas:** filtro «Mostrar». Por defecto muestra solo notas, como antes. También ofrece Todo, videos y redes, web, PDF, referencias y libros.
+- **Libretas:** reúnen Biblioteca y Agenda.
+- **Importadores:** conservan la ruta «A/B» y ya no convierten las sublibretas en etiquetas.
+- **Renombrar una libreta** arrastra sus sublibretas, sus notas de la Agenda y las libretas vacías.
+
+## 📚 Biblioteca unificada + 🗂 Mesa de trabajo (rama `feat/biblioteca-mesa`, commit 2c4e0c9; base main 1b02fba)
+Es solo presentación. Sigue el prototipo aprobado; su modelo de datos ficticio no se copió.
+- **Archivos nuevos:** `mesa.js` y `mesa.css`. Van en index.html (al final) y en FILES de sw.js. Versión 2026.12.27-mesa1.
+- **Tres dimensiones separadas:**
+  - **Sección** (lateral): sale de `TB.vista`, `TB.tipo`, `NU.sec`, `NU.lib` y `NU.etq`. No hay un estado nuevo.
+  - **Modo:** Biblioteca o Mesa de trabajo. Es una preferencia local, `memphisBibModo`.
+  - **Vista:** lista, cuadritos, tabla, fichas o tablero. Sigue igual, en `BV`.
+- **Navegación:**
+  - Las secciones **pulsan las pestañas originales** de `#tabsB`, que quedan ocultas pero no borradas. Así corren sus mismos manejadores.
+  - En Notas, **el lateral original `#nuS` se coloca dentro del lateral común**, con sus botones, arrastre, ✎ y filtro.
+  - En celular, `#nuSel` se mantiene.
+- **Cambiar de modo no redibuja.** Se conservan los nodos, la búsqueda escrita, los filtros, la selección, la nota abierta y su cursor, y el scroll.
+- **Preferencias locales nuevas (sin datos personales):** `memphisBibModo`, `memphisBibShell` (vista clásica) y `memphisBmPleg_*` (grupos plegados). No van a la base cifrada.
+- **Datos, normalizadores, huellas, cifrado, PIN, Dropbox, compartición, IA y permisos:** sin cambios. No hay peticiones nuevas.
+
+### Matriz de preservación (control → origen → antes → ahora → prueba)
+| Control | Archivo/función | Antes | Ahora | Prueba |
+|---|---|---|---|---|
+| Pestañas Todo/Por leer/Etiquetas/Libretas/Bóveda/Notas/Por clasificar/Importantes/Informe | index.html #tabsB, diario.js, libretas.js, mejoras.js, hitos.js, informe.js | barra horizontal | lateral común (Todo, Notas, Referencias, Por leer, Libretas, Bóveda, Tareas; el resto en «Más»/«Etiquetas»). Pulsa el botón original | t_mesa_trabajo, t_recorrido |
+| Referencias | filtro TB.tipo=referencia (biblio.js) | solo en el filtro Tipo | acceso directo; al salir se limpia el tipo | t_mesa_trabajo |
+| Captura #bq0/#bqG/#bqP | biblio.js vBiblio | tarjeta fija arriba | plegada; se abre con ⚡ Captura o desde Nuevo | t_mesa_trabajo, t_biblio* |
+| Botones data-bnuevo (9 tipos) | biblio.js → editarB(null,{tipo}) | dentro de la tarjeta de captura | siguen ahí; además «＋ Nuevo» agrupa los 9 tipos (Escritura/Conocimiento/Documentación), nota en Notas → nuevaNU, plantillas | t_mesa_trabajo |
+| Buscador y filtros #bB #bFt #bFe #bFc #bFs, «Filtros (n)» | biblio2.js vTodoB | selects siempre visibles en PC | plegados en todos los anchos; chips de filtros activos y «Limpiar filtros» | t_mesa_trabajo |
+| Vistas lista/cuadritos/tabla/fichas/tablero, agrupar, ordenar, Seleccionar, barra de selección, exportar, BibTeX, Importar | biblio2.js | — | sin cambios | t_biblio*, t_vista |
+| Lector lateral #bvL y divisor .bvsp | biblio2.js lectorB, biblio3.js | se abre al elegir | Biblioteca: igual. Mesa: siempre a la vista con «Selecciona un elemento» | t_mesa_trabajo |
+| Lateral de Todo .bvside (libretas/etiquetas exactas) | biblio2.js | visible ≥1180 px | oculto: lo sustituye el lateral común; el filtro exacto sigue en «Filtros › Libreta» | t_mesa_trabajo |
+| Arrastrar a libreta | biblio3.js (memphis-bg), libretas.js (text/nu) | sobre .bvside / #nuS | también sobre las libretas del lateral común (aColeccionB / moverNU) | t_notas2 |
+| Lateral de Notas #nuS (Todas, Fijadas, Recientes, Sin libreta, Tareas, Libretas, Etiquetas, Papelera, WhatsApp) | libretas.js lateralNU/bindLatNU | columna propia | dentro del lateral común; «Biblioteca completa» se oculta (= Todo) | t_notas, t_notas2, t_tareas |
+| Editor de notas (autoguardado, vaciarNU, límites, [[wiki]], tareas, relaciones) | libretas.js, editor-notas.js | — | sin cambios; Biblioteca lo muestra al elegir, Mesa siempre | t_notas, t_editor0, t_mesa_trabajo |
+| Referencia/enlace/PDF abiertos desde Notas | libretas.js abrirNU | editor de notas | lector bibliográfico (lectorB) con Editar/Compartir/Abrir y «Abrir como nota» | t_mesa_trabajo |
+| Privadas | privadas.js, priv | — | sin cambios; sus etiquetas no se cuentan en el lateral | t_mesa_trabajo, t_privadas_ver |
+| Vista anterior | — | — | «Vista clásica» (Más) y «🧭 Biblioteca unificada» para volver | t_mesa_trabajo |
+
+### Pruebas
+- **Nuevas:**
+  - `t_mesa_trabajo.py`: navegación, contadores, filtros, modos sin redibujar, lector en Mesa, referencias en Notas, los 9 tipos, Captura y cajón móvil con Escape.
+  - Integridad: biblio, diario, libretas y vínculos idénticos tras recorrer todas las secciones en ambos modos.
+  - También cubre la vista clásica e ids únicos. A 1280 y 412 px: TODO OK.
+- **Afectadas:** t_notas, t_notas2, t_tareas, t_editor0, t_privadas_ver y t_libretas_unificadas: TODO OK.
+- **t_marca:** falla igual en main (`page.reload` abortado). Es previo y ajeno a este cambio.
+- **Suite completa (96 pruebas, sobre 2c4e0c9):** 95 TODO OK. La única que no dio resultado es t_marca (previa, igual en main).
