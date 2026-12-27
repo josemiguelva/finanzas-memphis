@@ -619,3 +619,9 @@ Es solo presentación. Sigue el prototipo aprobado; su modelo de datos ficticio 
 - **Datos:** solo los cambios que ya hacían las funciones originales (fecha, hecho, texto de la línea). Sin campos nuevos.
 - **Pruebas:** `t_tareas_menu.py` (nueva), a 1280 y 412 px. TODO OK.
 - **Suite completa (99 pruebas, sobre tareas1):** 99 TODO OK.
+
+## 🔑 Pegar la clave del intermediario (versión 2026.12.27-clave1)
+- **Problema reportado:** el campo de la clave del intermediario era de solo lectura y solo dejaba «Generar». Otro perfil de la casa no podía usar el mismo Worker: no había forma de poner la `MEMPHIS_CLAVE` existente, y al generar una nueva ya no coincidía con la de Cloudflare.
+- **Arreglo:** en `calext.js`, el campo `#cxK` admite escribir o pegar. «Guardar» toma la clave pegada solo si cumple el mismo formato que ya valida el normalizador (`^[\w-]{20,100}$`). Si no, avisa sin guardar.
+- «Generar», «Cambiar» y «Copiar» siguen igual. Sin campos nuevos.
+- **Pruebas:** `t_intermediario_pegar.py` (nueva), más t_recorrido, t_compat, t_estado y t_ajustes2. TODO OK.
