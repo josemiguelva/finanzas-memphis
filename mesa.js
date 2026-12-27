@@ -171,3 +171,57 @@ window.addEventListener("load",()=>{const r=window.render;if(typeof r==="functio
   // en la barra horizontal (modo anterior), un botón al final para volver al lateral
   for(const sel of Object.values(MSH_NAV)){const n=$(sel);if(n&&!n.querySelector(".mshLat")){const bt=document.createElement("button");bt.type="button";bt.className="mshLat";bt.textContent="⇤ Lateral";bt.title="Ver las pestañas en un lateral (computador)";bt.onclick=ev=>{ev.stopPropagation();mshModo(true)};n.appendChild(bt)}}
   try{mshDecorar()}catch(e){}});
+// =====================================================================================================
+// Modos por módulo (solo presentación, preferencia local memphisModo_<módulo>):
+//  · Diario: 🗓️ Agenda | ✍️ Mesa de escritura → las notas del diario en lista + editor (el mismo editor de Notas sobre
+//    las mismas entradas de S.diario, libreta virtual «📔 Nota diaria»).
+//  · Hogar: 🏠 Resumen | 🗂️ Tablero → las mismas actividades (filaHo, filtrosHo) en columnas Vencido/Pendiente/En curso/Hecho;
+//    el estado solo cambia con la casilla original (marcarHechoHo).
+//  · Salud: 🩺 Resumen | 📋 Mesa de historial → la ficha original (verS) se abre acoplada al lado, sin tapar la lista.
+// El selector solo aparece donde el modo hace algo.
+// =====================================================================================================
+const MODOS={
+  dia:{secs:()=>["dia","semana","mes","anio"].includes(TD.vista),op:[["agenda","🗓️","Agenda"],["mesa","✍️","Mesa de escritura"]]},
+  hog:{secs:()=>["linea","prox"].includes(HO.vista),op:[["resumen","🏠","Resumen"],["tablero","🗂️","Tablero"]]},
+  sal:{secs:()=>["resumen","historial","perfiles","perfil"].includes(TS.vista),op:[["resumen","🩺","Resumen"],["mesa","📋","Mesa de historial"]]}};
+const modoDe=m=>{const M=MODOS[m];if(!M)return"";const v=bmLS("memphisModo_"+m);return M.op.some(o=>o[0]===v)?v:M.op[0][0]};
+function modoActivo(m){try{return typeof MOD!=="undefined"&&MOD===m&&!!S&&MODOS[m].secs()&&modoDe(m)}catch(e){return""}}
+function mdSelector(m){const M=MODOS[m],cur=modoDe(m);return`<div class="mdHead"><div class="seg mdModo" role="group" aria-label="Modo de trabajo">${M.op.map(([k,ic,l])=>`<button type="button" data-mdmodo="${k}" class="${cur===k?"on":""}" aria-pressed="${cur===k}">${ic} ${l}</button>`).join("")}</div></div>`}
+function mdPoner(m){const v=$("#view");if(!v||v.querySelector(".mdHead"))return;v.insertAdjacentHTML("afterbegin",mdSelector(m));
+  v.querySelectorAll("[data-mdmodo]").forEach(b=>b.onclick=()=>{bmLS("memphisModo_"+m,b.dataset.mdmodo);render();window.scrollTo(0,0)})}
+// ---- Diario · Mesa de escritura
+const DMESA={prev:null};
+function dMesaEntrar(){if(!DMESA.prev)DMESA.prev={sec:NU.sec,lib:NU.lib,cls:NU.cls,id:NU.id,ses:NU.ses};if(NU.sec!=="lib"||NU.lib!==NU_DIA){NU.id=null;NU.ses=null}NU.sec="lib";NU.lib=NU_DIA;NU.cls="notas"}
+function dMesaSalir(){if(!DMESA.prev)return;try{vaciarNU()}catch(e){}const p=DMESA.prev;DMESA.prev=null;NU.sec=p.sec;NU.lib=p.lib;NU.cls=p.cls;NU.id=null;NU.ses=null}
+// ---- Hogar · Tablero
+function tableroHo(){const hoy=hoyISO(),L=filtrosHo(visiblesHo()),hace=(()=>{const d=new Date();d.setDate(d.getDate()-30);return d.toISOString().slice(0,10)})();
+  const col={venc:[],pend:[],curso:[],hecho:[]};
+  for(const x of L){if(x.hecho){if((x.hechoEn||x.fecha||"").slice(0,10)>=hace)col.hecho.push(x)}else if(x.estado==="curso")col.curso.push(x);else if(x.fecha&&x.fecha<hoy)col.venc.push(x);else col.pend.push(x)}
+  const ord=(a,b)=>(a.fecha||"9999").localeCompare(b.fecha||"9999")||(a.hora||"").localeCompare(b.hora||"");col.venc.sort(ord);col.pend.sort(ord);col.curso.sort(ord);col.hecho.sort((a,b)=>-ord(a,b));
+  const C=[["venc","⚠️ Vencido"],["pend","📌 Pendiente"],["curso","⏳ En curso"],["hecho","✔ Hecho (30 días)"]];
+  return`<div class="hoTab">${C.map(([k,t])=>`<section class="hoCol hoCol-${k}" aria-label="${t}"><h3>${t} <span class="muted">${col[k].length}</span></h3>${col[k].map(filaHo).join("")||`<p class="small muted">Nada aquí.</p>`}</section>`).join("")}</div>`}
+// ---- Salud · Mesa de historial: ficha acoplada
+const DOCK={req:false};
+const dockPuede=()=>innerWidth>=1000;
+function dockCerrar(){const d=$("#dlg");if(d&&d.open&&d.classList.contains("dock"))d.close()}
+document.addEventListener("keydown",ev=>{if(ev.key==="Escape"){const d=$("#dlg");if(d&&d.open&&d.classList.contains("dock")&&!document.querySelector("dialog[open]:not(#dlg)")){ev.preventDefault();d.close()}}});
+window.addEventListener("load",()=>{
+  const d=$("#dlg");if(d&&!d.dataset.dock){d.dataset.dock="1";const sm=d.showModal.bind(d);
+    d.showModal=function(){if(DOCK.req&&dockPuede()){this.classList.add("dock");document.body.classList.add("dlgDock");return this.show()}return sm()};
+    d.addEventListener("close",()=>{d.classList.remove("dock");document.body.classList.remove("dlgDock")})}
+  // un diálogo que no es la ficha acoplada (editar, borrar…) se abre como siempre, en primer plano
+  const od=window.dlg;if(typeof od==="function")window.dlg=function(){const x=$("#dlg");if(x&&x.open&&x.classList.contains("dock")&&!DOCK.req)x.close();return od.apply(this,arguments)};
+  // Mesa de escritura: todas las notas del diario (tengan o no libreta); lo nuevo sigue naciendo como entrada del diario
+  const of=window.filtrarNU;if(typeof of==="function")window.filtrarNU=function(){if(DMESA.prev&&typeof MOD!=="undefined"&&MOD==="dia"){const s=NU.sec;NU.sec="todas";try{return of.apply(this,arguments).filter(x=>x.__dia)}finally{NU.sec=s}}return of.apply(this,arguments)};
+  const ov=window.verS;if(typeof ov==="function")window.verS=function(){DOCK.req=modoActivo("sal")==="mesa";try{return ov.apply(this,arguments)}finally{DOCK.req=false}};
+  const r=window.render;if(typeof r==="function")window.render=function(){
+    const dm=modoActivo("dia")==="mesa";if(!dm)dMesaSalir();
+    if(!(typeof MOD!=="undefined"&&MOD==="sal"&&modoDe("sal")==="mesa"))dockCerrar();
+    const o=r.apply(this,arguments);
+    try{document.body.classList.toggle("dmesa",dm);
+      if(dm){dMesaEntrar();vNotasU();mdPoner("dia");const n=$("#nu");if(n&&!NU.id)n.dataset.panel="lista"}
+      else if(modoActivo("hog")){if(modoDe("hog")==="tablero"){const f=document.querySelector("#view .hofil");if(f){while(f.nextSibling)f.nextSibling.remove();f.insertAdjacentHTML("afterend",tableroHo());bindHogar()}}mdPoner("hog")}
+      else if(modoActivo("sal"))mdPoner("sal");
+      else if(modoActivo("dia"))mdPoner("dia")}catch(e){console.error(e)}
+    return o};
+  try{render()}catch(e){}});

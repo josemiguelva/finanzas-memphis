@@ -558,3 +558,22 @@ Es solo presentación. Sigue el prototipo aprobado; su modelo de datos ficticio 
   - No se muestran selectores de modo que todavía no hagan nada, para no dejar botones sin efecto.
 - **Pruebas:** `t_shell_modulos.py` (nueva), a 1280 y 412 px: lateral, pulsar pestañas, ids únicos, ida y vuelta de la preferencia y datos intactos. TODO OK.
 - **Suite completa (97 pruebas, sobre 45c2a82):** 97 TODO OK. Esta vez también pasó t_marca.
+
+## 🧭 Modos por módulo, fase 2 (versión 2026.12.27-mesa3)
+- Fase 1 integrada en main con autorización del propietario («Sí, hazlo todo»). Respaldo en `respaldo/memphis-claude-2026.12.27-mesa2`.
+- **Diario · 🗓️ Agenda | ✍️ Mesa de escritura:**
+  - Muestra todas las notas del diario en lista + editor. Es el mismo editor de Notas, sobre las mismas entradas de `S.diario` (proxies `pxDia`); `filtrarNU` se envuelve solo en este modo.
+  - Lo nuevo nace como entrada del diario. Al salir, Notas de la Biblioteca recupera su sección.
+- **Hogar · 🏠 Resumen | 🗂️ Tablero:**
+  - Muestra las mismas actividades (`filtrosHo`, `visiblesHo`, `filaHo`) en cuatro columnas: Vencido, Pendiente, En curso y Hecho (últimos 30 días).
+  - El estado cambia solo con la casilla original (`marcarHechoHo`). La tarjeta abre `editarHo`.
+- **Salud · 🩺 Resumen | 📋 Mesa de historial:**
+  - La ficha original (`verS`) se abre acoplada a la derecha, sin ser modal, a partir de 1000 px. Editar, Borrar y cualquier otro diálogo se abren como siempre, en primer plano, y cierran la ficha acoplada antes.
+  - Escape la cierra. En pantallas chicas, la ventana de siempre.
+- El selector de modo solo aparece en las secciones donde hace algo: Agenda, Línea/Próximo, Resumen/Historial/Perfiles. Es una preferencia local, `memphisModo_<módulo>`.
+- **Inicio, Finanzas, Proyectos, Cursos y Viajes: sin modo nuevo por ahora.**
+  - En Finanzas, el clic abre un formulario de edición, no una ficha de lectura. Acoplarlo pondría en riesgo cambios sin guardar.
+  - Proyectos ya tiene tablero propio dentro de cada proyecto.
+  - Quedan propuestos para otra fase.
+- **Datos:** sin cambios.
+- **Pruebas:** `t_modos_modulos.py` (nueva), a 1280 y 412 px. TODO OK.

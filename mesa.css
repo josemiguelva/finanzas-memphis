@@ -98,3 +98,20 @@ body.bm .nuS:not(#bmNav .nuS){display:none}
   body.msh header nav.mshNav>button{border:0!important}
   body.msh header #tabsG{display:none!important}
 }
+/* ---------- Modos por módulo ---------- */
+.mdHead{display:flex;justify-content:flex-end;margin:0 0 10px}
+.mdModo button{white-space:nowrap}
+/* Diario · Mesa de escritura: lista + editor de las notas del diario */
+body.dmesa .nuS{display:none!important}
+@media (min-width:801px){body.dmesa .nu{grid-template-columns:minmax(250px,320px) 1fr;height:calc(100dvh - 210px)}}
+/* Hogar · Tablero */
+.hoTab{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:start}
+.hoCol{background:color-mix(in srgb,var(--mod) 5%,var(--card));border:1px solid var(--line);border-radius:12px;padding:8px;min-height:120px}
+.hoCol h3{font-size:.95em;margin:2px 4px 8px;display:flex;gap:6px;align-items:baseline}
+.hoCol .it{margin:0 0 6px}
+.hoCol-venc h3{color:var(--bad)}.hoCol-hecho{opacity:.85}
+@media (max-width:1099px){.hoTab{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:599px){.hoTab{grid-template-columns:minmax(0,1fr)}}
+/* Salud · Mesa de historial: la ficha original acoplada a la derecha (no modal) */
+#dlg.dock{position:fixed;inset:calc(var(--mshT,110px)) 12px 12px auto;margin:0;width:min(460px,36vw);max-height:none;height:auto;overflow:auto;z-index:50;box-shadow:0 6px 30px rgba(0,0,0,.18);border:1px solid var(--line)}
+body.dlgDock #view{padding-right:calc(min(460px,36vw) + 20px)}
