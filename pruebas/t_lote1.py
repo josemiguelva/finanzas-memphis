@@ -33,6 +33,7 @@ async def c(pg,W):
   await pg.evaluate('()=>{irModulo("dia");TD.vista="fichas";TD.ficha="";TP.q="";TP.v="per";render()}'); await pg.wait_for_timeout(500)
   check(await pg.locator('#tabsD button[data-pv="per"]').count()==1 and await pg.locator('#tabsD button[data-pv="lug"]').count()==1 and await pg.locator('#pV').count()==0,f'[{W}] pestañas Personas y Lugares en el Diario')
   check(not await pg.locator('[data-pg="lugares"]').is_visible() and not await pg.locator('[data-pg="temas"]').is_visible() and await pg.locator('#fNP').is_visible(),f'[{W}] en Personas solo personas')
+  if await pg.locator('#mshMenu').is_visible(): await pg.click('#mshMenu'); await pg.wait_for_timeout(250)  # celular: las pestañas están en el cajón ☰
   await pg.click('#tabsD button[data-pv="lug"]'); await pg.wait_for_timeout(400)
   check(await pg.locator('[data-pg="lugares"]').is_visible() and not await pg.locator('#fNP').is_visible() and await pg.locator('#fNL').is_visible() and not await pg.locator('[data-pg="temas"]').is_visible(),f'[{W}] en Lugares solo lugares')
   check(await pg.evaluate('$("#tabsD button[data-pv=lug]").classList.contains("on")&&!$("#tabsD button[data-pv=per]").classList.contains("on")'),f'[{W}] se marca la pestaña correcta')

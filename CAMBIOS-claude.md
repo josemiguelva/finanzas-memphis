@@ -577,3 +577,12 @@ Es solo presentación. Sigue el prototipo aprobado; su modelo de datos ficticio 
   - Quedan propuestos para otra fase.
 - **Datos:** sin cambios.
 - **Pruebas:** `t_modos_modulos.py` (nueva), a 1280 y 412 px. TODO OK.
+
+## ☰ Celular: pestañas de cada módulo en cajón (versión 2026.12.27-mesa4)
+- A pedido del propietario: como en la Biblioteca, en celular (<900 px) cada módulo con pestañas muestra arriba «☰ Sección ▾». La misma barra original (`#tabs`, `#tabsD`…) se abre como cajón vertical.
+  - Elegir una pestaña lo cierra. El fondo y Escape también. Sube el contenido que antes quedaba bajo la barra.
+  - Finanzas muestra todas sus pestañas en el cajón; los grupos `#tabsG` se ocultan en celular.
+- Las pestañas que solo tienen ícono (⚙) muestran su nombre en el lateral y en el cajón (atributo `data-mshl`, sin tocar su contenido).
+- Salud · Mesa de historial: el selector solo aparece desde 1000 px, porque en pantallas chicas no cambiaba nada (reporte del propietario).
+- `t_lote1.py`: en celular abre primero el cajón ☰ antes de pulsar la pestaña «Lugares». Mismas comprobaciones. `t_shell_modulos.py` comprueba el cajón.
+- **Suite completa (98 pruebas, sobre mesa4):** 98 TODO OK.

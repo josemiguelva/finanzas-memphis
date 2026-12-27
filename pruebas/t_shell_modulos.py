@@ -12,11 +12,15 @@ async def c(pg,W):
     await pg.evaluate('(m)=>{irModulo(m);render()}',m); await pg.wait_for_timeout(500)
     st=await pg.evaluate('(s)=>{const n=$(s);const c=getComputedStyle(n);return{lat:n.classList.contains("mshNav"),dir:c.flexDirection,pos:c.position,vis:!n.hidden&&c.display!=="none",n:n.querySelectorAll("button").length}}',sel)
     if pc: check(st['lat'] and st['dir']=='column' and st['pos']=='fixed' and st['vis'],f'[{W}] {m}: sus pestañas originales forman el lateral {st}')
-    else: check(st['pos']!='fixed' and st['vis'],f'[{W}] {m}: en celular la barra de siempre {st}')
+    else:
+      check(await pg.evaluate('(s)=>!!$("#mshBar")&&getComputedStyle($("#mshBar")).display!=="none"&&getComputedStyle($(s)).visibility==="hidden"',sel),f'[{W}] {m}: en celular, «☰ Sección» arriba y las pestañas guardadas en el cajón')
+      await pg.click('#mshMenu'); await pg.wait_for_timeout(300)
+      check(await pg.evaluate('(s)=>document.body.classList.contains("mshAb")&&getComputedStyle($(s)).visibility==="visible"&&getComputedStyle($(s)).flexDirection==="column"',sel),f'[{W}] {m}: ☰ abre el cajón con las pestañas')
     # la segunda pestaña se abre con su mismo botón y manejador
     ok=await pg.evaluate('''(s)=>{const B=[...$(s).querySelectorAll("button")].filter(b=>!b.classList.contains("mshVolver")&&!b.classList.contains("mshLat")&&!b.hidden&&b.offsetParent);const b=B[1];if(!b)return true;b.click();return b.classList.contains("on")||!!document.querySelector(s+" button.on")}''',sel)
     await pg.wait_for_timeout(300)
     check(ok,f'[{W}] {m}: pulsar una pestaña del lateral la abre')
+    if not pc: check(await pg.evaluate('!document.body.classList.contains("mshAb")'),f'[{W}] {m}: elegir una pestaña cierra el cajón')
     check(await pg.evaluate('(()=>{const a=[...document.querySelectorAll("[id]")].map(e=>e.id);return a.length===new Set(a).size})()'),f'[{W}] {m}: sin ids duplicados')
   if pc:
     await pg.evaluate('()=>{irModulo("dia");render()}'); await pg.wait_for_timeout(300)

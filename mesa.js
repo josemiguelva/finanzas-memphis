@@ -159,10 +159,20 @@ function mshPos(){const n=document.querySelector(".mshNav"),v=$("#view");if(!n||
   const top=Math.max(8,h?h.getBoundingClientRect().bottom+8:8);document.documentElement.style.setProperty("--mshT",top+"px");document.documentElement.style.setProperty("--mshL",Math.round(r.left)+"px")}
 function mshDecorar(){const b=document.body;document.querySelectorAll(".mshNav").forEach(n=>{if(n!==mshNav())n.classList.remove("mshNav")});
   const n=MSH.on&&typeof S!=="undefined"&&S?mshNav():null,act=!!(n&&!n.hidden);b.classList.toggle("msh",act);
-  if(!act)return;n.classList.add("mshNav");n.setAttribute("aria-label",n.getAttribute("aria-label")||"Secciones del módulo");
+  if(!act){b.classList.remove("mshAb");const x=$("#mshBar");if(x)x.remove();return}n.classList.add("mshNav");n.setAttribute("aria-label",n.getAttribute("aria-label")||"Secciones del módulo");
   if(!n.querySelector(".mshVolver")){const bt=document.createElement("button");bt.type="button";bt.className="mshVolver";bt.textContent="↔️ Barra horizontal";bt.title="Ver las pestañas en una barra arriba, como antes";
     bt.onclick=ev=>{ev.stopPropagation();mshModo(false)};n.appendChild(bt)}
+  // celular: una barra «☰ Sección» arriba; la misma barra de pestañas se abre como cajón (como en la Biblioteca)
+  const v=$("#view");if(v){let bar=$("#mshBar");if(!bar){bar=document.createElement("div");bar.id="mshBar";bar.className="mshBar"}
+    const on=n.querySelector("button.on:not(.mshVolver):not(.mshLat)"),tit=on?on.textContent.replace(/\s*\(\d+\)\s*$/,"").trim():"Secciones";
+    bar.innerHTML=`<button type="button" class="b s" id="mshMenu" aria-controls="${esc(n.id)}" aria-expanded="${b.classList.contains("mshAb")}" aria-label="Abrir secciones">☰</button><button type="button" class="mshTit" id="mshTit">${esc(tit)} <span aria-hidden="true">▾</span></button>`;
+    if(v.firstChild!==bar)v.prepend(bar);bar.querySelector("#mshMenu").onclick=bar.querySelector("#mshTit").onclick=()=>mshCajon(!b.classList.contains("mshAb"))}
+  n.querySelectorAll("button").forEach(x=>{if(!x.dataset.mshl&&x.textContent.replace(/[\p{Extended_Pictographic}\uFE0F\s]/gu,"").length<2){const l=x.title||x.getAttribute("aria-label")||(x.dataset.ts==="cfg"||/cfg|ajust/.test(Object.values(x.dataset).join(" "))?"Ajustes":"");if(l)x.dataset.mshl=l}});
+  if(!n.dataset.mshc){n.dataset.mshc="1";n.addEventListener("click",ev=>{if(ev.target.closest("button")&&document.body.classList.contains("mshAb"))setTimeout(()=>mshCajon(false),0)})}
+  if(!$("#mshVelo")){const ve=document.createElement("div");ve.id="mshVelo";ve.onclick=()=>mshCajon(false);(n.parentElement||document.body).appendChild(ve)}
   requestAnimationFrame(mshPos)}
+function mshCajon(ab){document.body.classList.toggle("mshAb",ab);const m=$("#mshMenu");if(m)m.setAttribute("aria-expanded",String(ab));const n=mshNav();if(ab&&n){const f=n.querySelector("button.on")||n.querySelector("button");if(f)f.focus()}else if(!ab&&m&&document.activeElement&&n&&n.contains(document.activeElement))m.focus()}
+document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&document.body.classList.contains("mshAb")){ev.preventDefault();mshCajon(false)}});
 function mshModo(on){MSH.on=on;bmLS("memphisShellMods",on?"1":"0");if(!on){document.body.classList.remove("msh");document.querySelectorAll(".mshNav").forEach(n=>n.classList.remove("mshNav"))}
   if(typeof aviso==="function"&&!on)aviso("Pestañas arriba. Para volver al lateral: Ajustes › Apariencia… o el botón «Lateral» al final de la barra.");render()}
 let mshRAF=0;const mshProg=()=>{if(mshRAF)return;mshRAF=requestAnimationFrame(()=>{mshRAF=0;if(document.body.classList.contains("msh"))mshPos()})};
@@ -222,6 +232,7 @@ window.addEventListener("load",()=>{
       if(dm){dMesaEntrar();vNotasU();mdPoner("dia");const n=$("#nu");if(n&&!NU.id)n.dataset.panel="lista"}
       else if(modoActivo("hog")){if(modoDe("hog")==="tablero"){const f=document.querySelector("#view .hofil");if(f){while(f.nextSibling)f.nextSibling.remove();f.insertAdjacentHTML("afterend",tableroHo());bindHogar()}}mdPoner("hog")}
       else if(modoActivo("sal"))mdPoner("sal");
-      else if(modoActivo("dia"))mdPoner("dia")}catch(e){console.error(e)}
+      else if(modoActivo("dia"))mdPoner("dia");
+      mshDecorar()}catch(e){console.error(e)}
     return o};
   try{render()}catch(e){}});

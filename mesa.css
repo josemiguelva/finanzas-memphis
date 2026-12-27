@@ -115,3 +115,23 @@ body.dmesa .nuS{display:none!important}
 /* Salud · Mesa de historial: la ficha original acoplada a la derecha (no modal) */
 #dlg.dock{position:fixed;inset:calc(var(--mshT,110px)) 12px 12px auto;margin:0;width:min(460px,36vw);max-height:none;height:auto;overflow:auto;z-index:50;box-shadow:0 6px 30px rgba(0,0,0,.18);border:1px solid var(--line)}
 body.dlgDock #view{padding-right:calc(min(460px,36vw) + 20px)}
+/* ---------- Celular: las pestañas de cada módulo se abren como cajón (☰), igual que la Biblioteca ---------- */
+.mshBar{display:none}
+@media (max-width:899px){
+  body.msh .mshBar{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+  .mshTit{border:0;background:none;color:var(--ink);font:inherit;font-weight:700;font-size:1.15em;padding:6px 4px;cursor:pointer;text-align:left;min-height:40px}
+  body.msh header nav.mshNav{position:fixed!important;top:0;bottom:0;left:0;width:min(300px,86vw);z-index:1000;display:flex!important;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:2px;
+    overflow:auto;padding:14px 8px calc(24px + env(safe-area-inset-bottom))!important;margin:0;background:var(--card)!important;border-right:1px solid var(--line);border-radius:0!important;box-shadow:0 0 30px rgba(0,0,0,.25)!important;
+    transform:translateX(-105%);visibility:hidden;transition:transform .18s ease,visibility 0s .18s}
+  body.msh.mshAb header nav.mshNav{transform:none;visibility:visible;transition:transform .18s ease}
+  body.msh header nav.mshNav>button{display:flex!important;align-items:center;gap:8px;justify-content:flex-start;text-align:left;width:100%;min-height:44px;padding:8px 12px!important;margin:0;border:0!important;border-radius:10px!important;background:none!important;box-shadow:none!important;color:var(--ink);white-space:normal;flex:none}
+  body.msh header nav.mshNav>button.on{background:color-mix(in srgb,var(--mod) 15%,transparent)!important;color:var(--mod)!important;font-weight:600}
+  body.msh header nav.mshNav>button[hidden],body.msh header nav.mshNav>.mshVolver,body.msh header nav.mshNav>.mshLat{display:none!important}
+  body.msh header #tabsG{display:none!important}
+  #mshVelo{position:fixed;inset:0;z-index:999;background:rgba(0,0,0,.35);display:none}
+  body.msh.mshAb #mshVelo{display:block}
+}
+/* Salud: la Mesa de historial acopla la ficha al lado; en pantallas chicas no cambiaría nada, así que no se ofrece */
+@media (max-width:999px){body[data-mod=sal] .mdHead{display:none}}
+@media (prefers-reduced-motion:reduce){body.msh header nav.mshNav{transition:none}}
+body.msh header nav.mshNav>button[data-mshl]::after{content:attr(data-mshl)}
