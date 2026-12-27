@@ -540,3 +540,21 @@ Es solo presentación. Sigue el prototipo aprobado; su modelo de datos ficticio 
 - **Afectadas:** t_notas, t_notas2, t_tareas, t_editor0, t_privadas_ver y t_libretas_unificadas: TODO OK.
 - **t_marca:** falla igual en main (`page.reload` abortado). Es previo y ajeno a este cambio.
 - **Suite completa (96 pruebas, sobre 2c4e0c9):** 95 TODO OK. La única que no dio resultado es t_marca (previa, igual en main).
+
+## 🧭 Sistema común para los demás módulos, fase 1 (commit 45c2a82; encargo «Diseño integral de los nueve módulos»)
+- **En computador (≥900 px):** la barra de pestañas original de Finanzas, Diario, Salud, Hogar, Proyectos y Cursos se presenta como lateral vertical, igual que la Biblioteca.
+  - Las barras son `#tabs`, `#tabsD`, `#tabsS`, `#tabsH`, `#tabsP` y `#tabsC`.
+  - Es **el mismo elemento**: solo cambia el CSS. No se mueve ni se clona, y conserva ids, `data-*`, contadores, `fgOff` y los botones añadidos por extensiones.
+  - Finanzas: el lateral muestra todas sus pestañas, también Reglas y Datos, que antes quedaban fuera de la barra. `#tabsG` se oculta solo en computador.
+- **En celular:** la barra horizontal de siempre, para no cambiar el gesto ni las pruebas que la pulsan.
+- **«↔️ Barra horizontal» / «⇤ Lateral»:** preferencia local `memphisShellMods`.
+- **Datos:** sin cambios.
+- **Hallazgo:** visitar un módulo marca la migración única `S.mig.nocheUTC1` y actualiza `ultimaEdicion`. Es comportamiento previo de la app y pasa igual sin este lateral.
+- **Pendiente (fases siguientes, cada una con auditoría y pruebas propias):**
+  - Diario: Agenda / Mesa de escritura.
+  - Hogar: Resumen / Tablero de actividades.
+  - Salud: Resumen por persona / Mesa de historial.
+  - Inicio, Finanzas, Proyectos, Cursos y Viajes: Consulta / Mesa de trabajo.
+  - No se muestran selectores de modo que todavía no hagan nada, para no dejar botones sin efecto.
+- **Pruebas:** `t_shell_modulos.py` (nueva), a 1280 y 412 px: lateral, pulsar pestañas, ids únicos, ida y vuelta de la preferencia y datos intactos. TODO OK.
+- **Suite completa (97 pruebas, sobre 45c2a82):** 97 TODO OK. Esta vez también pasó t_marca.
