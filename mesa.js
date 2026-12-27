@@ -146,3 +146,28 @@ window.addEventListener("load",()=>{
   // menú ⋯ de la Biblioteca (vista clásica): volver a la unificada
   const tb=$("#tabsB");if(tb&&!$("#bmVolver")){const bt=document.createElement("button");bt.id="bmVolver";bt.type="button";bt.textContent="🧭 Biblioteca unificada";bt.title="Volver a la Biblioteca unificada con Mesa de trabajo";bt.onclick=ev=>{ev.stopPropagation();bmClasica(true)};tb.appendChild(bt)}
   try{bmDecorar()}catch(e){}});
+// =====================================================================================================
+// Sistema común de los demás módulos (Finanzas, Diario, Salud, Hogar, Proyectos, Cursos): en computador, la barra de
+// pestañas ORIGINAL de cada módulo se presenta como lateral vertical, igual que la Biblioteca. Es solo CSS sobre el mismo
+// elemento (no se mueve, no se clona, conserva ids, data-* y manejadores); en celular queda la barra de siempre.
+// Preferencia local para volver a la barra horizontal: memphisShellMods="0".
+// =====================================================================================================
+const MSH_NAV={fin:"#tabs",dia:"#tabsD",sal:"#tabsS",hog:"#tabsH",proy:"#tabsP",cur:"#tabsC"};
+const MSH={on:bmLS("memphisShellMods")!=="0"};
+function mshNav(){return typeof MOD!=="undefined"&&MSH_NAV[MOD]?$(MSH_NAV[MOD]):null}
+function mshPos(){const n=document.querySelector(".mshNav"),v=$("#view");if(!n||!v)return;const h=document.querySelector("header"),r=v.getBoundingClientRect();
+  const top=Math.max(8,h?h.getBoundingClientRect().bottom+8:8);document.documentElement.style.setProperty("--mshT",top+"px");document.documentElement.style.setProperty("--mshL",Math.round(r.left)+"px")}
+function mshDecorar(){const b=document.body;document.querySelectorAll(".mshNav").forEach(n=>{if(n!==mshNav())n.classList.remove("mshNav")});
+  const n=MSH.on&&typeof S!=="undefined"&&S?mshNav():null,act=!!(n&&!n.hidden);b.classList.toggle("msh",act);
+  if(!act)return;n.classList.add("mshNav");n.setAttribute("aria-label",n.getAttribute("aria-label")||"Secciones del módulo");
+  if(!n.querySelector(".mshVolver")){const bt=document.createElement("button");bt.type="button";bt.className="mshVolver";bt.textContent="↔️ Barra horizontal";bt.title="Ver las pestañas en una barra arriba, como antes";
+    bt.onclick=ev=>{ev.stopPropagation();mshModo(false)};n.appendChild(bt)}
+  requestAnimationFrame(mshPos)}
+function mshModo(on){MSH.on=on;bmLS("memphisShellMods",on?"1":"0");if(!on){document.body.classList.remove("msh");document.querySelectorAll(".mshNav").forEach(n=>n.classList.remove("mshNav"))}
+  if(typeof aviso==="function"&&!on)aviso("Pestañas arriba. Para volver al lateral: Ajustes › Apariencia… o el botón «Lateral» al final de la barra.");render()}
+let mshRAF=0;const mshProg=()=>{if(mshRAF)return;mshRAF=requestAnimationFrame(()=>{mshRAF=0;if(document.body.classList.contains("msh"))mshPos()})};
+addEventListener("scroll",mshProg,{passive:true});addEventListener("resize",mshProg);
+window.addEventListener("load",()=>{const r=window.render;if(typeof r==="function")window.render=function(){const o=r.apply(this,arguments);try{mshDecorar()}catch(e){console.error(e)}return o};
+  // en la barra horizontal (modo anterior), un botón al final para volver al lateral
+  for(const sel of Object.values(MSH_NAV)){const n=$(sel);if(n&&!n.querySelector(".mshLat")){const bt=document.createElement("button");bt.type="button";bt.className="mshLat";bt.textContent="⇤ Lateral";bt.title="Ver las pestañas en un lateral (computador)";bt.onclick=ev=>{ev.stopPropagation();mshModo(true)};n.appendChild(bt)}}
+  try{mshDecorar()}catch(e){}});

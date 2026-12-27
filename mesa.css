@@ -80,3 +80,21 @@ body.bm .nuS:not(#bmNav .nuS){display:none}
 @media (max-width:759px){body.bm .bmModo{display:none}}
 @media (max-width:560px){.bmML{display:none}}
 @media (prefers-reduced-motion:reduce){#bmNav{transition:none}}
+/* ---------- Sistema común: pestañas de cada módulo como lateral vertical en computador (mismo elemento, solo CSS) ---------- */
+.mshVolver,.mshLat{display:none}
+@media (min-width:900px){
+  body.msh #view{padding-left:226px}
+  body.msh header nav.mshNav{position:fixed;top:var(--mshT,120px);left:var(--mshL,220px);width:210px;max-height:calc(100dvh - var(--mshT,120px) - 12px);overflow:auto;overscroll-behavior:contain;
+    display:flex!important;flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:2px;padding:4px 6px 12px 0!important;margin:0;background:transparent!important;box-shadow:none!important;border:0;border-right:1px solid var(--line)!important;border-radius:0;z-index:5;scroll-behavior:auto}
+  body.msh header nav.mshNav>button{display:flex;align-items:center;gap:8px;justify-content:flex-start;text-align:left;width:100%;min-height:36px;padding:6px 10px!important;margin:0;border-radius:9px!important;background:none!important;box-shadow:none!important;color:var(--ink);white-space:normal;flex:none}
+  body.msh header nav.mshNav>button:hover{background:color-mix(in srgb,var(--mod) 8%,transparent)!important}
+  body.msh header nav.mshNav>button.on{background:color-mix(in srgb,var(--mod) 15%,transparent)!important;color:var(--mod)!important;font-weight:600}
+  body.msh header nav.mshNav>button[hidden],body.msh header nav.mshNav>button.fgOff{display:none!important}
+  body.msh header nav.mshNav>button:focus-visible{outline:2px solid var(--mod);outline-offset:-2px}
+  body.msh header nav.mshNav .ic{width:18px;height:18px}
+  body.msh header nav.mshNav>.mshVolver{display:flex;margin-top:10px;color:var(--mut);font-size:.85em;border-top:1px solid var(--line)!important;border-radius:0!important;padding-top:10px!important}
+  body:not(.msh) header nav>.mshLat{display:inline-flex;margin-left:auto;color:var(--mut)}
+  body.msh header nav.mshNav>.mshLat{display:none!important}
+  body.msh header nav.mshNav>button{border:0!important}
+  body.msh header #tabsG{display:none!important}
+}
