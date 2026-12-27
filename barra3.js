@@ -23,7 +23,7 @@ function popCtx(el,html,bind){cerrarPop();const b=$("#kbCtx");const p=document.c
 function accionCtx(el,k){
   if(k.startsWith("p:"))return conPrefijo(el,k.slice(2));
   if(k.startsWith("tag:"))return alFinal(el,"#["+k.slice(4)+"]");
-  if(k.startsWith("sym:")){const s=k.slice(4);el.focus();insertar(el,(el.selectionStart&&!/\s$/.test(el.value.slice(0,el.selectionStart))?" ":"")+s);evaluarAt(el);return}
+  if(k.startsWith("sym:")){const s=k.slice(4);el.focus();if(s==="@"&&typeof arrobaSel==="function"&&arrobaSel(el))return;insertar(el,(el.selectionStart&&!/\s$/.test(el.value.slice(0,el.selectionStart))?" ":"")+s);evaluarAt(el);return}
   if(k==="fecha"){const h=hoyISO(),dw=(dDe(h).getDay()+6)%7,op=[["Hoy",h],["Mañana",masDias(h,1)],["Pasado mañana",masDias(h,2)],["El lunes",masDias(h,7-dw)],["El sábado",masDias(h,(5-dw+7)%7||7)]];
     const pon=v=>{const d=dDe(v);alFinal(el,`el ${d.getDate()} de ${MESES3[d.getMonth()]}${v.slice(0,4)!==h.slice(0,4)?" de "+v.slice(0,4):""}`);cerrarPop()};
     return popCtx(el,`<div class="small"><b>📅 ¿Qué día?</b></div><div class="filters">${op.map(([l,v])=>`<button class="b s" data-kf="${v}">${l}</button>`).join("")}</div><div class="filters"><input type="date" id="kpD" value="${h}"><button class="b s p" id="kpDok">Poner</button></div>`,

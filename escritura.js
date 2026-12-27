@@ -212,7 +212,7 @@ const KB=[["B","negrita"],["▮","resaltar"],["☐","tarea"],["@","@"],["#","#"]
 function ponerBarraKB(el){if(innerWidth>=760||!esArea(el))return;let b=$("#kbBar");if(!b){b=document.createElement("div");b.id="kbBar";(document.querySelector("dialog[open]")||document.body).appendChild(b)}
   b.innerHTML=KB.map(([l,k])=>`<button type="button" data-kb="${k}">${l}</button>`).join("");const pos=()=>{const vv=window.visualViewport;b.style.bottom=(vv?Math.max(0,innerHeight-vv.height-vv.offsetTop):0)+"px"};pos();
   if(window.visualViewport){visualViewport.onresize=pos;visualViewport.onscroll=pos}
-  b.querySelectorAll("[data-kb]").forEach(x=>x.onmousedown=ev=>{ev.preventDefault();const k=x.dataset.kb;if(k==="@"||k==="#"||k==="/"){insertar(el,(el.selectionStart&&!/\s$/.test(el.value.slice(0,el.selectionStart))?" ":"")+k);evaluarAt(el);return}
+  b.querySelectorAll("[data-kb]").forEach(x=>x.onmousedown=ev=>{ev.preventDefault();const k=x.dataset.kb;if(k==="@"&&typeof arrobaSel==="function"&&arrobaSel(el))return;if(k==="@"||k==="#"||k==="/"){insertar(el,(el.selectionStart&&!/\s$/.test(el.value.slice(0,el.selectionStart))?" ":"")+k);evaluarAt(el);return}
     const c=CMD.find(c=>c[0]===k);if(c){AT.el=el;AT.ini=el.selectionStart;AT.items=[{cmd:c}];elegirAt(0)}})}
 document.addEventListener("focusin",ev=>{if(ev.target&&CAMPOS_ESC.includes(ev.target.id))ponerBarraKB(ev.target)});
 document.addEventListener("focusout",ev=>{if(ev.target&&CAMPOS_ESC.includes(ev.target.id))setTimeout(()=>{const a=document.activeElement;if(!a||!CAMPOS_ESC.includes(a.id)){const b=$("#kbBar");if(b)b.remove()}},200)});

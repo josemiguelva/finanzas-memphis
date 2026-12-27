@@ -403,3 +403,14 @@ Propuesta de compatibilidad aprobada por el dueño. Campo nuevo opcional en cada
 - **pruebas/base.py:** marca la puerta como abierta en el navegador de prueba.
 - Versión 2026.12.26-puerta1.
 - **Pruebas:** `t_puerta.py` (nueva). Recibe la palabra por la variable `MEMPHIS_PUERTA`, que no está en el repositorio, y comprueba que la palabra no aparece en el código. Suite completa: 88 de 89 TODO OK en la corrida seguida. t_marca no dio resultado en esa corrida y pasa sola (TODO OK).
+
+## Ligar una palabra con una persona y sugerencias en las notas completas
+- **sugerir.js:**
+  - `arrobaSel`: con texto seleccionado, la @ abre el buscador de personas con esa palabra en vez de borrarla. Funciona con la barra del teclado, con escribir @ y con el botón @ del editor. El buscador incluye «Elegir otra persona…» y «Crear persona».
+  - `ligarPalabra`: escribe @[palabra] y agrega la palabra como alias de la persona. Así no hay formato nuevo y `fichaDe` la resuelve.
+  - Si la palabra ya es el nombre o alias de otra persona, ofrece el nombre completo o dejarla sin ligar.
+  - `sugEd`: chips «¿Ligar? palabra → persona» bajo el texto de las notas de la Agenda (`deX`) y de Salud (`seX`), con «¿cuál?» si hay homónimos (en ese caso queda el nombre completo, sin alias), ✕ y 🚫. Respeta S.sugP. Nada se escribe hasta tocar un chip.
+- **Ganchos:** escritura.js (barra del teclado), barra3.js (barra contextual), diario.js (botón @ del editor) y estilos en ajustes2.css.
+- **Datos:** solo se agregan alias a las fichas (campo existente, máximo 20). No hay campos nuevos.
+- Versión 2026.12.26-ligar1.
+- **Pruebas:** `t_ligar_palabra.py` (nueva). Suite completa: 89 de 90 TODO OK en la corrida seguida. t_marca no dio resultado en esa corrida y pasa sola (TODO OK).

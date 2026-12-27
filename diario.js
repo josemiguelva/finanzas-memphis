@@ -520,6 +520,7 @@ function editarD(id,pre){const e0=id?(S.diario||[]).find(x=>x.id===id):null;pre=
 function insertar(X,t){const a=X.selectionStart,b=X.selectionEnd;X.value=X.value.slice(0,a)+t+X.value.slice(b);X.selectionStart=X.selectionEnd=a+t.length;X.focus()}
 function marcar(X,mk){const a=X.selectionStart,b=X.selectionEnd,s=X.value.slice(a,b);
   if(/^(#|- |- \[ \] |> )/.test(mk)&&mk!=="#"){const ini=X.value.lastIndexOf("\n",a-1)+1;X.value=X.value.slice(0,ini)+mk+X.value.slice(ini);X.selectionStart=X.selectionEnd=b+mk.length}
+  else if(mk==="@"&&s.trim()&&typeof arrobaSel==="function"&&arrobaSel(X)){return}
   else if(mk==="@"||mk==="#"){const n=s||prompt(mk==="@"?"¿Qué persona? (ej.: Ana)":"¿Qué tema? (ej.: Matemáticas)","");if(!n)return;const t=/\s/.test(n)?`${mk}[${n}]`:mk+n;X.value=X.value.slice(0,a)+t+" "+X.value.slice(b);X.selectionStart=X.selectionEnd=a+t.length+1}
   else{X.value=X.value.slice(0,a)+mk+(s||"texto")+mk+X.value.slice(b);X.selectionStart=a+mk.length;X.selectionEnd=a+mk.length+(s||"texto").length}X.focus()}
 function pintaAdjD(){const el=$("#adjL");if(!el)return;const A=ADJ.filter(a=>a.tipo!=="enlace");

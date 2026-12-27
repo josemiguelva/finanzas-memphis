@@ -37,3 +37,6 @@
 .tar-hist{margin-top:10px;border-top:1px solid var(--line);padding-top:6px}
 .tar-hist summary{cursor:pointer;font-weight:700}
 .tar-hi{padding:6px 0;border-bottom:1px solid var(--line)}
+/* sugerencias de personas bajo el texto de una nota */
+.lp-ed{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.lp-ed .lp-c{display:inline-flex;flex-wrap:wrap;gap:2px;align-items:center;background:var(--chip);border:1px solid var(--line);border-radius:10px;padding:2px 4px;color:var(--ink)}

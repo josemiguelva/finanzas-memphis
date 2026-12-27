@@ -44,3 +44,53 @@ function sugBind(){const m=$("#sugPM");if(!m)return;m.onchange=()=>{const c=sugC
 // ---------- 🚫 en las etiquetas de la caja de Inicio: «no sugerir más a esta persona»
 document.addEventListener("click",ev=>{const a=ev.target.closest&&ev.target.closest("[data-pern]");if(!a)return;ev.preventDefault();ev.stopPropagation();
   for(const id of a.dataset.pern.split(","))sugPoner(id,"no");aviso("Ya no se sugerirá sola (con @ sigue disponible)");if(typeof previewI==="function")previewI()},true);
+// =====================================================================================================
+// Ligar una palabra con una persona sin borrarla: se selecciona «Fulano», se toca @ y se elige «Fulano Perengano».
+// En el texto queda @[Fulano] y «Fulano» pasa a ser alias de la persona (así la reconoce siempre). Si esa palabra ya es de otra persona,
+// se ofrece escribir el nombre completo o dejarla sin ligar. Sin formato nuevo: las menciones siguen siendo @[…].
+// =====================================================================================================
+const LIGP={el:null};
+function ligarPalabra(el,a,b,pal,f,o){o=o||{};const k=claveF(pal);let txt=pal;
+  const propio=claveF(f.nombre)===k||(f.alias||[]).some(x=>claveF(x)===k);
+  if(!propio){const otra=(S.fichas||[]).find(g=>g!==f&&g.tipo==="persona"&&(claveF(g.nombre)===k||(g.alias||[]).some(x=>claveF(x)===k)));
+    if(otra){if(!confirm(`«${pal}» ya es el nombre o alias de ${otra.nombre}, así que no puede quedar también para ${f.nombre}.\n\n¿Escribir el nombre completo «${f.nombre}»?\n(Cancelar deja la palabra sin ligar.)`))return false;txt=f.nombre}
+    else if(o.sinAlias||(f.alias||[]).length>=20)txt=f.nombre;
+    else{f.alias=[...(f.alias||[]),pal.trim()];f.editado=new Date().toISOString();changed();aviso(`«${pal}» queda como alias de ${f.nombre}`)}}
+  const ins="@["+txt+"]";el.value=el.value.slice(0,a)+ins+el.value.slice(b);const c=a+ins.length;el.focus();el.setSelectionRange(c,c);
+  el.dispatchEvent(new Event("input",{bubbles:true}));if(typeof pendienteLigar==="function")try{pendienteLigar(el,{key:"f:"+f.id})}catch(e){}return true}
+// @ con texto seleccionado: abre el buscador de personas con esa palabra, sin borrarla
+function arrobaSel(el){if(!el||typeof el.selectionStart!=="number"||typeof AT==="undefined")return false;const a0=el.selectionStart,b0=el.selectionEnd;if(b0<=a0)return false;
+  const raw=el.value.slice(a0,b0),t=raw.trim();if(!t||t.length>40||/[\n@#\[\]]/.test(t))return false;const a=a0+raw.indexOf(t),b=a+t.length;
+  LIGP.el=el;LIGP.a=a;LIGP.b=b;LIGP.pal=t;AT.el=el;AT.ini=a;AT.tipo="@";AT.filtro=t;AT.solo="";
+  const P=itemsArroba(t,"persona").filter(x=>x.key).map(x=>({...x,lp:true}));
+  AT.items=[...P,{g:"Otra",ico:"🔎",t:"Elegir otra persona…",lpTodas:true},{g:"Crear",ico:"＋",t:`Crear persona «${t}»`,lpCrear:true}];AT.sel=0;pintarAt();return true}
+function lpTodas(){const P=(S.fichas||[]).filter(f=>f.tipo==="persona").sort((x,y)=>x.nombre.localeCompare(y.nombre,"es")).slice(0,300);
+  AT.items=P.map(f=>({g:"Personas",ico:"👤",t:f.nombre,sub:(f.datos&&f.datos.rel)||"",key:"f:"+f.id,lp:true}));AT.sel=0;pintarAt()}
+window.addEventListener("load",()=>{
+  const eA=window.elegirAt;if(typeof eA==="function")window.elegirAt=function(i){const x=AT.items&&AT.items[i];
+    if(x&&LIGP.el&&AT.el===LIGP.el&&(x.lp||x.lpTodas||x.lpCrear)){const el=LIGP.el;
+      if(x.lpTodas){lpTodas();return}
+      if(x.lpCrear){const ins="@["+LIGP.pal+"]";el.value=el.value.slice(0,LIGP.a)+ins+el.value.slice(LIGP.b);const c=LIGP.a+ins.length;el.focus();el.setSelectionRange(c,c);el.dispatchEvent(new Event("input",{bubbles:true}));LIGP.el=null;cerrarAt();return}
+      const f=(S.fichas||[]).find(y=>"f:"+y.id===x.key);const {a,b,pal}=LIGP;LIGP.el=null;cerrarAt();if(f)ligarPalabra(el,a,b,pal,f);return}
+    LIGP.el=null;return eA.apply(this,arguments)};
+  const cA=window.cerrarAt;if(typeof cA==="function")window.cerrarAt=function(){LIGP.el=null;return cA.apply(this,arguments)};
+});
+// escribir @ (teclado físico o del celular) con una palabra seleccionada
+document.addEventListener("beforeinput",ev=>{const el=ev.target;if(ev.inputType!=="insertText"||ev.data!=="@"||!el||typeof CAMPOS_ESC==="undefined"||!CAMPOS_ESC.includes(el.id))return;if(el.selectionEnd>el.selectionStart&&arrobaSel(el))ev.preventDefault()},true);
+// ---- sugerencias de personas también en las notas completas (Agenda y Salud): chips debajo del texto, nada se escribe hasta tocarlos
+const LIGPS={x:new Set(),t:0};
+function lpYaMencionada(f,txt){return menciones(txt).some(m=>m.tipo==="persona"&&fichaDe(m.nombre,"persona")===f)}
+function sugEd(el){if(!el||!["deX","seX"].includes(el.id)||typeof perDetect!=="function")return;const txt=el.value;let box=document.getElementById("lpEd_"+el.id);
+  const G=perDetect(txt).filter(g=>!LIGPS.x.has(g.k)&&reNombre(g.k).test(txt)&&!g.fichas.some(f=>lpYaMencionada(f,txt))).slice(0,6);
+  if(!G.length){if(box)box.remove();return}
+  if(!box){box=document.createElement("div");box.id="lpEd_"+el.id;box.className="lp-ed small";el.insertAdjacentElement("afterend",box)}
+  box.innerHTML=`<span class="muted">¿Ligar?</span> `+G.map(g=>{const m=txt.match(reNombre(g.k)),w=m?m[2]:g.k;
+    return g.fichas.length===1?`<span class="lp-c"><button type="button" class="b s" data-lpg="${esc(g.k)}" data-lpf="${esc(g.fichas[0].id)}" title="Ligar «${esc(w)}» con ${esc(g.fichas[0].nombre)}">👤 ${esc(w)} → ${esc(g.fichas[0].nombre)}</button><button type="button" class="b s" data-lpx="${esc(g.k)}" title="Ignorar aquí">✕</button><button type="button" class="b s" data-lpno="${esc(g.fichas[0].id)}" title="No sugerir más a ${esc(g.fichas[0].nombre)}">🚫</button></span>`
+      :`<span class="lp-c">👤 ${esc(w)} → ¿cuál? ${g.fichas.map(f=>`<button type="button" class="b s" data-lpg="${esc(g.k)}" data-lpf="${esc(f.id)}" data-lpamb="1">${esc(f.nombre)}</button>`).join("")}<button type="button" class="b s" data-lpx="${esc(g.k)}" title="Ignorar aquí">✕</button></span>`}).join(" ")}
+document.addEventListener("input",ev=>{const el=ev.target;if(!el||!["deX","seX"].includes(el.id))return;clearTimeout(LIGPS.t);LIGPS.t=setTimeout(()=>sugEd(el),350)});
+document.addEventListener("mousedown",ev=>{const b=ev.target.closest&&ev.target.closest(".lp-ed button");if(b)ev.preventDefault()},true);
+document.addEventListener("click",ev=>{const b=ev.target.closest&&ev.target.closest(".lp-ed button");if(!b)return;ev.preventDefault();const box=b.closest(".lp-ed"),el=document.getElementById(box.id.slice(5));if(!el)return;
+  if(b.dataset.lpx){LIGPS.x.add(b.dataset.lpx);sugEd(el);return}
+  if(b.dataset.lpno){sugPoner(b.dataset.lpno,"no");sugEd(el);return}
+  const f=(S.fichas||[]).find(y=>y.id===b.dataset.lpf),m=el.value.match(reNombre(b.dataset.lpg));if(!f||!m){sugEd(el);return}
+  const a=m.index+m[1].length;ligarPalabra(el,a,a+m[2].length,m[2],f,{sinAlias:!!b.dataset.lpamb});sugEd(el)});
