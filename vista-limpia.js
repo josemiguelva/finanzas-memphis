@@ -125,6 +125,12 @@ const vlV=id=>{const e=document.getElementById(id);return e?String(e.value||"").
 const vlN=sel=>{const e=document.querySelector(sel);return e?e.children.length:0};
 const vlAdj=()=>{const a=typeof ADJ!=="undefined"&&Array.isArray(ADJ)?ADJ.length:0,e=typeof ENL!=="undefined"&&Array.isArray(ENL)?ENL.length:0;return a+e?[a&&`${a} archivo${a>1?"s":""}`,e&&`${e} enlace${e>1?"s":""}`].filter(Boolean).join(" · "):""};
 const vlTipoS=()=>{const b=document.querySelector("#dlgB [data-stp].on");return b?b.dataset.stp:""};
+const vlNSubHo=()=>typeof HOE!=="undefined"&&Array.isArray(HOE.subs)?HOE.subs.length:vlN("#hoSubs");
+const vlNAdjHo=()=>typeof HOE!=="undefined"&&Array.isArray(HOE.adj)?HOE.adj.length:vlN("#hoAdjL");
+const vlNRel=()=>{const b=document.getElementById("relBox");if(!b)return 0;try{if(typeof ligados==="function"&&b.dataset.key)return ligados(b.dataset.key).length}catch(e){}return b.querySelectorAll("[data-desl],.relit,.vit").length};
+// Cada grupo: [id, ícono, nombre, selectores, resumen(), abrir-de-entrada(), contador() opcional, llega-tarde opcional].
+// contador(): número → insignia con la cantidad; false → sin indicador; sin contador → punto si hay resumen.
+// llega-tarde: el bloque se agrega después de abrir el editor (p. ej. «Relacionado con»); se mueve al grupo cuando aparece.
 const VL_MAPAS=[
   {ancla:"#seX",clave:"salud",tras:"#seSug",grupos:[
     ["s-medico","personas","Médico y estado",["#seEsp"],()=>[vlV("seEsp"),vlV("seMed")].filter(Boolean).join(" · "),()=>["cita","examen","vacuna"].includes(vlTipoS())],
@@ -137,11 +143,12 @@ const VL_MAPAS=[
   {ancla:"#hoTit",clave:"hogar",tras:"#hoNota",cerrado:true,grupos:[
     ["h-nota","archivo","Nota",["#hoNota"],()=>{const v=vlV("hoNota").trim();return v?v.split("\n")[0].slice(0,90):""},()=>false],
     ["h-lugar","ctx","Ubicación",["#hoLug"],()=>vlV("hoLug"),()=>false],
-    ["h-subs","revisar","Subactividades",["#hoSubs<","#hoSubN"],()=>{const n=vlN("#hoSubs");return n?`${n} paso${n>1?"s":""}`:""},()=>false],
-    ["h-per","personas","Personas",["#qhBox","#hoResp<","#hoPerL","#hoPer","#pfAll"],()=>vlV("hoPer"),()=>false],
+    ["h-subs","revisar","Subactividades",["#hoSubs<","#hoSubN"],()=>{const n=vlNSubHo();return n?`${n} paso${n>1?"s":""}`:""},()=>false,vlNSubHo],
+    ["h-per","personas","Personas",["#qhBox","#hoResp<","#hoPerL","#hoPer","#pfAll"],()=>vlV("hoPer"),()=>false,()=>vlV("hoPer").split(",").filter(x=>x.trim()).length],
     ["h-av","campana","Recordatorio y repetición",["#hoAv","#hoAvP"],()=>{const a=document.getElementById("hoAv");const t=a&&a.selectedIndex>0?a.options[a.selectedIndex].text:"";const r=vlV("hoRepN");return[t,r&&r!=="0"?"se repite":""].filter(Boolean).join(" · ")},()=>false],
     ["h-costo","tarjeta","Costo",["#hoCosto"],()=>vlV("hoCosto")?"$ "+vlV("hoCosto"):"",()=>false],
-    ["h-adj","clip","Fotos y archivos",["#hoAdjL<","#hoAdj",".lnkadd"],()=>{const n=typeof HOE!=="undefined"&&Array.isArray(HOE.adj)?HOE.adj.length:vlN("#hoAdjL");return n?`${n} archivo${n>1?"s":""}`:""},()=>false]]},
+    ["h-adj","clip","Fotos y archivos",["#hoAdjL<","#hoAdj",".lnkadd"],()=>{const n=vlNAdjHo();return n?`${n} archivo${n>1?"s":""}`:""},()=>false,vlNAdjHo],
+    ["h-vin","compartir","Vínculos",["#relBox"],()=>{const n=vlNRel();return n?`${n} relacionado${n>1?"s":""}`:""},()=>vlNRel()>0,vlNRel,true]]},
   {ancla:"#bX",clave:"biblio",tras:"#bSug",cerrado:true,grupos:[
     ["b-org","ctx","Organización y seguimiento",["#bEtq","#bE"],()=>{const c=vlV("bC"),e=document.querySelectorAll("#bEtq .ce-list>*").length,st=vlV("bE");return[c&&"📓 "+c,e&&`${e} etiqueta${e>1?"s":""}`,st].filter(Boolean).join(" · ")},()=>false],
     ["b-adj","clip","Fotos, archivos y audio",["#deFo","#adjT","#adjL","#deEnl"],vlAdj,()=>false]]},
@@ -149,6 +156,10 @@ const VL_MAPAS=[
     ["p-equipo","personas","Equipo",["#ps4P<","#pjP>"],()=>{const n=vlV("pjP").split("\n").filter(x=>x.trim()).length;return n?`${n} persona${n>1?"s":""}`:""},()=>false],
     ["p-desc","archivo","Descripción",["#pjD<"],()=>vlV("pjD").slice(0,60),()=>false],
     ["p-mas","controles","Más opciones",["#pjCod","#pjT<","#pjAg","#pjFi"],()=>[vlV("pjCod"),vlV("pjT")&&"#"+vlV("pjT")].filter(Boolean).join(" · "),()=>false]]},
+  {ancla:"#cuN",clave:"cursos",tras:"#cuH",cerrado:true,grupos:[
+    ["c-doc","personas","Codocentes",["#cuD<"],()=>vlV("cuD"),()=>false,()=>vlV("cuD").split(/[,;]/).filter(x=>x.trim()).length],
+    ["c-nota","controles","Calificación",["#cuMx","#cuDe"],()=>vlV("cuMx")?`Sobre ${vlV("cuMx")} · aprueba con ${vlV("cuAp")}`+(+vlV("cuAs")?` · asistencia ${vlV("cuAs")} %`:""):"",()=>false,()=>false],
+    ["c-mods","cal","Curso por módulos",["#cuPM","#cuMods"],()=>{const c=document.getElementById("cuPM");if(!c||!c.checked)return"";const n=document.querySelectorAll("#cuMods [data-mn]").length;return n?`${n} módulo${n>1?"s":""}`:"Activado"},()=>false,()=>document.querySelectorAll("#cuMods [data-mn]").length]]},
   {ancla:"#vgN",clave:"viajes",tras:"#vgPn",grupos:[
     ["v-pres","tarjeta","Presupuesto y moneda",["#vgB"],()=>vlV("vgB")?vlV("vgB")+" "+vlV("vgM"):"",()=>false]]}];
 function vlHijo(B,sel){const inc=sel.endsWith("<")?"<":sel.endsWith(">")?">":"",q=inc?sel.slice(0,-1):sel;let e=B.querySelector(q);if(!e)return[];while(e&&e.parentElement!==B)e=e.parentElement;if(!e)return[];
@@ -164,11 +175,16 @@ function vlArmarMod(){const B=$("#dlgB");if(!B||!$("#dlg").open||!VL.activa()||B
     const per=$("#sePer"),lab=per&&per.previousElementSibling,fe=$("#seF")&&vlHijo(B,"#seF")[0];if(per&&fe&&per.parentElement===B){const w=document.createElement("div");w.className="vl-dequien";if(lab&&lab.tagName==="LABEL")w.appendChild(lab);w.appendChild(per);fe.after(w)}}
   const tras=vlHijo(B,M.tras)[0];if(!tras)return;B.dataset.vl=M.clave;$("#dlg").classList.add("fx","vl-mod");
   const cont=document.createElement("div");cont.className="fx-secs vl-secs";tras.after(cont);const secs=[];
-  for(const [id,ico,nombre,sels,res,pri] of M.grupos){const nodos=[...new Set(sels.flatMap(x=>vlHijo(B,x)))].filter(n=>n!==cont&&!n.contains(cont)&&!n.classList.contains("fx-sec"));if(!nodos.length)continue;
-    const sec=FX.seccion({id,ico,nombre});sec.classList.add("vl-msec");cont.appendChild(sec);FX.mover(nodos,sec.querySelector(".fx-cuerpo"));secs.push({sec,nodos,res,pri})}
-  const act=(primera)=>{for(const x of secs){let r="";try{r=x.res()||""}catch(e){}FX.resumen(x.sec,r||"Opcional",r?'<span class="fx-dot" aria-hidden="true"></span>':"");
-      x.sec.hidden=x.nodos.every(n=>n.hidden||n.tagName==="DATALIST");if(primera){let p=false;try{p=x.pri()}catch(e){}if((r&&!M.cerrado)||p)x.sec.open=true}}};
-  act(true);let t;const prog=()=>{clearTimeout(t);t=setTimeout(()=>act(false),120)};B.addEventListener("input",prog);B.addEventListener("change",prog);
+  for(const [id,ico,nombre,sels,res,pri,cnt,tarde] of M.grupos){const nodos=[...new Set(sels.flatMap(x=>vlHijo(B,x)))].filter(n=>n!==cont&&!n.contains(cont)&&!n.classList.contains("fx-sec"));if(!nodos.length&&!tarde)continue;
+    const sec=FX.seccion({id,ico,nombre});sec.classList.add("vl-msec");cont.appendChild(sec);FX.mover(nodos,sec.querySelector(".fx-cuerpo"));secs.push({sec,nodos,res,pri,cnt,sels:tarde?sels:null})}
+  const act=(primera)=>{for(const x of secs){let r="",n;try{r=x.res()||""}catch(e){}try{n=x.cnt?x.cnt():undefined}catch(e){}
+      const ind=typeof n==="number"&&n>0?`<span class="fx-cnt" aria-label="${n}">${n}</span>`:n===undefined&&r?'<span class="fx-dot" aria-hidden="true"></span>':"";
+      FX.resumen(x.sec,r||"Opcional",ind);
+      x.sec.hidden=!x.nodos.length||x.nodos.every(n=>n.hidden||n.tagName==="DATALIST");if(primera||(x.sels&&x.nodos.length&&!x.visto)){if(x.sels&&x.nodos.length)x.visto=true;let p=false;try{p=x.pri()}catch(e){}if((r&&!M.cerrado)||p)x.sec.open=true}}};
+  // bloques que llegan después (se buscan como hijos directos del formulario y se mueven a su grupo sin clonarlos)
+  const tard=secs.filter(x=>x.sels);if(tard.length)new MutationObserver(()=>{for(const x of tard){const nn=[...new Set(x.sels.flatMap(q=>vlHijo(B,q)))].filter(n=>!n.closest(".vl-secs"));if(!nn.length)continue;
+      FX.mover(nn,x.sec.querySelector(".fx-cuerpo"));x.nodos.push(...nn);prog()}}).observe(B,{childList:true});
+  let t;function prog(){clearTimeout(t);t=setTimeout(()=>act(false),120)}act(true);B.addEventListener("input",prog);B.addEventListener("change",prog);
   B.querySelectorAll("[data-stp]").forEach(b=>b.addEventListener("click",()=>setTimeout(()=>{act(false);for(const x of secs){let p=false;try{p=x.pri()}catch(e){}if(p&&!x.sec.hidden)x.sec.open=true}},30)));
   new MutationObserver(prog).observe(cont,{subtree:true,childList:true,attributes:true,attributeFilter:["hidden"]});
   B.addEventListener("invalid",e=>{const s=e.target.closest&&e.target.closest("details.fx-sec");if(s)s.open=true},true)}
@@ -201,7 +217,7 @@ function vlPreguntarAdj(nuevos){const L=$("#adjL");if(!L||!nuevos.length)return;
 window.addEventListener("load",()=>{
   const aa=window.adjuntarArchivos;if(typeof aa==="function")window.adjuntarArchivos=async function(){const antes=new Set((typeof ADJ!=="undefined"?ADJ:[]).map(a=>a.sha||a.url));const r=await aa.apply(this,arguments);
     try{if(VL.activa())vlPreguntarAdj((ADJ||[]).filter(a=>a.tipo==="archivo"&&!antes.has(a.sha)))}catch(e){console.warn("adjuntos",e)}return r};
-  for(const f of ["editarS","editarHo","editarB","editarProyecto","editarGrupo"]){const o=window[f];if(typeof o!=="function")continue;
+  for(const f of ["editarS","editarHo","editarB","editarProyecto","editarGrupo","editarCurso"]){const o=window[f];if(typeof o!=="function")continue;
     window[f]=function(){const r=o.apply(this,arguments);setTimeout(()=>{try{vlArmarMod()}catch(e){console.warn("vista limpia "+f,e)}},260);return r}}
   const ev=window.evolucionS;if(typeof ev==="function")window.evolucionS=function(){const r=ev.apply(this,arguments);try{if(VL.activa()&&typeof fxHora24==="function")fxHora24($("#evH"))}catch(e){}return r};
   const dl=window.dlg;if(typeof dl==="function")window.dlg=function(){const B=$("#dlgB");if(B)delete B.dataset.vl;const d=$("#dlg");if(d)d.classList.remove("vl-mod");return dl.apply(this,arguments)};

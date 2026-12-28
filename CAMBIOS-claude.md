@@ -660,3 +660,15 @@ Es solo presentación. Sigue el prototipo aprobado; su modelo de datos ficticio 
   - Además: t_modos_modulos, t_tareas_menu, t_hogmenu, t_tarea_fila, t_shell_modulos, t_hogagenda y t_hogar6.
 - Publicado de inmediato a pedido del propietario, tras las pruebas relacionadas. La suite completa se corre después de publicar.
 - **Suite completa después de publicar (102 pruebas, sobre d75ebd0):** 101 TODO OK. t_marca falló en `page.reload`, la inestabilidad ya conocida; al repetirla sola dio TODO OK.
+
+## 7.5 · Editores «esencial + detalles» (det1)
+- **Qué había:** `vista-limpia.js` ya ordenaba Salud, Hogar, Biblioteca, Proyectos y Viajes en grupos plegables, y `formularios-mapas.js` ya lo hacía con Diario y Finanzas (Finanzas mantiene sus 3 pestañas). Faltaban los contadores, el grupo Vínculos y Cursos.
+- **`vista-limpia.js`:**
+  - Cada grupo puede llevar un contador. Con un número se muestra una insignia con la cantidad, con `false` no se muestra nada y sin contador se usa el punto de siempre.
+  - Hogar y tareas: hay contadores en Subactividades (se toman de `HOE.subs`, porque antes decía «2 pasos» con un solo paso), Personas y Fotos y archivos.
+  - Nuevo grupo **Vínculos**: «Relacionado con» se agrega después de abrir el editor y ahora entra en este grupo, sin clonarse y con el mismo id.
+  - Cursos (`editarCurso`): Nombre, Código/Grupo, Semestre y Horario siguen a la vista. Codocentes (con contador), Calificación (resumen sin insignia) y Curso por módulos pasan a grupos plegables, cerrados de entrada.
+- **Datos:** no cambia nada. Sin campos nuevos, sin cambios de normalizador ni de guardado, y los ids se conservan.
+- **Pruebas:** `t_editor_detalles.py` (nueva) a 1280 y 412 px dio TODO OK. Cubre controles únicos, lo esencial a la vista, Vínculos dentro del grupo, contadores, guardado con los grupos, «abrir y guardar» sin cambios en el registro y Cursos (módulos y guardado).
+- **Ajuste:** el grupo Vínculos se abre solo cuando ya hay relaciones (así se ve igual que antes). Esto salió de `t_vinculos_b`, que sin cambios en la prueba ahora da TODO OK.
+- **Suite completa (103 pruebas):** 101 TODO OK. t_vinculos_b fallaba antes del ajuste y después dio TODO OK. t_marca falla de forma intermitente en `page.reload`, con y sin estos cambios (dio 2 de 3 OK con cambios y 1 de 3 sin ellos).
