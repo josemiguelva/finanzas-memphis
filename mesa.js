@@ -211,12 +211,27 @@ const DMESA={prev:null};
 function dMesaEntrar(){if(!DMESA.prev)DMESA.prev={sec:NU.sec,lib:NU.lib,cls:NU.cls,id:NU.id,ses:NU.ses};if(NU.sec!=="lib"||NU.lib!==NU_DIA){NU.id=null;NU.ses=null}NU.sec="lib";NU.lib=NU_DIA;NU.cls="notas"}
 function dMesaSalir(){if(!DMESA.prev)return;try{vaciarNU()}catch(e){}const p=DMESA.prev;DMESA.prev=null;NU.sec=p.sec;NU.lib=p.lib;NU.cls=p.cls;NU.id=null;NU.ses=null}
 // ---- Hogar · Tablero
-function tableroHo(){const hoy=hoyISO(),L=filtrosHo(visiblesHo()),hace=(()=>{const d=new Date();d.setDate(d.getDate()-30);return d.toISOString().slice(0,10)})();
+// rango visual de la columna «Hecho» (no borra ni archiva nada; solo cuánto se muestra). Por sesión.
+const HOTAB={rango:"30",fil:false};
+function tableroHo(){const hoy=hoyISO(),L=filtrosHo(visiblesHo()),hace=HOTAB.rango==="todo"?"":masDias(hoy,-(+HOTAB.rango||30));
   const col={venc:[],pend:[],curso:[],hecho:[]};
-  for(const x of L){if(x.hecho){if((x.hechoEn||x.fecha||"").slice(0,10)>=hace)col.hecho.push(x)}else if(x.estado==="curso")col.curso.push(x);else if(x.fecha&&x.fecha<hoy)col.venc.push(x);else col.pend.push(x)}
+  for(const x of L){if(x.hecho){if(!hace||(x.hechoEn||x.fecha||"").slice(0,10)>=hace)col.hecho.push(x)}else if(x.estado==="curso")col.curso.push(x);else if(x.fecha&&x.fecha<hoy)col.venc.push(x);else col.pend.push(x)}
   const ord=(a,b)=>(a.fecha||"9999").localeCompare(b.fecha||"9999")||(a.hora||"").localeCompare(b.hora||"");col.venc.sort(ord);col.pend.sort(ord);col.curso.sort(ord);col.hecho.sort((a,b)=>-ord(a,b));
-  const C=[["venc","⚠️ Vencido"],["pend","📌 Pendiente"],["curso","⏳ En curso"],["hecho","✔ Hecho (30 días)"]];
+  const C=[["venc","⚠️ Vencido"],["pend","📌 Pendiente"],["curso","⏳ En curso"],["hecho","✔ Hecho"]];
   return`<div class="hoTab">${C.map(([k,t])=>`<section class="hoCol hoCol-${k}" aria-label="${t}"><h3>${t} <span class="muted">${col[k].length}</span></h3>${col[k].map(filaHo).join("")||`<p class="small muted">Nada aquí.</p>`}</section>`).join("")}</div>`}
+// Tablero de Hogar: SOLO se reemplaza la lista de resultados. Quedan intactos la barra de búsqueda y persona (.hofil), los
+// filtros por tipo (.hotip) y las tarjetas de la vista (🔁 «Ya toca» con Programar/Hecho hoy, «Un día como hoy»).
+// «En curso» manda sobre la fecha (criterio actual: una actividad en curso vencida sigue en «En curso» y su fila dice «vencido»).
+function hoTableroPoner(){const v=$("#view"),f=v&&v.querySelector(".hofil"),tp=v&&v.querySelector(".hotip");if(!f)return;const ancla=tp||f;
+  let n=ancla.nextSibling;const fuera=[];while(n){const sig=n.nextSibling;if(!(n.nodeType===1&&n.classList.contains("card")))fuera.push(n);n=sig}fuera.forEach(x=>x.remove());
+  const nf=(HO.tipo?1:0)+(HO.per?1:0)+(HO.q?1:0),T=typeof tiposHo==="function"?tiposHo():[],tn=HO.tipo?((T.find(t=>t.id===HO.tipo)||{}).nombre||HO.tipo):"";
+  const chips=[tn&&"tipo: "+tn,HO.per&&"persona: "+HO.per,HO.q&&"«"+HO.q+"»"].filter(Boolean);
+  f.insertAdjacentHTML("beforebegin",`<div class="filters hoTabBar"><button type="button" class="b s" id="hoTabFil" aria-expanded="${HOTAB.fil}" aria-controls="hoTipos">☷ Filtros${nf?` (${nf})`:""}</button>${chips.map(c=>`<span class="chip">${esc(c)}</span>`).join("")}${nf?`<button type="button" class="b s" id="hoTabLimpia">✕ Limpiar</button>`:""}<span class="sp"></span><label class="small">Hechos: <select id="hoTabRango" aria-label="Hechos que se muestran"><option value="30" ${HOTAB.rango==="30"?"selected":""}>30 días</option><option value="90" ${HOTAB.rango==="90"?"selected":""}>90 días</option><option value="todo" ${HOTAB.rango==="todo"?"selected":""}>todos</option></select></label></div>`);
+  if(tp){tp.id=tp.id||"hoTipos";tp.classList.toggle("hoPleg",!HOTAB.fil)}
+  const ult=[...v.querySelectorAll(":scope>.card")].filter(c=>c.compareDocumentPosition(ancla)&Node.DOCUMENT_POSITION_PRECEDING).pop();(ult||ancla).insertAdjacentHTML("afterend",tableroHo());
+  $("#hoTabFil").onclick=()=>{HOTAB.fil=!HOTAB.fil;render()};const lp=$("#hoTabLimpia");if(lp)lp.onclick=()=>{HO.tipo="";HO.per="";HO.q="";render()};
+  $("#hoTabRango").onchange=e=>{HOTAB.rango=e.target.value;render()};
+  bindHogar()}
 // ---- Salud · Mesa de historial: ficha acoplada
 const DOCK={req:false};
 const dockPuede=()=>innerWidth>=1000;
@@ -238,7 +253,7 @@ window.addEventListener("load",()=>{
     const o=r.apply(this,arguments);
     try{document.body.classList.toggle("dmesa",dm);mdQuitar();
       if(dm){dMesaEntrar();vNotasU();mdPoner("dia");const n=$("#nu");if(n&&!NU.id)n.dataset.panel="lista"}
-      else if(modoActivo("hog")){if(modoDe("hog")==="tablero"){const f=document.querySelector("#view .hofil");if(f){while(f.nextSibling)f.nextSibling.remove();f.insertAdjacentHTML("afterend",tableroHo());bindHogar()}}mdPoner("hog")}
+      else if(modoActivo("hog")){if(modoDe("hog")==="tablero")hoTableroPoner();mdPoner("hog")}
       else if(modoActivo("sal"))mdPoner("sal");
       else if(modoActivo("dia"))mdPoner("dia");
       mshDecorar()}catch(e){console.error(e)}

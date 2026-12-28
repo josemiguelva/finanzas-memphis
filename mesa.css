@@ -155,3 +155,9 @@ body.msh header nav.mshNav>button.mdOpt.mdOn{background:color-mix(in srgb,var(--
 /* lector de texto (OCR) en movimientos: lo leído queda a la vista */
 .ocrRes{margin:8px 0 0;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
 .ocrTxt{white-space:pre-wrap;max-height:220px;overflow:auto;font-size:.85em;margin:6px 0 0;padding:8px;background:var(--bg);border-radius:8px}
+/* Hogar · Tablero: filtros por tipo plegables (siguen en la página) */
+.hoTabBar{align-items:center;gap:6px;flex-wrap:wrap}
+.hotip.hoPleg{display:none}
+/* reprogramar un periodo */
+.tmPer{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.tmPer .card{margin:0;padding:8px}.tmOp{display:flex;gap:8px;align-items:flex-start;padding:6px 0}
+@media (max-width:480px){.tmPer{grid-template-columns:1fr}}

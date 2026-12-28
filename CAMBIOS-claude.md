@@ -641,3 +641,21 @@ Es solo presentación. Sigue el prototipo aprobado; su modelo de datos ficticio 
   - Respeta el límite de 2000 caracteres del normalizador: recorta con aviso.
   - No se guarda nada solo. Sin campos nuevos.
 - **Pruebas:** `t_ocr_mov.py` (nueva; el lector se simula con texto sintético), t_adjnombre y t_recorrido. TODO OK.
+
+## 🛠️ Auditoría 7.1 y 7.2: correcciones (versión 2026.12.27-hogar7; base main 2fdcba8)
+- **7.1 · Tablero de Hogar.** Error mío: al entrar al tablero se borraban todos los hermanos de `.hofil`, y con ellos los filtros por tipo `.hotip` y la tarjeta «🔁 Ya toca» con `data-hprog` y `data-hya`.
+  - **Ahora** `hoTableroPoner()` reemplaza solo la lista de resultados. Conserva `.hofil` (`#hoQ`, `#hoFP`), `.hotip` (`data-hft`) y las tarjetas de la vista (Ya toca, «Un día como hoy»), con sus manejadores originales. `bindHogar` reasigna `onclick` y no duplica listeners.
+  - **Filtros plegables:** barra «☷ Filtros (n)» con etiquetas de los filtros activos y «✕ Limpiar», que pone `HO.tipo`, `HO.per` y `HO.q` en vacío. Los filtros por tipo siguen en la página, plegados.
+  - **Columna Hecho:** rango visual de 30 días, 90 días o todos. Es solo de sesión y no borra ni archiva nada.
+  - **Criterio de «En curso»** (documentado, sin cambios): una actividad en curso con fecha pasada sigue en «En curso» y su fila marca «vencido».
+- **7.2 · Reprogramar desde el menú ⋯.** Riesgo mío: `tmFecha` cambiaba `fecha` sin mirar `fechaFin`. Si el inicio pasaba después del fin, `periodoHo` descartaba ese fin en la siguiente carga.
+  - **Ahora**, sin fecha final, el flujo es el de antes, pero valida que la fecha exista en el calendario: no acepta un 30 de febrero.
+  - **Con periodo**, antes de guardar se muestran el periodo actual y el nuevo, con dos opciones:
+    - «Mover todo el periodo» (predeterminada): conserva la duración en días de calendario local, también al cruzar mes o año, y las horas.
+    - «Solo el inicio»: se bloquea si el fin quedaría antes del inicio. Ofrece «Editar».
+  - **Cancelar** no toca nada.
+  - **«Quitar fecha» con fin:** explica que se conserva el fin. El normalizador lo admite sin inicio.
+  - **Datos:** el resto del registro no cambia. Sin campos nuevos ni cambios de normalizador.
+- **Pruebas:** `t_hogar_tablero_fechas.py` (nueva), a 1280 y 412 px. Incluye snapshot sin cambios en acciones visuales, cancelar intacto, cruce de año, bloqueo de un periodo inválido y la ida y vuelta por `normHo`.
+  - Además: t_modos_modulos, t_tareas_menu, t_hogmenu, t_tarea_fila, t_shell_modulos, t_hogagenda y t_hogar6.
+- Publicado de inmediato a pedido del propietario, tras las pruebas relacionadas. La suite completa se corre después de publicar.
