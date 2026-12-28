@@ -711,3 +711,4 @@ Es solo presentación. Sigue el prototipo aprobado; su modelo de datos ficticio 
   - Ya no se pierde un `movId` al guardar sin tocar el selector.
 - **Pruebas:** `t_garantia_compra.py` (nueva) a 1280 y 412 px dio TODO OK. Relacionadas, todas TODO OK: t_fin, t_fxfin, t_adjnombre, t_lote1, t_ocr_mov, t_rec_juntos, t_recibo, t_recurrentes y t_vista. La tarjeta de duplicados no apareció con los datos de prueba, así que ese camino se verificó llamando a `pasarLigasMov`.
 - **Suite completa (105 pruebas):** 105 TODO OK; t_marca también pasó esta vez.
+- **Publicado (gar1):** con autorización del propietario. main 8b813fd; respaldo en `respaldo/memphis-claude-gar1`.
