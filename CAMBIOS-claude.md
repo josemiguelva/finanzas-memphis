@@ -689,3 +689,25 @@ Es solo presentación. Sigue el prototipo aprobado; su modelo de datos ficticio 
   - t_marca sigue con la falla intermitente de `page.reload`, que también ocurre sin estos cambios.
   - Después del último ajuste se repitieron t_lateral_comun, t_viajes, t_shell_modulos, t_modos_modulos, t_mesa_trabajo y t_lote1: todas dieron TODO OK.
 - **Publicado (lat1):** con autorización del propietario. main c0ff9ec; respaldo en `respaldo/memphis-claude-lat1`.
+
+## Garantías de una compra (gar1)
+- **Problema reportado:** una garantía creada desde una compra no aparecía en esa compra. En su editor, «Compra asociada» decía «— ninguna —». Además, al guardar no había aviso, así que dos toques en «Guardar» dejaban dos garantías.
+- **Causa:** la garantía apuntaba a una compra (movId) que ya no existe, porque se borró un duplicado o se unió con otro movimiento. Hay tres agravantes:
+  1. El selector no tenía esa opción y mostraba «ninguna». Si se guardaba así, **el enlace se borraba en silencio**.
+  2. Al borrar un duplicado desde la tarjeta de duplicados, sus garantías no pasaban al movimiento que queda (la conciliación del importador sí lo hacía).
+  3. El resumen de Soportes contaba dos veces cada garantía.
+- **Cambios:**
+  - **`app.js` (editarV):** la compra ligada siempre aparece en el selector. Un enlace roto se muestra como «⚠️ La compra original ya no está» y se conserva al guardar. Arriba se sugieren las compras parecidas (mismo valor y fecha cercana, o mismo comercio), con un botón «Asociar».
+  - **`app.js` (guardarV):** muestra el aviso «🛡️ Garantía guardada · compra: …». Si en los últimos 10 min ya se guardó una garantía idéntica, pregunta antes de crear otra.
+  - **`fin6.js`:** en Soportes de una compra aparecen las garantías sin compra que parecen suyas, con «Asociar a esta compra». En Vencimientos se marca «⚠️ Su compra ya no está».
+  - **`rec2.js`:** al borrar un duplicado, sus garantías y vínculos pasan al movimiento que queda, con `pasarLigasMov`, la misma función de la conciliación.
+  - **`soltar.js`:**
+    - El aviso dice cuántos archivos se adjuntaron de verdad y que hay que tocar «Guardar» para conservarlos. Si no se adjuntó ninguno (ya estaba adjunto o se canceló), también lo dice.
+    - Además abre la sección y la pestaña donde quedó el archivo.
+    - Si el origen del arrastre no entrega el archivo, lo lee de `items` o explica qué hacer.
+  - **`formularios-mapas.js`:** el contador de garantías cuenta cada una una sola vez.
+- **Datos (señalado aparte):**
+  - No hay campos nuevos. Solo cambia `movId` de una garantía, y siempre por una acción explícita: «Asociar», o borrar un duplicado (como ya hacía la conciliación).
+  - Ya no se pierde un `movId` al guardar sin tocar el selector.
+- **Pruebas:** `t_garantia_compra.py` (nueva) a 1280 y 412 px dio TODO OK. Relacionadas, todas TODO OK: t_fin, t_fxfin, t_adjnombre, t_lote1, t_ocr_mov, t_rec_juntos, t_recibo, t_recurrentes y t_vista. La tarjeta de duplicados no apareció con los datos de prueba, así que ese camino se verificó llamando a `pasarLigasMov`.
+- **Suite completa (105 pruebas):** 105 TODO OK; t_marca también pasó esta vez.

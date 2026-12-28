@@ -7,7 +7,7 @@
 //  · Movimientos: orden «recientes primero» o «antiguos primero», ambos por fecha y hora.
 // =====================================================================================================
 const ICO_V6={"Garantía":"🛡️","Seguro":"📑","Alimento / medicamento":"🥫","Documento":"📄","Suscripción":"🔁","Mantenimiento":"🔧","Otro":"⏰"};
-const V6={mov:null,desde:false,otra:false};
+const V6={mov:null,desde:false,otra:false,ed:null};
 
 // gasto manual → movimiento del banco: lo ligado al primero pasa al segundo
 function pasarLigasMov(de,a){if(!de||!a||de===a)return;const ah=new Date().toISOString(),k0="m:"+de,k1="m:"+a;
@@ -27,7 +27,26 @@ function pintarVencEd6(){const box=$("#eVenc");if(!box||box.dataset.v6)return;bo
     `<div class="filters" style="margin-top:6px"><button type="button" class="b s" id="v6Add">＋ Garantía o vencimiento</button></div>`;
   box.appendChild(w);
   w.querySelectorAll("[data-v6]").forEach(d=>d.onclick=()=>{const a=box.querySelector(`a[data-ve="${CSS.escape(d.dataset.v6)}"]`);if(a){V6.desde=true;a.click()}});
-  $("#v6Add").onclick=()=>{const b=$("#eVAdd");if(b){V6.desde=true;b.click()}}}
+  $("#v6Add").onclick=()=>{const b=$("#eVAdd");if(b){V6.desde=true;b.click()}};
+  try{pintarHuerfanas6(box)}catch(e){console.warn(e)}}
+
+// ---------------------------------------------------------------- garantías sin compra
+// Una garantía puede quedar apuntando a una compra que ya no existe (se borró un duplicado, se unió con el aviso del
+// banco…). Nada se cambia solo: se muestra la compra que parece suya y el usuario la asocia con un toque.
+const movDeV6=v=>v&&v.movId?S.mov.find(m=>m.id===v.movId)||null:null;
+function diasEntre6(a,b){const x=Date.parse(a),y=Date.parse(b);return isFinite(x)&&isFinite(y)?Math.abs(x-y)/864e5:1e9}
+function pareceDe6(v,m){if(!v||!m||!(calc(m).gasto>0))return 0;const d=diasEntre6(v.inicio,m.fecha),k=t=>String(t||"").trim().toLowerCase(),cv=k(v.comercio),cm=k(m.estab);
+  const val=+v.valor>0&&Math.abs(+v.valor-(+m.valor))<=Math.max(1,+v.valor*0.01),com=!!cv&&cv===cm;
+  return val&&com&&d<=31?3:val&&d<=7?2:com&&d<=7?1:0}
+function sugerirCompraV6(v){return S.mov.map(m=>[pareceDe6(v,m),m]).filter(x=>x[0]>0).sort((a,b)=>b[0]-a[0]||diasEntre6(v.inicio,a[1].fecha)-diasEntre6(v.inicio,b[1].fecha)).slice(0,3).map(x=>x[1])}
+// garantías sin compra (enlace roto, o sin enlace pero muy parecidas) que podrían ser de este movimiento
+function huerfanasDe6(m){return(S.venc||[]).filter(v=>!movDeV6(v)&&(v.movId?pareceDe6(v,m)>=1:pareceDe6(v,m)>=2))}
+function pintarHuerfanas6(box){const m=V6.ed&&S.mov.find(x=>x.id===V6.ed);if(!box||!m)return;const H=huerfanasDe6(m);if(!H.length)return;
+  const d=document.createElement("div");d.className="card small v6h6";d.style.cssText="margin:8px 0;padding:8px";
+  d.innerHTML=`<div>⚠️ ${H.length===1?"Hay una garantía sin compra que parece de esta":"Hay garantías sin compra que parecen de esta"}:</div>${H.map(v=>`<div class="filters" style="margin:4px 0;align-items:center"><span style="flex:1">${ICO_V6[v.tipo]||"⏰"} <b>${esc(v.titulo||v.tipo)}</b> · vence ${esc(fechaCorta(v.vence))} ${esc(String(v.vence).slice(0,4))}${(v.adjuntos||[]).length?` · 📎 ${(v.adjuntos||[]).length}`:""}</span><button type="button" class="b s" data-v6as="${esc(v.id)}">Asociar a esta compra</button></div>`).join("")}`;
+  box.appendChild(d);
+  d.querySelectorAll("[data-v6as]").forEach(b=>b.onclick=()=>{const v=(S.venc||[]).find(x=>x.id===b.dataset.v6as);if(!v)return;v.movId=m.id;v.editado=new Date().toISOString();changed();
+    b.parentElement.innerHTML=`<span style="flex:1">✔ <b>${esc(v.titulo||v.tipo)}</b> quedó asociada a esta compra</span>`;aviso("🛡️ Garantía asociada a esta compra")})}
 
 // ---------------------------------------------------------------- editor de la garantía: volver a la compra, «añadir otra», archivos de la compra
 function f6EditarV(){const ev=window.editarV;if(typeof ev!=="function")return;window.editarV=function(id,movId){const desde=V6.desde;V6.desde=false;const r=ev.apply(this,arguments);
@@ -48,7 +67,8 @@ function f6EditarV(){const ev=window.editarV;if(typeof ev!=="function")return;wi
 
 // ---------------------------------------------------------------- Vencimientos: de qué compra viene cada uno
 function f6Venc(){const V=$("#view");if(!V||typeof TAB==="undefined"||TAB!=="venc")return;
-  V.querySelectorAll("[data-v]").forEach(el=>{if(el.dataset.v6c)return;el.dataset.v6c="1";const v=(S.venc||[]).find(x=>x.id===el.dataset.v);if(!v||!v.movId)return;const m=S.mov.find(x=>x.id===v.movId);if(!m)return;
+  V.querySelectorAll("[data-v]").forEach(el=>{if(el.dataset.v6c)return;el.dataset.v6c="1";const v=(S.venc||[]).find(x=>x.id===el.dataset.v);if(!v||!v.movId)return;const m=S.mov.find(x=>x.id===v.movId);
+    if(!m){const dst=el.tagName==="TR"?el.children[1]||el.lastElementChild:el;if(dst)dst.insertAdjacentHTML("beforeend",`<div class="small" style="color:var(--warn)">⚠️ Su compra ya no está. Ábrela para asociarla de nuevo.</div>`);return}
     const n=vencDeMov6(m.id).length,dst=el.tagName==="TR"?el.children[1]||el.lastElementChild:el;
     if(dst)dst.insertAdjacentHTML("beforeend",`<div class="small muted">🧾 compra: ${esc(m.estab||m.desc||"")} · ${esc(fechaCorta(m.fecha))}${n>1?` · ${n} garantías en esta compra`:""}</div>`)})}
 
@@ -61,7 +81,7 @@ function f6Orden(){const acc=$("#mov5Acc");if(!acc||$("#ord6"))return;let k="rec
   $("#ord6").onchange=e=>{try{localStorage.setItem("memphisOrdMov",e.target.value)}catch(_){}render()}}
 
 window.addEventListener("load",()=>{
-  const em=window.editar;if(typeof em==="function")window.editar=function(){const r=em.apply(this,arguments);try{pintarVencEd6()}catch(e){console.warn(e)}return r};
+  const em=window.editar;if(typeof em==="function")window.editar=function(){V6.ed=typeof arguments[0]==="string"?arguments[0]:null;const r=em.apply(this,arguments);try{pintarVencEd6()}catch(e){console.warn(e)}return r};
   f6EditarV();
   const rn=window.render;if(typeof rn==="function")window.render=function(){const r=rn.apply(this,arguments);try{if(typeof MOD==="undefined"||MOD==="fin"){f6Venc();f6Orden()}}catch(e){console.warn(e)}return r};
 });

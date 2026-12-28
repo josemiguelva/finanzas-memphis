@@ -220,7 +220,7 @@ function fxResumenF(){const B=$("#dlgB");if(!B||B.dataset.fx!=="fin")return;fxRo
   const rt=$("#eRt");if(rt&&s("tributaria"))FX.resumen(s("tributaria"),rt&&rt.value?"Soporte: "+rt.options[rt.selectedIndex].text.replace(/\s*\(sugerido\)/,""):"Sin clasificación");
   const rv=val("eR");FX.resumen(s("revision"),rv||"Sin observaciones",rv?'<span class="fx-dot rev"></span>':"");
   const A=(typeof ADJ!=="undefined"?ADJ:[]);FX.resumen(s("documentos"),A.length?`${A.length} documento${A.length===1?"":"s"}`:"Sin documentos",A.length?`<span class="fx-cnt">${A.length}</span>`:"");
-  const nv=$("#eVenc")?$("#eVenc").querySelectorAll("[data-v6],[data-ve]").length:0;FX.resumen(s("garantias"),nv?`${nv} registrada${nv===1?"":"s"}`:"Ninguna",nv?`<span class="fx-cnt">${nv}</span>`:"")}
+  const nv=$("#eVenc")?new Set([...$("#eVenc").querySelectorAll("[data-v6],a[data-ve]")].map(e=>e.dataset.v6||e.dataset.ve)).size:0;FX.resumen(s("garantias"),nv?`${nv} registrada${nv===1?"":"s"}`:"Ninguna",nv?`<span class="fx-cnt">${nv}</span>`:"")}
 window.addEventListener("load",()=>{
   // fin5: la pestaña de cada campo sale del mapa explícito; lo demás, de su regla anterior
   const sec=window.seccionEd5;if(typeof sec==="function")window.seccionEd5=function(el){if(el&&(el.id==="ed5T"||(el.classList&&el.classList.contains("ed5p"))))return null;const ids=[el.id,...[...(el.querySelectorAll?el.querySelectorAll("[id]"):[])].map(x=>x.id)].filter(Boolean);

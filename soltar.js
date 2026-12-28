@@ -15,7 +15,9 @@ async function soltarArchivos(fs,target){if(!fs.length)return;
   const dl=$("#dlg");
   if(dl&&dl.open){const ins=[...dl.querySelectorAll('input[type="file"]')],cerca=target&&target.closest&&target.closest(".filters,.card,label,div");const inp=(cerca&&cerca.querySelector('input[type="file"]'))||ins.find(visible)||ins[0];
     if(inp){ponerEnInput(inp,fs);return}
-    if(dl.querySelector("#adjL")){await adjuntarArchivos(fs);aviso(`📎 ${fs.length} archivo${fs.length>1?"s":""} adjunto${fs.length>1?"s":""}`);return}
+    if(dl.querySelector("#adjL")){const n0=Array.isArray(ADJ)?ADJ.length:0;await adjuntarArchivos(fs);const n=(Array.isArray(ADJ)?ADJ.length:0)-n0;
+      aviso(n>0?`📎 ${n} archivo${n>1?"s":""} adjunto${n>1?"s":""}. Toca «Guardar» para conservar${n>1?"los":"lo"}.`:"No se adjuntó ningún archivo (ya estaba adjunto o lo cancelaste).");
+      const L=dl.querySelector("#adjL");if(L&&L.closest("[hidden]")&&typeof tabEd5==="function")try{tabEd5("sop")}catch(e){}const sec=L&&L.closest("details");if(sec)sec.open=true;if(L&&n>0)L.scrollIntoView({block:"nearest"});return}
     aviso("En esta ventana no se pueden adjuntar archivos.");return}
   const v=$("#view"),zona=target&&target.closest?target.closest(".card"):null,inpV=(zona&&zona.querySelector('input[type="file"]'))||[...v.querySelectorAll('input[type="file"]')].find(visible);
   if(inpV){ponerEnInput(inpV,fs);return}
@@ -67,6 +69,10 @@ window.addEventListener("load",()=>{
   const fin=()=>{ARR=0;document.body.classList.remove("soltando");const d=$("#dlg");if(d)d.classList.remove("soltando")};
   document.addEventListener("dragleave",ev=>{if(!traeArch(ev)&&!traeLink(ev))return;if(--ARR<=0)fin()});
   document.addEventListener("drop",async ev=>{const a=traeArch(ev),l=traeLink(ev);if(!a&&!l)return;ev.preventDefault();fin();
-    if(a){await soltarArchivos([...ev.dataTransfer.files],ev.target);return}
+    if(a){let fs=[...(ev.dataTransfer.files||[])];
+      // algunos orígenes (adjuntos de correo, apps de escritorio) traen el archivo solo en «items»
+      if(!fs.length)fs=[...(ev.dataTransfer.items||[])].filter(i=>i.kind==="file").map(i=>i.getAsFile()).filter(Boolean);
+      if(!fs.length){aviso("No pude leer el archivo arrastrado. Guárdalo primero en tu equipo y arrástralo desde la carpeta, o usa el botón «Archivo».");return}
+      try{await soltarArchivos(fs,ev.target)}catch(e){console.warn(e);aviso("No se pudo adjuntar: "+(e&&e.message||e))}return}
     const u=(ev.dataTransfer.getData("text/uri-list")||"").split("\n").find(s=>/^https?:\/\//.test(s.trim()));if(u&&S&&!($("#dlg")&&$("#dlg").open)){const x=await capturarBiblio(u.trim(),{coleccion:sugerirCol(u)});if(x){render();aviso("📚 "+x.titulo.slice(0,60))}}});
 });

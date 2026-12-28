@@ -44,7 +44,9 @@ function tarjetaDups(){const D=dupsRec();if(!D.length)return"";
      <div style="text-align:right"><button class="b s" data-dupok="${i}">No es duplicado</button></div></div>`).join("")}</div>`}
 function bindDups(){const D=dupsRec();
   document.querySelectorAll("[data-dupv]").forEach(b=>b.onclick=()=>editar(b.dataset.dupv));
-  document.querySelectorAll("[data-dupb]").forEach(b=>b.onclick=()=>{borrarConPapelera("mov",b.dataset.dupb);render()});
+  document.querySelectorAll("[data-dupb]").forEach(b=>b.onclick=()=>{const id=b.dataset.dupb,g=D.find(x=>x.L.some(m=>m.id===id)),otro=g&&g.L.find(m=>m.id!==id);
+    // las garantías y vínculos del que se borra pasan al que queda
+    if(otro&&typeof pasarLigasMov==="function")pasarLigasMov(id,otro.id);borrarConPapelera("mov",id);render()});
   document.querySelectorAll("[data-dupok]").forEach(b=>b.onclick=()=>{const g=D[+b.dataset.dupok];if(!g)return;(S.dupOk=S.dupOk||[]).push(g.L.map(m=>m.id).sort().join("|"));changed();render()})}
 // encabezado de día en la lista de movimientos
 function encDia(L,i,cols){const m=L[i],p=L[i-1];if(!m||(p&&p.fecha===m.fecha)||(!F.dia&&!F.sem&&!F.mes))return"";

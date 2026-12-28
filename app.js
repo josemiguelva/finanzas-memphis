@@ -100,7 +100,7 @@ const isTC=c=>/VISA|MASTER|TC|TARJETA/i.test(c||"");
 //   clave = PBKDF2-SHA256(frase, salt, 600.000 iteraciones) → AES-256-GCM
 //   dentro va todo el estado, incluida la "llave de datos" (dek) con la que se cifran los adjuntos.
 // Adjunto (.fma): "FMA1" + iv(12) + AES-256-GCM(dek, contenido)  (AAD = "fma|"+sha)
-const APP_VERSION="2026.12.28-lat1";
+const APP_VERSION="2026.12.28-gar1";
 const APP_ID="finanzas-memphis",FORMATO=3,ITER=600000,AAD_DATOS=new TextEncoder().encode("finanzas-memphis|datos");
 const CR={kek:null,salt:null,dek:null,deks:new Map()};
 const enc=new TextEncoder(),dec=new TextDecoder();
@@ -943,6 +943,9 @@ function editarV(id,movId){
   const v=id?structuredClone(S.venc.find(x=>x.id===id)):{id:uid(),tipo:"Garantía",titulo:m0?(m0.concepto||m0.estab):"",comercio:m0?m0.estab:"",inicio:m0?m0.fecha:hoyISO(),meses:12,vence:sumarMeses(m0?m0.fecha:hoyISO(),12),avisar:30,valor:m0?m0.valor:0,movId:movId||"",nota:"",estado:"activo",adjuntos:[]};
   ADJ=v.adjuntos||[];
   const movs=S.mov.filter(x=>calc(x).gasto>0).sort((a,b)=>b.fecha.localeCompare(a.fecha)).slice(0,400);
+  // la compra ligada siempre aparece (aunque no entre en la lista) y un enlace roto no se borra en silencio al guardar
+  const mLig=v.movId?S.mov.find(x=>x.id===v.movId):null;if(mLig&&!movs.includes(mLig))movs.unshift(mLig);
+  const sugV=!mLig&&typeof sugerirCompraV6==="function"?sugerirCompraV6(v):[],optMov=x=>`${esc(x.fecha)} · ${esc((x.estab||x.desc||"").slice(0,40))} · ${fmt(x.valor)}`;
   dlg(id?"Editar vencimiento":"Nuevo vencimiento",`
    <div class="grid2"><div><label>Tipo</label><select id="vT" style="width:100%">${VTIPOS.map(x=>`<option ${x===v.tipo?"selected":""}>${x}</option>`).join("")}</select></div>
    <div><label>Estado</label><select id="vS" style="width:100%"><option value="activo" ${v.estado!=="cerrado"?"selected":""}>Activo</option><option value="cerrado" ${v.estado==="cerrado"?"selected":""}>Cerrado (ya no aplica)</option></select></div></div>
@@ -953,20 +956,26 @@ function editarV(id,movId){
    <div><label>Duración (meses)</label><input id="vMe" type="number" min="0" value="${esc(v.meses||"")}" style="width:100%"></div>
    <div><label>Vence</label><input type="date" id="vVe" value="${esc(v.vence)}" style="width:100%"></div>
    <div><label>Avisarme (días antes)</label><input id="vAv" type="number" min="0" value="${esc(v.avisar??30)}" style="width:100%"></div></div>
-   <label>Compra asociada</label><select id="vMo" style="width:100%"><option value="">— ninguna —</option>${movs.map(x=>`<option value="${esc(x.id)}" ${x.id===v.movId?"selected":""}>${esc(x.fecha)} · ${esc((x.estab||x.desc).slice(0,40))} · ${fmt(x.valor)}</option>`).join("")}</select>
+   <label>Compra asociada</label><select id="vMo" style="width:100%"><option value="">— ninguna —</option>${v.movId&&!mLig?`<option value="${esc(v.movId)}" selected>⚠️ La compra original ya no está (se borró o se unió con otra)</option>`:""}${sugV.length?`<optgroup label="Parece de esta compra">${sugV.map(x=>`<option value="${esc(x.id)}">${optMov(x)}</option>`).join("")}</optgroup><optgroup label="Todas las compras">`:""}${movs.map(x=>`<option value="${esc(x.id)}" ${x.id===v.movId?"selected":""}>${optMov(x)}</option>`).join("")}${sugV.length?"</optgroup>":""}</select>
+   ${sugV.length?`<div class="card small" id="vSug" style="margin:4px 0;padding:8px">💡 ${v.movId?"Su compra ya no está. ":"Sin compra asociada. "}Parece de <b>${optMov(sugV[0])}</b> <button type="button" class="b s" id="vSugOk" data-m="${esc(sugV[0].id)}">Asociar</button></div>`:""}
    <label>Notas (número de póliza, serial, lote, contacto…)</label><textarea id="vNo" rows="2" style="width:100%">${esc(v.nota)}</textarea>
    ${htmlAdj("Garantía, póliza, fotos y documentos","Garantía")}
    <label>Recordatorio en tu calendario</label><div class="filters"><button class="b s" id="vGcal">Google Calendar</button><button class="b s" id="vIcs">Calendario del celular (.ics)</button></div>
    <div class="small muted">El recordatorio queda con el nombre y la fecha en tu calendario (fuera de la app, sin cifrar).</div>`,
    [...(id?[["Eliminar","",()=>{if(confirm("¿Eliminar este vencimiento?")){borrarConPapelera("venc",id);cerrar();render()}}]]:[]),["Cancelar","",cerrar],["Guardar","p",()=>{if(leerV())guardarV()}]]);
   const auto=()=>{if($("#vIn").value&&+$("#vMe").value)$("#vVe").value=sumarMeses($("#vIn").value,$("#vMe").value)};$("#vIn").onchange=auto;$("#vMe").oninput=auto;
+  {const b=$("#vSugOk");if(b)b.onclick=()=>{$("#vMo").value=b.dataset.m;$("#vMo").dispatchEvent(new Event("change"));b.closest("#vSug").innerHTML="✔ Asociada. Toca <b>Guardar</b> para dejarla así."}}
   $("#vMo").onchange=()=>{const x=S.mov.find(y=>y.id===$("#vMo").value);if(x){if(!$("#vCo").value)$("#vCo").value=x.estab;if(!$("#vTi").value)$("#vTi").value=x.concepto||x.estab;if(!parseNum($("#vVa").value))$("#vVa").value=x.valor;$("#vIn").value=x.fecha;auto()}};
   const ctx=()=>({fecha:$("#vIn").value||$("#vVe").value,estab:$("#vCo").value.trim(),concepto:$("#vTi").value.trim(),desc:"",valor:parseNum($("#vVa").value)||0});
   bindAdj(ctx,v.id);
   function leerV(){const ve=$("#vVe").value;if(!/^\d{4}-\d{2}-\d{2}$/.test(ve)){alert("Pon la fecha de vencimiento");return false}if(!$("#vTi").value.trim()){alert("Escribe qué es");return false}
     Object.assign(v,{tipo:$("#vT").value,estado:$("#vS").value,titulo:$("#vTi").value.trim(),comercio:normalizarComercio($("#vCo").value),valor:parseNum($("#vVa").value)||0,inicio:$("#vIn").value,meses:+$("#vMe").value||0,vence:ve,avisar:Math.max(0,+$("#vAv").value||0),movId:$("#vMo").value,nota:$("#vNo").value.trim(),adjuntos:ADJ,editado:new Date().toISOString()});
     const c=ctx();for(const a of v.adjuntos){a.nombre=nombreAdj(c,a);if(a.tipo!=="enlace")a.ruta=a.ruta||rutaAdj(c,a)}return true}
-  function guardarV(){S.venc=S.venc||[];const i=S.venc.findIndex(x=>x.id===v.id);if(i>=0)S.venc[i]=v;else S.venc.push(v);changed();cerrar();render()}
+  function guardarV(){S.venc=S.venc||[];const i=S.venc.findIndex(x=>x.id===v.id);
+    // doble toque en Guardar: una garantía idéntica guardada hace un momento no se duplica sin preguntar
+    if(i<0){const h=huellaV(v),hace=Date.now()-10*60e3,ig=S.venc.find(x=>huellaV(x)===h&&Date.parse(x.editado||0)>hace);if(ig&&!confirm("Ya guardaste una igual hace un momento. ¿Guardar otra copia?")){cerrar();render();aviso("No se duplicó: la garantía ya estaba guardada");return}}
+    if(i>=0)S.venc[i]=v;else S.venc.push(v);changed();cerrar();render();
+    const mm=v.movId&&S.mov.find(x=>x.id===v.movId);aviso(`🛡️ ${v.tipo} guardada${mm?` · compra: ${(mm.estab||mm.desc||"").slice(0,30)}`:""}`)}
   $("#vGcal").onclick=()=>{if(!leerV())return;window.open(gcalUrl(v),"_blank","noopener,noreferrer")};
   $("#vIcs").onclick=()=>{if(!leerV())return;descargar(new Blob([icsDe([v])],{type:"text/calendar"}),`recordatorio_${slug(v.titulo)}_${v.vence}.ics`)};
 }
