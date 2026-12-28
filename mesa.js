@@ -64,7 +64,7 @@ function bmBindNav(nav){
     b.addEventListener("dragover",e=>{if(ok([...e.dataTransfer.types])){e.preventDefault();b.classList.add("drop")}});b.addEventListener("dragleave",()=>b.classList.remove("drop"));
     b.addEventListener("drop",e=>{b.classList.remove("drop");const n=e.dataTransfer.getData("text/nu"),g=e.dataTransfer.getData("text/memphis-bg");if(!n&&!g)return;e.preventDefault();e.stopPropagation();
       if(n&&typeof moverNU==="function")moverNU(n,lib);else if(g&&typeof aColeccionB==="function"){try{aColeccionB(JSON.parse(g),lib)}catch(_){}}setTimeout(bmNav,30)})})}
-function bmNav(){const nav=$("#bmNav");if(!nav)return;const sc=(nav.querySelector(".bmNavIn")||{}).scrollTop||0;const nuS=$("#nuS");if(nuS&&nav.contains(nuS))$("#view").appendChild(nuS);nav.innerHTML=`<div class="bmNavIn">${bmNavHtml()}</div>`;const slot=nav.querySelector("#bmSlotN");if(slot&&nuS)slot.appendChild(nuS);bmBindNav(nav);const n=nav.querySelector(".bmNavIn");if(n)n.scrollTop=sc}
+function bmNav(){const nav=$("#bmNav");if(!nav)return;const sc=(nav.querySelector(".bmNavIn")||{}).scrollTop||0;const nuS=$("#nuS");if(nuS&&nav.contains(nuS))$("#view").appendChild(nuS);nav.innerHTML=`<div class="bmNavIn">${bmNavHtml()}</div>`;try{mshModsCajon(nav.querySelector(".bmNavIn"))}catch(e){}const slot=nav.querySelector("#bmSlotN");if(slot&&nuS)slot.appendChild(nuS);bmBindNav(nav);const n=nav.querySelector(".bmNavIn");if(n)n.scrollTop=sc}
 // ir a una sección: siempre con los mecanismos originales
 function bmIr(sec,v){try{if(TB.vista==="notas"&&typeof vaciarNU==="function")vaciarNU()}catch(e){}document.body.classList.remove("bmNavAb");BM.lect="";if(bmSec()==="ref"&&sec!=="ref")TB.tipo="";
   const tab=k=>{const b=document.querySelector(`#tabsB [data-tb="${CSS.escape(k)}"]`);if(b)b.click();else{TB.vista=k;render()}};
@@ -154,28 +154,58 @@ window.addEventListener("load",()=>{
 // Preferencia local para volver a la barra horizontal: memphisShellMods="0".
 // =====================================================================================================
 const MSH_NAV={fin:"#tabs",dia:"#tabsD",sal:"#tabsS",hog:"#tabsH",proy:"#tabsP",cur:"#tabsC"};
-const MSH={on:bmLS("memphisShellMods")!=="0"};
-function mshNav(){return typeof MOD!=="undefined"&&MSH_NAV[MOD]?$(MSH_NAV[MOD]):null}
+const MSH={on:bmLS("memphisShellMods")!=="0",iniSec:""};
+function mshNav(){if(typeof MOD==="undefined")return null;if(MSH_VIRT[MOD])return mshVirtual();return MSH_NAV[MOD]?$(MSH_NAV[MOD]):null}
 function mshPos(){const n=document.querySelector(".mshNav"),v=$("#view");if(!n||!v)return;const h=document.querySelector("header"),r=v.getBoundingClientRect();
   const top=Math.max(8,h?h.getBoundingClientRect().bottom+8:8);document.documentElement.style.setProperty("--mshT",top+"px");document.documentElement.style.setProperty("--mshL",Math.round(r.left)+"px")}
-function mshDecorar(){const b=document.body;document.querySelectorAll(".mshNav").forEach(n=>{if(n!==mshNav())n.classList.remove("mshNav")});
+function mshDecorar(){const b=document.body;{const tv=$("#tabsV");if(tv&&!(MSH.on&&typeof MOD!=="undefined"&&MSH_VIRT[MOD]))tv.hidden=true}document.querySelectorAll(".mshNav").forEach(n=>{if(n!==mshNav())n.classList.remove("mshNav")});
   const n=MSH.on&&typeof S!=="undefined"&&S?mshNav():null,act=!!(n&&!n.hidden);b.classList.toggle("msh",act);
   if(!act){b.classList.remove("mshAb");const x=$("#mshBar");if(x)x.remove();return}n.classList.add("mshNav");n.setAttribute("aria-label",n.getAttribute("aria-label")||"Secciones del módulo");
   if(!n.querySelector(".mshVolver")){const bt=document.createElement("button");bt.type="button";bt.className="mshVolver";bt.textContent="↔️ Barra horizontal";bt.title="Ver las pestañas en una barra arriba, como antes";
     bt.onclick=ev=>{ev.stopPropagation();mshModo(false)};n.appendChild(bt)}
   // celular: una barra «☰ Sección» arriba; la misma barra de pestañas se abre como cajón (como en la Biblioteca)
   const v=$("#view");if(v){let bar=$("#mshBar");if(!bar){bar=document.createElement("div");bar.id="mshBar";bar.className="mshBar"}
-    const on=n.querySelector("button.on:not(.mshVolver):not(.mshLat)"),tit=on?on.textContent.replace(/\s*\(\d+\)\s*$/,"").trim():"Secciones";
-    bar.innerHTML=`<button type="button" class="b s" id="mshMenu" aria-controls="${esc(n.id)}" aria-expanded="${b.classList.contains("mshAb")}" aria-label="Abrir secciones">☰</button><button type="button" class="mshTit" id="mshTit">${esc(tit)} <span aria-hidden="true">▾</span></button>`;
+    const on=n.querySelector("button.on:not(.mshVolver):not(.mshLat):not(.mshMod):not(.mdOpt)"),tit=MOD==="ini"?mshModNombre():on?(on.dataset.mshl||on.textContent).replace(/\s*\(\d+\)\s*$/,"").replace(/^[◀‹]\s*/,"").trim():"Secciones",mod=mshModNombre();
+    bar.innerHTML=`<button type="button" class="b s" id="mshMenu" aria-controls="${esc(n.id)}" aria-expanded="${b.classList.contains("mshAb")}" aria-label="Abrir módulos y secciones">☰</button><button type="button" class="mshTit" id="mshTit">${mod&&mod!==tit?`<span class="mshMd">${esc(mod)}</span> `:""}${esc(tit)} <span aria-hidden="true">▾</span></button>`;
     if(v.firstChild!==bar)v.prepend(bar);bar.querySelector("#mshMenu").onclick=bar.querySelector("#mshTit").onclick=()=>mshCajon(!b.classList.contains("mshAb"))}
   n.querySelectorAll("button").forEach(x=>{if(!x.dataset.mshl&&x.textContent.replace(/[\p{Extended_Pictographic}\uFE0F\s]/gu,"").length<2){const l=x.title||x.getAttribute("aria-label")||(x.dataset.ts==="cfg"||/cfg|ajust/.test(Object.values(x.dataset).join(" "))?"Ajustes":"");if(l)x.dataset.mshl=l}});
   if(!n.dataset.mshc){n.dataset.mshc="1";n.addEventListener("click",ev=>{if(ev.target.closest("button")&&document.body.classList.contains("mshAb"))setTimeout(()=>mshCajon(false),0)})}
+  mshModsCajon(n);
   if(!$("#mshVelo")){const ve=document.createElement("div");ve.id="mshVelo";ve.onclick=()=>mshCajon(false);(n.parentElement||document.body).appendChild(ve)}
   requestAnimationFrame(mshPos)}
 function mshCajon(ab){document.body.classList.toggle("mshAb",ab);const m=$("#mshMenu");if(m)m.setAttribute("aria-expanded",String(ab));const n=mshNav();if(ab&&n){const f=n.querySelector("button.on")||n.querySelector("button");if(f)f.focus()}else if(!ab&&m&&document.activeElement&&n&&n.contains(document.activeElement))m.focus()}
 document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&document.body.classList.contains("mshAb")){ev.preventDefault();mshCajon(false)}});
 function mshModo(on){MSH.on=on;bmLS("memphisShellMods",on?"1":"0");if(!on){document.body.classList.remove("msh");document.querySelectorAll(".mshNav").forEach(n=>n.classList.remove("mshNav"))}
   if(typeof aviso==="function"&&!on)aviso("Pestañas arriba. Para volver al lateral: Ajustes › Apariencia… o el botón «Lateral» al final de la barra.");render()}
+// ---------------------------------------------------------------- 7.4 · Inicio y Viajes con lateral/cajón (sin pestañas propias)
+// Un <nav> de presentación (#tabsV) con atajos a lo que ya existe: en Inicio salta a cada tarjeta (y abre la plegada);
+// en Viajes lista los planes o, dentro de un plan, pulsa sus botones ORIGINALES (Gastos, Saldos, Cronología, Plan, ◀).
+// No guarda nada ni cambia datos; se rehace en cada render.
+const MSH_VIRT={
+  ini:()=>{const v=$("#view");if(!v)return[];const L=[];const iq=v.querySelector(".iqbox");if(iq)L.push({t:"✍️ Anotar o buscar",el:iq});
+    v.querySelectorAll(".inig .card, .inig details.vl-det").forEach(e=>{if(e.closest(".rsm")||e.parentElement.closest(".inig details.vl-det, .inig .card"))return;const h=e.querySelector(":scope>summary,:scope h2");if(!h)return;
+      const t=h.textContent.replace(/[▾▴]/g,"").replace(/\s+/g," ").replace(/ver agenda ›.*$/,"").trim();if(t&&t.length<60)L.push({t,el:e})});
+    const sel=L.findIndex(x=>x.t===MSH.iniSec);L.forEach((x,i)=>x.on=i===(sel<0?0:sel));return L},
+  via:()=>{const v=$("#view");if(!v||typeof VI==="undefined")return[];
+    if(VI.vista==="grupo"){const L=[];const vv=$("#viV");if(vv)L.push({t:"◀ Todos los planes",btn:vv});
+      v.querySelectorAll(".seg [data-vsub]").forEach(b=>{L.push({t:b.textContent.trim(),btn:b,on:b.classList.contains("on")})});return L}
+    const L=[{t:"🗂️ Todos los planes",on:true,el:v.firstElementChild}];
+    (S.grupos||[]).filter(g=>!g.cerrado).slice(0,15).forEach(g=>{const e=v.querySelector(`[data-vg="${CSS.escape(g.id)}"]`);if(e)L.push({t:`${(VI_TIPOS[g.tipo]||["✈️"])[0]} ${g.nombre}`,btn:e})});return L}};
+function mshVirtual(){let n=$("#tabsV");if(!n){const ref=$("#tabsI")||$("#tabsP")||$("#tabs");if(!ref)return null;n=document.createElement("nav");n.id="tabsV";n.setAttribute("aria-label","Secciones del módulo");ref.after(n)}
+  const L=MSH_VIRT[MOD]();n.hidden=!L.length;n.innerHTML=L.map((x,i)=>`<button type="button" data-mshv="${i}" class="${x.on?"on":""}"${x.on?' aria-current="true"':""}>${esc(x.t)}</button>`).join("");
+  n.querySelectorAll("[data-mshv]").forEach(b=>b.onclick=()=>{const x=L[+b.dataset.mshv];if(!x)return;
+    if(x.btn){x.btn.click();return}
+    if(MOD==="ini")MSH.iniSec=x.t;n.querySelectorAll("[data-mshv]").forEach(y=>{y.classList.toggle("on",y===b);y.toggleAttribute("aria-current",y===b)});
+    if(MOD!=="ini"){const t=$("#mshTit");if(t)t.innerHTML=`<span class="mshMd">${esc(mshModNombre())}</span> ${esc(x.t)} <span aria-hidden="true">▾</span>`}
+    if(x.el){if(x.el.tagName==="DETAILS")x.el.open=true;x.el.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"})}});
+  mshModsCajon(n);return n}
+function mshModNombre(){const b=typeof MOD!=="undefined"&&document.querySelector(`#mods [data-mod="${MOD}"]`);return b?b.textContent.replace(/[\p{Extended_Pictographic}\uFE0F]/gu,"").trim():""}
+// cajón del celular: además de las secciones, todos los módulos (cada botón pulsa el botón ORIGINAL de #mods)
+function mshModsCajon(n){if(!n)return;n.querySelectorAll(".mshModH,.mshMod").forEach(x=>x.remove());const M=[...document.querySelectorAll("#mods button[data-mod]")].filter(b=>b.dataset.mod===MOD||!b.hidden&&!b.classList.contains("fgOff")&&(typeof modoVe!=="function"||modoVe(b.dataset.mod)));
+  if(!M.length)return;const h=document.createElement("div");h.className="mshModH";h.textContent="Módulos";n.appendChild(h);
+  for(const o of M){const bt=document.createElement("button");bt.type="button";bt.className="mshMod"+(o.dataset.mod===MOD?" on":"");bt.textContent=o.textContent.trim();if(o.dataset.mod===MOD)bt.setAttribute("aria-current","page");
+    if(n.classList.contains("bmNavIn"))bt.classList.add("bmI");
+    bt.addEventListener("click",ev=>{ev.stopImmediatePropagation();ev.preventDefault();mshCajon(false);if(typeof bmCajon==="function")bmCajon(false);if(o.dataset.mod!==MOD)o.click()});n.appendChild(bt)}}
 let mshRAF=0;const mshProg=()=>{if(mshRAF)return;mshRAF=requestAnimationFrame(()=>{mshRAF=0;if(document.body.classList.contains("msh"))mshPos()})};
 addEventListener("scroll",mshProg,{passive:true});addEventListener("resize",mshProg);
 window.addEventListener("load",()=>{const r=window.render;if(typeof r==="function")window.render=function(){const o=r.apply(this,arguments);try{mshDecorar()}catch(e){console.error(e)}return o};

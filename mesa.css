@@ -161,3 +161,15 @@ body.msh header nav.mshNav>button.mdOpt.mdOn{background:color-mix(in srgb,var(--
 /* reprogramar un periodo */
 .tmPer{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.tmPer .card{margin:0;padding:8px}.tmOp{display:flex;gap:8px;align-items:flex-start;padding:6px 0}
 @media (max-width:480px){.tmPer{grid-template-columns:1fr}}
+/* 7.4 · lateral/cajón común: Inicio y Viajes, módulos en el cajón del celular, título «Módulo · Sección» */
+.mshMd{color:var(--mut);font-weight:500;font-size:.85em}
+.mshMd::after{content:" ·"}
+body[data-mod=ini] #view .inig>*>.card,body[data-mod=ini] #view .inig details.vl-det,body[data-mod=ini] #view .iqbox{scroll-margin-top:calc(var(--mshT,90px) + 8px)}
+.mshModH,.mshMod,body.msh header nav.mshNav>.mshModH,body.msh header nav.mshNav>.mshMod{display:none!important}
+@media(max-width:899px){
+  body.msh header nav.mshNav>.mshModH{display:block!important;margin:12px 0 2px;padding:8px 12px 2px;border-top:1px solid var(--line);color:var(--mut);font-size:.85em}
+  body.msh header nav.mshNav>.mshMod{display:flex!important}
+  body.msh header nav.mshNav>.mshMod.on{color:var(--mod)!important;font-weight:600}
+  #bmNav .bmNavIn>.mshModH{display:block!important;margin:12px 0 2px;padding:8px 12px 2px;border-top:1px solid var(--line);color:var(--mut);font-size:.85em}
+  #bmNav .bmNavIn>.mshMod{display:flex!important}
+}

@@ -672,3 +672,19 @@ Es solo presentación. Sigue el prototipo aprobado; su modelo de datos ficticio 
 - **Pruebas:** `t_editor_detalles.py` (nueva) a 1280 y 412 px dio TODO OK. Cubre controles únicos, lo esencial a la vista, Vínculos dentro del grupo, contadores, guardado con los grupos, «abrir y guardar» sin cambios en el registro y Cursos (módulos y guardado).
 - **Ajuste:** el grupo Vínculos se abre solo cuando ya hay relaciones (así se ve igual que antes). Esto salió de `t_vinculos_b`, que sin cambios en la prueba ahora da TODO OK.
 - **Suite completa (103 pruebas):** 101 TODO OK. t_vinculos_b fallaba antes del ajuste y después dio TODO OK. t_marca falla de forma intermitente en `page.reload`, con y sin estos cambios (dio 2 de 3 OK con cambios y 1 de 3 sin ellos).
+- **Publicado (det1):** con autorización del propietario. main d6dd404; respaldo en `respaldo/memphis-claude-det1`.
+
+## 7.4 · Lateral y cajón comunes (lat1)
+- **`mesa.js` (solo presentación):**
+  - Inicio y Viajes no tienen barra de pestañas propia. Ahora usan un `<nav id="tabsV">` del sistema común: lateral en computador y cajón ☰ en celular.
+  - Inicio: el lateral salta a cada tarjeta (Anotar o buscar, Mi agenda, Mis módulos, Por atender, Resumen…) y abre la que esté plegada.
+  - Viajes: el lateral lista los planes abiertos. Dentro de un plan pulsa sus botones ORIGINALES (Gastos, Saldos, Cronología, Plan, ◀ Todos los planes). Las pestañas y el ◀ originales del plan siguen dentro de la vista, porque `t_viajes` los usa directamente y quitarlos cambiaba la forma de uso de siempre.
+  - El `<nav>` se rehace en cada render, se esconde fuera de Inicio y Viajes y también con «Barra horizontal».
+- **Cajón del celular:** además de las secciones, muestra todos los **Módulos** visibles, con las mismas reglas de visibilidad que Mis módulos. Cada botón pulsa el botón original de `#mods` y cierra el cajón. Lo mismo vale para el cajón de la Biblioteca. En computador no se duplica, porque ya está la barra de módulos.
+- **Título común:** la barra ☰ dice «Módulo · Sección» (p. ej. «Finanzas · Inicio»). En Inicio dice solo «Inicio».
+- **Datos:** no cambia nada. Sin campos nuevos ni guardado; los ids y manejadores originales se conservan.
+- **Pruebas:** `t_lateral_comun.py` (nueva) a 1280 y 412 px dio TODO OK.
+- **Suite completa (104 pruebas):** 102 TODO OK.
+  - t_viajes falló porque las pestañas del plan estaban ocultas. Se dejaron visibles y al repetirla dio TODO OK.
+  - t_marca sigue con la falla intermitente de `page.reload`, que también ocurre sin estos cambios.
+  - Después del último ajuste se repitieron t_lateral_comun, t_viajes, t_shell_modulos, t_modos_modulos, t_mesa_trabajo y t_lote1: todas dieron TODO OK.
