@@ -688,3 +688,4 @@ Es solo presentación. Sigue el prototipo aprobado; su modelo de datos ficticio 
   - t_viajes falló porque las pestañas del plan estaban ocultas. Se dejaron visibles y al repetirla dio TODO OK.
   - t_marca sigue con la falla intermitente de `page.reload`, que también ocurre sin estos cambios.
   - Después del último ajuste se repitieron t_lateral_comun, t_viajes, t_shell_modulos, t_modos_modulos, t_mesa_trabajo y t_lote1: todas dieron TODO OK.
+- **Publicado (lat1):** con autorización del propietario. main c0ff9ec; respaldo en `respaldo/memphis-claude-lat1`.
