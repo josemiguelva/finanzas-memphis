@@ -173,3 +173,12 @@ body[data-mod=ini] #view .inig>*>.card,body[data-mod=ini] #view .inig details.vl
   #bmNav .bmNavIn>.mshModH{display:block!important;margin:12px 0 2px;padding:8px 12px 2px;border-top:1px solid var(--line);color:var(--mut);font-size:.85em}
   #bmNav .bmNavIn>.mshMod{display:flex!important}
 }
+/* buscador: filtro avanzado */
+.gbF{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0 6px}
+.gbFp{flex-basis:100%;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--card)}
+.gbFp .gbCh{display:flex;flex-wrap:wrap;gap:6px}
+.gbFp .chip{border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:999px;padding:4px 10px;font-size:.9em;cursor:pointer}
+.gbFp .chip.on{background:var(--pri);color:var(--card);border-color:var(--pri)}
+.gbFp{box-sizing:border-box;max-width:100%;min-width:0}
+.gbFp .gbCh{flex-wrap:wrap;white-space:normal}
+.gbFp .chip{white-space:nowrap;flex:0 0 auto}

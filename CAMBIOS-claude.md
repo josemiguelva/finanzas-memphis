@@ -712,3 +712,21 @@ Es solo presentación. Sigue el prototipo aprobado; su modelo de datos ficticio 
 - **Pruebas:** `t_garantia_compra.py` (nueva) a 1280 y 412 px dio TODO OK. Relacionadas, todas TODO OK: t_fin, t_fxfin, t_adjnombre, t_lote1, t_ocr_mov, t_rec_juntos, t_recibo, t_recurrentes y t_vista. La tarjeta de duplicados no apareció con los datos de prueba, así que ese camino se verificó llamando a `pasarLigasMov`.
 - **Suite completa (105 pruebas):** 105 TODO OK; t_marca también pasó esta vez.
 - **Publicado (gar1):** con autorización del propietario. main 8b813fd; respaldo en `respaldo/memphis-claude-gar1`.
+
+## Buscador completo con filtro avanzado (bus1)
+- **Qué faltaba:** «Buscar en todo» no miraba Hogar (actividades ni tareas con ámbito), Casa (inventario, documentos, espacios y sus elementos, bodega, catálogo), Viajes (planes y gastos), los chequeos de Salud ni los nombres de los adjuntos del Diario y de Salud.
+- **`buscar.js`:**
+  - Ahora busca en todo eso. El texto se toma sin depender de los nombres de los campos, con `textoDeBusG`, que lee cadenas a 2 niveles y omite ids y huellas.
+  - En Hogar y Casa, «priv» significa «solo para mí» (no lo ve la pareja): es del propio usuario y sí se busca. Las notas 🔒 privadas siguen fuera, como antes.
+  - Los resultados se abren con el editor de cada cosa: Hogar e inventario con `abrirItem`; documento, espacio, elemento, catálogo y chequeo con su editor; el plan y el gasto en Viajes.
+  - El modo Trabajo/Personal también oculta Hogar y Viajes si ese modo los oculta.
+  - **Filtro avanzado** (☷ Filtros, solo en memoria):
+    - Módulos donde buscar.
+    - Fecha: últimos 30 días, este mes, este año, año pasado o un rango.
+    - «Solo con archivos adjuntos».
+    - Muestra «X de Y resultados», avisa cuando los filtros lo dejan todo fuera y tiene «Quitar filtros».
+- **Choque de nombres evitado:** un primer nombre de función (`rangoG`) ya existía en `viajes.js` y rompía la carga. Lo detectó la prueba nueva y los auxiliares del buscador quedaron con el sufijo `BusG`.
+- **`mesa.css`:** estilos del panel de filtros con variables del tema. Las fichas usan su propia clase para que bajen de renglón en el celular.
+- **Datos:** no cambia nada. Sin campos nuevos ni guardado.
+- **Pruebas:** `t_buscar_todo.py` (nueva) a 1280 y 412 px dio TODO OK.
+- **Suite completa (106 pruebas):** 105 TODO OK. t_privadas_ver se agotó por tiempo esperando el PIN mientras corrían dos tandas a la vez; sola dio TODO OK.
