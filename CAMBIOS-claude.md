@@ -659,3 +659,4 @@ Es solo presentación. Sigue el prototipo aprobado; su modelo de datos ficticio 
 - **Pruebas:** `t_hogar_tablero_fechas.py` (nueva), a 1280 y 412 px. Incluye snapshot sin cambios en acciones visuales, cancelar intacto, cruce de año, bloqueo de un periodo inválido y la ida y vuelta por `normHo`.
   - Además: t_modos_modulos, t_tareas_menu, t_hogmenu, t_tarea_fila, t_shell_modulos, t_hogagenda y t_hogar6.
 - Publicado de inmediato a pedido del propietario, tras las pruebas relacionadas. La suite completa se corre después de publicar.
+- **Suite completa después de publicar (102 pruebas, sobre d75ebd0):** 101 TODO OK. t_marca falló en `page.reload`, la inestabilidad ya conocida; al repetirla sola dio TODO OK.
