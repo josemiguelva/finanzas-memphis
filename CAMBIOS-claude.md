@@ -776,6 +776,7 @@ Es solo presentación. Sigue el prototipo aprobado; su modelo de datos ficticio 
   - «📤 Exportar KML» genera un archivo para Google Earth, My Maps u OsmAnd. Pide confirmación porque sale sin cifrar, y el texto va escapado.
 - **Pruebas:** `t_ubicaciones.py` (nueva) a 1280 y 412 px dio TODO OK. También TODO OK: t_compat, t_compat_versiones, t_geo y t_lugares_enlaces.
 - **Suite completa (109 pruebas):** 108 TODO OK; t_marca es la falla intermitente de siempre en `page.reload`.
+- **Publicado (geo1):** con autorización del propietario. main c362efa; respaldo en `respaldo/memphis-claude-geo1`.
 
 ## Menú sin nombres repetidos y explorador de Ubicaciones (geo2) — a partir de la propuesta de ChatGPT
 - **Nombres repetidos en el menú (`pareja.js`, `geo2.js`):** «Agenda familiar» y «Ubicaciones» llevaban `data-mshl`, la etiqueta que el menú añade a los botones que solo tienen ícono, y por eso se leían dos veces. Se quitó.
