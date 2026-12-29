@@ -777,7 +777,7 @@ Es solo presentación. Sigue el prototipo aprobado; su modelo de datos ficticio 
 - **Pruebas:** `t_ubicaciones.py` (nueva) a 1280 y 412 px dio TODO OK. También TODO OK: t_compat, t_compat_versiones, t_geo y t_lugares_enlaces.
 - **Suite completa (109 pruebas):** 108 TODO OK; t_marca es la falla intermitente de siempre en `page.reload`.
 
-## Menú sin nombres repetidos y explorador de Ubicaciones (geo2) — a partir de la propuesta de ChatGPT, pendiente de autorización
+## Menú sin nombres repetidos y explorador de Ubicaciones (geo2) — a partir de la propuesta de ChatGPT
 - **Nombres repetidos en el menú (`pareja.js`, `geo2.js`):** «Agenda familiar» y «Ubicaciones» llevaban `data-mshl`, la etiqueta que el menú añade a los botones que solo tienen ícono, y por eso se leían dos veces. Se quitó.
 - **`ubicaciones.js` y `ubicaciones.css` (nuevos):** «Ubicaciones» pasa de diálogo a vista de la Agenda (`TD.vista="ubi"`), con Actividades (Lista, Mapa, Calor, Cronología, Álbum, Estadísticas) y Lugares guardados. Buscador y filtros comunes por período, módulo, ámbito, persona, etiqueta y proyecto.
 - **Mapa:** vuelve solo a pedido. No carga nada hasta abrirlo y avisa antes de usar OpenStreetMap; también funciona sin fondo. Agrupa los puntos según el zoom, hay un solo mapa vivo y se suelta al salir o al bloquear. `cargarLeaflet` espera también la hoja de estilos. La vista vieja «mapa» sigue retirada.
@@ -787,3 +787,4 @@ Es solo presentación. Sigue el prototipo aprobado; su modelo de datos ficticio 
 - **Pruebas:** `t_agenda_geografica.py` (nueva). `t_ubicaciones.py` se adaptó porque la lista cambió de sitio; comprueba lo mismo en la vista nueva.
 - **Suite completa (110 pruebas, datos sintéticos nuevos):** 102 TODO OK. Siete fallan exactamente igual en `main` (c362efa) con estos mismos datos: t_bodega, t_dia, t_notas, t_notas2, t_rec_juntos, t_smoke y t_tareas; dependen de datos de demostración que aquí no estaban. t_puerta no se ejecutó (necesita la palabra de acceso).
 - **Sin comprobar:** teselas reales de OpenStreetMap (el entorno no tiene acceso; se simularon) y equipos físicos.
+- **Publicado (geo2):** con autorización del propietario (29 dic 2026). La versión anterior queda en `respaldo/memphis-claude-geo1` (c362efa).
