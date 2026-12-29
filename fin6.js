@@ -30,6 +30,17 @@ function pintarVencEd6(){const box=$("#eVenc");if(!box||box.dataset.v6)return;bo
   $("#v6Add").onclick=()=>{const b=$("#eVAdd");if(b){V6.desde=true;b.click()}};
   try{pintarHuerfanas6(box)}catch(e){console.warn(e)}}
 
+// ---------------------------------------------------------------- antes de borrar una compra con garantías o vínculos
+// Avisa y, si hay un movimiento gemelo (mismo valor, fecha cercana), ofrece pasarle todo con pasarLigasMov.
+window.addEventListener("load",()=>{const bp=window.borrarConPapelera;if(typeof bp!=="function")return;
+  window.borrarConPapelera=function(tipo,id){if(tipo==="mov"&&S&&!window.__sinAvisoBorrar){try{const m=S.mov.find(x=>x.id===id);
+      const G=(S.venc||[]).filter(v=>v.movId===id),nV=typeof ligados==="function"?ligados("m:"+id).length:0;
+      if(m&&(G.length||nV)){const qu=[G.length&&`${G.length} garantía${G.length>1?"s":""} (${G.map(v=>v.titulo||v.tipo).slice(0,3).join(", ")})`,nV&&`${nV} vínculo${nV>1?"s":""}`].filter(Boolean).join(" y ");
+        const gem=S.mov.filter(x=>x.id!==id&&Math.abs(+x.valor-(+m.valor))<=Math.max(1,Math.abs(+m.valor)*0.01)&&diasEntre6(x.fecha,m.fecha)<=5).sort((a,b)=>diasEntre6(a.fecha,m.fecha)-diasEntre6(b.fecha,m.fecha))[0];
+        if(gem&&confirm(`Este movimiento tiene ${qu}.\n\n¿Las paso a «${gem.fecha} · ${(gem.estab||gem.desc||gem.concepto||"").slice(0,40)} · ${fmt(gem.valor)}» antes de borrarlo?\n\nAceptar = pasarlas y borrar · Cancelar = decidir otra cosa`)){pasarLigasMov(id,gem.id);aviso("🛡️ Garantías y vínculos pasados al otro movimiento")}
+        else if(!confirm(`Este movimiento tiene ${qu}. Si lo borras, quedarán sin compra (podrás asociarlas después desde Ajustes › Estado › Enlaces rotos).\n\n¿Borrarlo de todos modos?`))return}}catch(e){console.warn(e)}}
+    return bp.apply(this,arguments)}});
+
 // ---------------------------------------------------------------- garantías sin compra
 // Una garantía puede quedar apuntando a una compra que ya no existe (se borró un duplicado, se unió con el aviso del
 // banco…). Nada se cambia solo: se muestra la compra que parece suya y el usuario la asocia con un toque.

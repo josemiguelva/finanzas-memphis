@@ -21,6 +21,9 @@ function refGeo(){try{const f=(S.fichas||[]).find(x=>x.tipo==="lugar"&&x.datos&&
 function leerUbicacion(t){t=String(t||"").trim();if(!t)return null;let m,nombre="";
   if(m=t.match(/\/maps\/place\/([^/@?]+)/))try{nombre=decodeURIComponent(m[1].replace(/\+/g," "))}catch(e){}
   if(/^https?:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|g\.co\/kgs|waze\.com\/ul\/)/i.test(t)&&!/[@=]-?\d+\.\d+/.test(t))return{corto:t.split(/\s/)[0]};
+  // OpenStreetMap (?mlat=…&mlon=… o #map=z/lat/lon) y coordenadas con coma decimal («4,6375; -74,0832»)
+  if(m=t.match(/[?&]mlat=(-?\d+\.\d+)&mlon=(-?\d+\.\d+)/i)||t.match(/openstreetmap\.org\/[^\s]*#map=\d+\/(-?\d+\.\d+)\/(-?\d+\.\d+)/i)){const p={lat:+m[1],lon:+m[2],nombre};if(geoValido(p))return p}
+  if(m=t.match(/^(-?\d{1,2}),(\d{3,})\s*[;\s]\s*(-?\d{1,3}),(\d{3,})$/)){const p={lat:+(m[1]+"."+m[2]),lon:+(m[3]+"."+m[4]),nombre};if(geoValido(p))return p}
   const pares=[/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/,/@(-?\d+\.\d+),(-?\d+\.\d+)/,/[?&](?:q|query|ll|destination|daddr|center|sll)=(-?\d+\.\d+)(?:,|%2C)\s*(-?\d+\.\d+)/i,/^geo:(-?\d+\.\d+),(-?\d+\.\d+)/i,/(?:^|[^\d.])(-?\d{1,2}\.\d{3,})\s*[,;\s]\s*(-?\d{1,3}\.\d{3,})(?![\d.])/];
   for(const r of pares){if(m=t.match(r)){const p={lat:+m[1],lon:+m[2],nombre};if(geoValido(p))return p}}
   if(m=t.match(/(\d{1,2})\s*[°º]\s*(\d{1,2})\s*['′’]\s*(?:([\d.,]+)\s*["″”]?)?\s*([NS])[\s,;]*(\d{1,3})\s*[°º]\s*(\d{1,2})\s*['′’]\s*(?:([\d.,]+)\s*["″”]?)?\s*([EOW])/i)){
@@ -52,10 +55,38 @@ function pegarUbicacion(cb){dlgLugar("📍 Pegar o buscar una ubicación",`<p cl
 // ubicación de cualquier cosa
 function fichaLugar(nombre){nombre=String(nombre||"").trim();if(!nombre)return null;const n=nombre.toLowerCase();return(S.fichas||[]).find(f=>f.tipo==="lugar"&&f.datos&&f.datos.geo&&(f.nombre.toLowerCase()===n||(f.alias||[]).some(a=>String(a).toLowerCase()===n)))||null}
 function geoDe(o,tipo){if(!o)return null;try{if(tipo==="m"){const f=typeof lugarDeMov==="function"?lugarDeMov(o.id):null;if(f&&f.datos&&f.datos.geo)return{...f.datos.geo,nombre:f.nombre}}
-  if(tipo==="f"&&o.datos&&o.datos.geo)return{...o.datos.geo,nombre:o.nombre};const f=fichaLugar(o.lugar);if(f)return{...f.datos.geo,nombre:f.nombre};const a=(o.adjuntos||[]).find(x=>x.geo);if(a)return{...a.geo,nombre:"foto"};const p=o.lugar&&leerUbicacion(o.lugar);if(p&&p.lat!=null)return p}catch(e){}return null}
+  if(tipo==="f"&&o.datos&&o.datos.geo)return{...o.datos.geo,nombre:o.nombre};const f=fichaLugar(o.lugar);if(f&&f.datos&&geoValido(f.datos.geo))return{...f.datos.geo,nombre:f.nombre};const a=(o.adjuntos||[]).find(x=>x.geo&&geoValido(x.geo));if(a)return{...a.geo,nombre:"foto"};const p=o.lugar&&leerUbicacion(o.lugar);if(p&&p.lat!=null)return p;
+    const t=geoDeTexto(o.texto);if(t)return{...t,nombre:t.nombre||o.lugar||""}}catch(e){}return null}
+// ubicación escrita dentro de un texto (p. ej. el «📍 Ubicación» que deja el audio rápido): enlaces de mapas, geo: o Plus Code
+function geoDeTexto(tx){tx=String(tx||"");if(!tx)return null;const U=tx.match(/(?:https?:\/\/[^\s)\]>]*(?:openstreetmap\.org|google\.[a-z.]+\/maps|maps\.google\.[a-z.]+|waze\.com|maps\.apple\.com)[^\s)\]>]*|geo:-?\d[^\s)\]>]*)/gi)||[];
+  for(const u of U){const p=leerUbicacion(u);if(p&&p.lat!=null&&geoValido(p))return p}return null}
+// enlaces para abrir un punto en la app de mapas que tengas: geo: abre el selector del celular (Google Maps, Waze, OsmAnd…)
+const urlGeoURI=(g,n)=>`geo:${g.lat},${g.lon}?q=${g.lat},${g.lon}${n?"("+encodeURIComponent(n)+")":""}`;
+function enlacesGeo(g,n){const mov=/Android|iPhone|iPad/i.test(navigator.userAgent||"");
+  return[mov&&/Android/i.test(navigator.userAgent||"")?`<a href="${urlGeoURI(g,n)}">📲 Abrir con…</a>`:"",`<a href="${urlGoogle(g)}" target="_blank" rel="noopener">Google Maps</a>`,`<a href="${urlWaze(g)}" target="_blank" rel="noopener">Waze</a>`,
+    `<a href="${urlOSM(g)}" target="_blank" rel="noopener">OpenStreetMap</a>`,/iPhone|iPad|Mac/i.test(navigator.userAgent||"")?`<a href="${urlApple(g)}" target="_blank" rel="noopener">Apple Maps</a>`:""].filter(Boolean).join(" · ")}
+const coordTxt=g=>`${(+g.lat).toFixed(6)}, ${(+g.lon).toFixed(6)}`;
+// Diario: debajo de «Lugar» se ve dónde queda y se guarda la ubicación de forma universal (lugar con lat/lon decimales)
+function geoNotaUI(arg){const e=typeof arg==="string"?(S.diario||[]).find(x=>x.id===arg):arg,w=$("#deLw"),inp=$("#deL");if(!w||!inp)return;const v=$("#deGeo");if(v)v.remove();
+  const g0=e?(geoDeTexto(e.texto)||(()=>{const a=(e.adjuntos||[]).find(x=>x.geo&&geoValido(x.geo));return a?a.geo:null})()):null;
+  const box=document.createElement("div");box.id="deGeo";box.className="small";box.style.cssText="margin:0 0 8px;flex-basis:100%;width:100%";w.appendChild(box);
+  const lugarN=n=>{n=String(n||"").trim().toLowerCase();return n?(S.fichas||[]).find(f=>f.tipo==="lugar"&&(String(f.nombre).toLowerCase()===n||(f.alias||[]).some(a=>String(a).toLowerCase()===n)))||null:null};
+  const pinta=()=>{const nom=inp.value.trim(),f=lugarN(nom),fg=f&&f.datos&&geoValido(f.datos.geo)?f.datos.geo:null,g=g0||(geoDeTexto($("#deX")&&$("#deX").value));let h="";
+    if(fg)h=`📍 <b>${esc(f.nombre)}</b>: ${coordTxt(fg)} · ${enlacesGeo(fg,f.nombre)}`;
+    else if(f&&g)h=`📍 Ubicación grabada: ${coordTxt(g)} · ${enlacesGeo(g)}<br>⚠️ «${esc(f.nombre)}» aún no tiene ubicación. <button type="button" class="b s" data-dg="fijar">Guardar estas coordenadas en «${esc(f.nombre)}»</button>`;
+    else if(g)h=`📍 Ubicación grabada: ${coordTxt(g)} · ${enlacesGeo(g)} <button type="button" class="b s" data-dg="nuevo">Guardar como lugar</button>`;
+    else if(f)h=`⚠️ «${esc(f.nombre)}» no tiene ubicación. <button type="button" class="b s" data-dg="pegar">📋 Pegar enlace, coordenadas o Plus Code</button>`;
+    else if(nom&&!leerUbicacion(nom))h=`«${esc(nom)}» no es un lugar guardado. <button type="button" class="b s" data-dg="pegar">📍 Guardarlo con su ubicación</button>`;
+    else if(nom){const p=leerUbicacion(nom);if(p&&p.lat!=null)h=`📍 ${coordTxt(p)} · ${enlacesGeo(p)} <button type="button" class="b s" data-dg="nuevoP">Guardar como lugar</button>`}
+    box.innerHTML=h;box.hidden=!h;
+    const b=box.querySelector("[data-dg]");if(!b)return;if(!box.dataset.ab){box.dataset.ab="1";setTimeout(()=>{const d=box.closest("details");if(d)d.open=true},50)}b.onclick=()=>{const k=b.dataset.dg,ok=f2=>{if(f2)ponerLugarEnForm(f2);pinta()};
+      if(k==="fijar"){f.datos=normDatosP({...(f.datos||{}),geo:{lat:+(+g.lat).toFixed(6),lon:+(+g.lon).toFixed(6),r:(f.datos&&f.datos.geo&&f.datos.geo.r)||30}});f.editado=new Date().toISOString();changed();aviso(`📍 «${f.nombre}» ya tiene su ubicación`);pinta();return}
+      if(k==="nuevo"||k==="nuevoP"){const p=k==="nuevo"?g:leerUbicacion(nom);if(typeof elegirLugarPara==="function")elegirLugarPara(p,ok,"nota");return}
+      pegarUbicacion(ok);const sug=nom;let n=0;const t=setInterval(()=>{const x=$("#gpN");if(x){if(!x.value&&sug)x.value=sug;clearInterval(t)}else if(++n>300||!$("#lugDlg")||!$("#lugDlg").open&&n>5)clearInterval(t)},200)}};
+  inp.addEventListener("input",pinta);inp.addEventListener("change",pinta);pinta()}
 const urlApple=g=>`https://maps.apple.com/?q=${g.lat},${g.lon}&ll=${g.lat},${g.lon}`,urlOSM=g=>`https://www.openstreetmap.org/?mlat=${g.lat}&mlon=${g.lon}#map=17/${g.lat}/${g.lon}`;
 // Dic 2026: la vista 🗺️ Mapa dentro de Memphis se quitó (llegó a bloquear la app). Los lugares se abren en la app de mapas que prefieras.
-function accionesGeo(g){return g?["—",["🍎","Abrir en Apple Maps",()=>window.open(urlApple(g),"_blank","noopener")],["🗺️","Abrir en OpenStreetMap",()=>window.open(urlOSM(g),"_blank","noopener")],["📍","Abrir en Google Maps",()=>window.open(urlGoogle(g),"_blank","noopener")],["🧭","Cómo llegar (Google Maps)",()=>window.open(urlRuta(g),"_blank","noopener")],["🚗","Cómo llegar (Waze)",()=>window.open(urlWaze(g),"_blank","noopener")]]:[]}
+function accionesGeo(g){return g?["—",...(/Android/i.test(navigator.userAgent||"")?[["📲","Abrir con… (Google Maps, Waze…)",()=>{location.href=urlGeoURI(g,g.nombre||"")}]]:[]),["📋","Copiar coordenadas",()=>{try{navigator.clipboard.writeText(coordTxt(g));aviso("📋 Coordenadas copiadas")}catch(e){prompt("Coordenadas",coordTxt(g))}}],["🍎","Abrir en Apple Maps",()=>window.open(urlApple(g),"_blank","noopener")],["🗺️","Abrir en OpenStreetMap",()=>window.open(urlOSM(g),"_blank","noopener")],["📍","Abrir en Google Maps",()=>window.open(urlGoogle(g),"_blank","noopener")],["🧭","Cómo llegar (Google Maps)",()=>window.open(urlRuta(g),"_blank","noopener")],["🚗","Cómo llegar (Waze)",()=>window.open(urlWaze(g),"_blank","noopener")]]:[]}
 
 // ---------------------------------------------------------------- fotos: ubicación al subir y en las ya guardadas
 const GEO_PEND=new WeakMap();let GEO_COLA=[],GEO_T=0;

@@ -155,14 +155,26 @@ function editarLugar(f){const nf=f||{id:uid(),nombre:"",tipo:"lugar",alias:[],no
   dlg(f?"Editar lugar":"Nuevo lugar",`<label>Nombre</label><input id="fiN" value="${esc(nf.nombre)}" placeholder="Ej.: Universidad, oficina" style="width:100%">
    <label>Cómo lo llamas al escribir (atajos, separados por coma)</label><input id="fiA" value="${esc(nf.alias.join(", "))}" placeholder="mi trabajo, la Nacional, la U" style="width:100%">
    <label>Dirección</label><input id="pDir" value="${esc(d.dir||"")}" style="width:100%">
-   <label>📍 Ubicación</label><div class="filters" id="pGeoB"><span class="small" id="pGeoT"></span><button type="button" class="b s" id="pGeoAq">📍 Usar donde estoy</button><label class="small">Radio <input type="number" id="pGeoR" min="10" max="1000" step="5" style="width:80px"> m</label><a class="small" id="pGeoM" target="_blank" rel="noopener">ver en el mapa</a><button type="button" class="b s" id="pGeoX">Quitar</button></div>
+   <label>📍 Ubicación</label><div class="filters" id="pGeoB"><span class="small" id="pGeoT"></span><button type="button" class="b s" id="pGeoAq">📍 Usar donde estoy</button><label class="small">Radio <input type="number" id="pGeoR" min="10" max="1000" step="5" style="width:80px"> m</label><a class="small" id="pGeoM" target="_blank" rel="noopener" hidden>ver en el mapa</a><button type="button" class="b s" id="pGeoX">Quitar</button></div>
+   <div class="small" id="pGeoL" style="margin:2px 0 4px"></div>
+   <div style="display:flex;gap:6px"><input id="pGeoQ" style="flex:1" placeholder="Pega un enlace (Google Maps, OpenStreetMap, Waze), coordenadas, Plus Code o escribe una dirección" autocomplete="off"><button type="button" class="b s" id="pGeoQB">Usar</button></div><div id="pGeoQR" class="small" style="margin-top:4px"></div>
    <label>Notas</label><textarea id="fiNo" rows="4" style="width:100%">${esc(nf.nota)}</textarea>
    <p class="small muted">Al escribir «almuerzo en mi casa» o «fui a la Nacional», el campo Lugar se llena solo.</p>`,
    [...(f?[["Borrar","",()=>{if(!confirm("¿Borrar el lugar?"))return;S.fichas=S.fichas.filter(x=>x.id!==f.id);(S.eliminados=S.eliminados||[]).push({id:f.id,fecha:new Date().toISOString()});changed();cerrar();TD.ficha="";render()}]]:[]),["Cancelar","",cerrar],
     ["Guardar","p",()=>{const n=$("#fiN").value.trim();if(!n){alert("Pon un nombre");return}if(!f&&fichaDe(n,"lugar")){alert("Ya existe ese lugar");return}
      Object.assign(nf,{nombre:n,alias:[...new Set($("#fiA").value.split(/[,;]/).map(x=>x.trim()).filter(Boolean))],nota:$("#fiNo").value,datos:normDatosP({...d,dir:$("#pDir").value,geo:GEO_ED.g?{...GEO_ED.g,r:+$("#pGeoR").value||30}:null}),editado:new Date().toISOString()});
      if(!f)(S.fichas=S.fichas||[]).push(nf);changed();cerrar();TD.vista="fichas";TD.ficha=nf.id;render()}]])
-  GEO_ED.g=d.geo?{...d.geo}:null;const pinta=()=>{const g=GEO_ED.g;$("#pGeoT").textContent=g?`${g.lat.toFixed(5)}, ${g.lon.toFixed(5)}`:"Sin coordenadas";$("#pGeoR").value=g?g.r||30:30;$("#pGeoR").disabled=!g;const m=$("#pGeoM");m.hidden=!g;if(g)m.href=`https://www.google.com/maps/search/?api=1&query=${g.lat},${g.lon}`;$("#pGeoX").hidden=!g};pinta();
+  GEO_ED.g=d.geo?{...d.geo}:null;const pinta=()=>{const g=GEO_ED.g;$("#pGeoT").textContent=g?`${g.lat.toFixed(5)}, ${g.lon.toFixed(5)}`:"Sin coordenadas";$("#pGeoR").value=g?g.r||30:30;$("#pGeoR").disabled=!g;const m=$("#pGeoM");m.hidden=true;if(g)m.href=`https://www.google.com/maps/search/?api=1&query=${g.lat},${g.lon}`;$("#pGeoX").hidden=!g;
+    const L=$("#pGeoL");if(L)L.innerHTML=g&&typeof enlacesGeo==="function"?"Abrir en: "+enlacesGeo(g,$("#fiN").value.trim()):g?"":"Sin ubicación: pega un enlace o coordenadas abajo, o toca «Usar donde estoy»."};pinta();
+  // pegar cualquier formato (enlaces de Google Maps —también los cortos—, OpenStreetMap, Waze, Apple, geo:, Plus Code,
+  // coordenadas con punto o coma, en grados) o buscar una dirección. Se guarda siempre como lat/lon decimales (universal).
+  {const Q=$("#pGeoQ"),R=$("#pGeoQR"),poner=p=>{GEO_ED.g={lat:+(+p.lat).toFixed(6),lon:+(+p.lon).toFixed(6),r:+$("#pGeoR").value||30};if(p.dir&&!$("#pDir").value.trim())$("#pDir").value=p.dir;R.innerHTML="";Q.value="";pinta();aviso("📍 Ubicación lista; toca «Guardar»")};
+    const usar=async()=>{const t=Q.value.trim();if(!t||typeof leerUbicacion!=="function")return;let p=leerUbicacion(t);R.textContent="Buscando…";
+      try{if(p&&p.corto)p=await resolverCorto(p.corto);if(p&&p.lat!=null)return poner(p);
+        const L=await buscarDireccion(t);if(!L.length){R.textContent="No encontré ese sitio. Abre el lugar en Google Maps, toca «Compartir», copia el enlace y pégalo aquí.";return}
+        R.innerHTML=L.map((x,i)=>`<div><button type="button" class="b s" data-pgi="${i}">${esc(x.nombre||"")}</button> <span class="muted">${esc(x.dir||"")}</span></div>`).join("");R.querySelectorAll("[data-pgi]").forEach(b=>b.onclick=()=>poner(L[+b.dataset.pgi]))}
+      catch(e){R.textContent=e.message||String(e)}};
+    $("#pGeoQB").onclick=usar;Q.onkeydown=ev=>{if(ev.key==="Enter"){ev.preventDefault();usar()}};Q.addEventListener("paste",()=>setTimeout(()=>{const p=typeof leerUbicacion==="function"&&leerUbicacion(Q.value);if(p&&(p.lat!=null||p.corto))usar()},50))}
   $("#pGeoX").onclick=()=>{GEO_ED.g=null;pinta()};
   $("#pGeoAq").onclick=async()=>{if(typeof miPosicion!=="function")return;aviso("📍 Buscando tu ubicación…");try{const p=await miPosicion();GEO_ED.g={lat:+p.lat.toFixed(6),lon:+p.lon.toFixed(6),r:+$("#pGeoR").value||30};pinta();aviso(`📍 Ubicación tomada (±${p.acc} m)`);
     if(!$("#pDir").value.trim()&&typeof nombreOSM==="function"){const o=await nombreOSM(p);if(o&&o.dir&&!$("#pDir").value.trim())$("#pDir").value=o.dir}}catch(e){alert(e.message)}}}

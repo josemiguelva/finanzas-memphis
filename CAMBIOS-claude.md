@@ -731,3 +731,21 @@ Es solo presentación. Sigue el prototipo aprobado; su modelo de datos ficticio 
 - **Pruebas:** `t_buscar_todo.py` (nueva) a 1280 y 412 px dio TODO OK.
 - **Suite completa (106 pruebas):** 105 TODO OK. t_privadas_ver se agotó por tiempo esperando el PIN mientras corrían dos tandas a la vez; sola dio TODO OK.
 - **Publicado (bus1):** con autorización del propietario. main 89537fd; respaldo en `respaldo/memphis-claude-bus1`.
+
+## Lugares, enlaces rotos y retiro del Informe (lug1)
+- **Informe de actividades retirado** a pedido del propietario: se quitó `informe.js` de `index.html` y de `FILES` en `sw.js`, y se borró el archivo. El acceso desde la Biblioteca en `mesa.js` ya era condicional y desaparece solo. No hay datos asociados.
+- **Ubicaciones (`geo2.js`):**
+  - `leerUbicacion` también entiende enlaces de OpenStreetMap (`?mlat=…&mlon=…` y `#map=z/lat/lon`) y coordenadas con coma decimal («4,6375; -74,0832»). Ya leía Google Maps (normales, con `@`, `!3d!4d`, `q=` y cortos vía intermediario), Waze, Apple Maps, `geo:`, Plus Codes, coordenadas con punto o con `;` y grados.
+  - `geoDeTexto` saca la ubicación de enlaces de mapas escritos en el texto, como el «📍 Ubicación» del audio rápido. `geoDe` la usa al final.
+  - `enlacesGeo` da los enlaces para abrir: «📲 Abrir con…» (`geo:` abre el selector del celular Android), Google Maps, Waze, OpenStreetMap y, en Apple, Apple Maps. El menú de mapas también ofrece «Copiar coordenadas».
+  - Diario (`geoNotaUI`, llamado desde el envoltorio de `editarD` en `lugares3.js`): debajo de «Lugar» se ve la ubicación grabada o la del lugar, con enlaces para abrirla. Según el caso, ofrece «Guardar como lugar», «Guardar estas coordenadas en "X"» (lugar existente sin coordenadas) o «Pegar enlace, coordenadas o Plus Code». La sección se abre sola si hay algo por hacer.
+- **`personas.js` (editor del lugar):** si no hay coordenadas, lo dice. Tiene un campo para pegar cualquier formato o buscar una dirección (OpenStreetMap). Si no la encuentra, explica cómo copiar el enlace desde Google Maps. Siempre se guarda como `datos.geo` {lat, lon} decimales, el formato universal que ya existía.
+- **`fin6.js`:** antes de borrar un movimiento con garantías o vínculos, avisa. Si hay un movimiento gemelo (mismo valor, ±5 días), ofrece pasárselos con `pasarLigasMov`; si no se confirma, no se borra.
+- **`estado2.js`:** nueva línea «Enlaces rotos» en Ajustes › Estado. El botón «Revisar y reparar» muestra:
+  - garantías sin compra, con «Abrir» para asociarlas;
+  - vínculos a cosas borradas, con «Quitar» o «Quitar todos»;
+  - adjuntos sin archivo (solo informativo).
+- **Datos:** no hay campos nuevos. Solo se escriben campos existentes por acción explícita: `datos.geo` del lugar, `movId`, o quitar vínculos con `quitarVin`.
+- **Hallazgo pendiente (requiere aprobación):** la ubicación GPS de las fotos (`adjunto.geo`) se pone en memoria al subir, pero el normalizador de adjuntos (`normA` en `app.js`) no la conserva, así que se pierde al recargar. Se propone conservarla, ya validada.
+- **Pruebas:** `t_lugares_enlaces.py` (nueva) a 1280 y 412 px dio TODO OK.
+- **Suite completa (107 pruebas):** 105 TODO OK. t_viajes4 falló en paralelo y sola dio TODO OK; t_marca es la falla intermitente de siempre en `page.reload`.

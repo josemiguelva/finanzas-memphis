@@ -35,12 +35,28 @@ function lineasPx(){const p=EST2.px,ok=s=>`<span class="ok">✅</span> ${s}`,am=
     L.push(f(`Intermediario en versión <b>${p.v||"antigua"}</b>; Memphis necesita la <b>${WORKER_REQ}</b>. Sin ella no funcionan: ${falta.join(", ")}. Pega el código nuevo en Cloudflare y pulsa «Implementar».`))}
   L.push(p.kv?ok("Espacio KV «AVISOS» conectado"):am("Falta el espacio KV «AVISOS» en el Worker: sin él no llegan avisos ni se puede compartir"));
   const iaOnL=!(S.ia&&S.ia.on===false);L.push(p.ai?ok("Workers AI vinculado (IA y transcribir)"):iaOnL?am("Workers AI sin vincular: en Cloudflare › tu Worker › Vinculaciones, añade «AI»"):gr("IA apagada en Memphis"));return L}
+// enlaces rotos entre registros: garantías cuya compra ya no está, vínculos a cosas borradas y adjuntos sin archivo
+function enlacesRotos(){const G=(S.venc||[]).filter(v=>v.movId&&!S.mov.some(m=>m.id===v.movId));
+  const V=(S.vinculos||[]).filter(v=>!v.no&&typeof itemDe==="function"&&(!itemDe(v.a)||!itemDe(v.b)));
+  const A=(typeof todosAdj==="function"?todosAdj():[]).filter(([,a])=>a&&a.tipo!=="enlace"&&!a.sha&&!a.ruta&&!a.data);
+  return{G,V,A,n:G.length+V.length+A.length}}
+function dlgEnlacesRotos(){const E=enlacesRotos(),nomA=([o])=>o.concepto||o.estab||o.titulo||o.nombre||o.desc||fechaCorta(o.fecha||"")||"registro";
+  const fila=(t,b)=>`<div class="filters" style="align-items:center;border-bottom:1px solid var(--line);padding:4px 0"><span style="flex:1">${t}</span>${b||""}</div>`;
+  dlg("🔗 Enlaces rotos",(E.n?"":'<p>✅ Todo en orden: no hay enlaces rotos.</p>')+
+    (E.G.length?`<h3>🛡️ Garantías sin su compra (${E.G.length})</h3><p class="small muted">Su compra se borró o se unió con otra. Al abrirla verás la compra que parece suya para asociarla.</p>`+E.G.map(v=>fila(`${esc(v.titulo||v.tipo)} · ${esc(v.comercio||"")} · vence ${esc(v.vence||"")}`,`<button type="button" class="b s" data-erg="${esc(v.id)}">Abrir</button>`)).join(""):"")+
+    (E.V.length?`<h3>🔗 Vínculos a cosas borradas (${E.V.length})</h3><p class="small muted">Uno de los dos extremos ya no existe. Quitarlos no borra nada más.</p>`+E.V.map((v,i)=>{const a=itemDe(v.a),b=itemDe(v.b),x=a||b;return fila(`${x?esc((x.ico||"")+" "+(x.titulo||"")):"?"} ↔ <span class="muted">(borrado)</span>`,`<button type="button" class="b s" data-erv="${i}">Quitar</button>`)}).join("")+`<div style="text-align:right;margin-top:6px"><button type="button" class="b s" id="erVAll">Quitar todos</button></div>`:"")+
+    (E.A.length?`<h3>📎 Adjuntos sin archivo (${E.A.length})</h3><p class="small muted">Quedó el nombre pero no el archivo (no se puede recuperar desde aquí). Ábrelo para volver a adjuntarlo o quitarlo.</p>`+E.A.slice(0,100).map(x=>fila(`${esc(x[1].original||x[1].nombre||"archivo")} · <span class="muted">${esc(nomA(x))}</span>`)).join(""):""),
+    [["Cerrar","p",cerrar]]);
+  const B=$("#dlgB");B.querySelectorAll("[data-erg]").forEach(b=>b.onclick=()=>{cerrar();editarV(b.dataset.erg)});
+  const quitar=L=>{for(const v of L)quitarVin(v);changed();aviso(`🔗 ${L.length} vínculo${L.length>1?"s":""} quitado${L.length>1?"s":""}`);dlgEnlacesRotos()};
+  B.querySelectorAll("[data-erv]").forEach(b=>b.onclick=()=>quitar([E.V[+b.dataset.erv]]));const all=$("#erVAll");if(all)all.onclick=()=>{if(confirm(`¿Quitar los ${E.V.length} vínculos rotos?`))quitar(E.V)}}
 async function lineasExtra(){const ok=s=>`<span class="ok">✅</span> ${s}`,am=s=>`<span class="warn">🟡</span> ${s}`,ro=s=>`<span class="neg">🔴</span> ${s}`,gr=s=>`<span class="muted">○</span> ${s}`,L=[];
   const R=S.respaldo||{},d=R.ult?Math.floor((Date.now()-Date.parse(R.ult))/864e5):null;
   L.push(R.ult?(d>45||!R.ok?am(`Prueba de respaldo hace ${d} días${R.ok?"":" con problemas"}: repítela abajo en «🧪 Prueba de respaldo»`):ok(`Respaldo probado hace ${d} día${d===1?"":"s"}`)):am("Nunca has probado que tu respaldo abra: hazlo abajo en «🧪 Prueba de respaldo»"));
   if(!(typeof conDropbox==="function"&&conDropbox())){const u=S.ultimoRespaldo,dd=u?Math.floor((Date.now()-Date.parse(u+"T12:00:00"))/864e5):null;L.push(u&&dd<=7?ok("Último respaldo diario: "+u):am(u?`Último respaldo hace ${dd} días: guarda el archivo cifrado (.fmx)`:"Sin respaldos guardados fuera del navegador"))}
   try{if("Notification" in window&&"serviceWorker" in navigator){const per=Notification.permission;let sub=null;try{sub=typeof ntSub==="function"?await ntSub():null}catch(e){}
     L.push(per==="denied"?am("Este dispositivo bloqueó las notificaciones de Memphis (actívalas en los permisos del navegador)"):sub?ok("Este dispositivo recibe notificaciones de Memphis"):gr("Este dispositivo no está registrado para notificaciones (Ajustes › Avisos)"))}}catch(e){}
+  try{const E=enlacesRotos();L.push(E.n?am(`${E.n} enlace(s) roto(s): ${[E.G.length&&E.G.length+" garantía(s) sin compra",E.V.length&&E.V.length+" vínculo(s) a cosas borradas",E.A.length&&E.A.length+" adjunto(s) sin archivo"].filter(Boolean).join(", ")} <button type="button" class="b s" id="estRot">Revisar y reparar</button>`):ok("Enlaces entre registros: todo en orden"))}catch(e){}
   const I=revisarIntegridad();L.push(I.mal||I.dup?ro(`${I.mal+I.dup} registro(s) dañados o repetidos. Haz un respaldo y luego «Restaurar» desde el más reciente que esté bien, o escríbeme.`):ok(`Datos sanos: ${I.n} movimientos sin registros dañados`));
   if(usaCompartir()){const G=S.grupos.filter(g=>g.comp),n=typeof CP!=="undefined"?G.reduce((a,g)=>a+((CP.ap&&CP.ap[g.id])||[]).length,0):0;
     L.push(n?am(`🔗 ${G.length} plan(es) compartido(s) · <b>${n} propuesta(s) esperan tu aprobación</b> en ✈️ Viajes`):ok(`🔗 ${G.length} plan(es) compartido(s) con enlace · nada por aprobar`))}
@@ -54,6 +70,7 @@ window.addEventListener("load",()=>{
     if(p&&!p.no&&p.err&&p.err!=="offline")P.push("🔌 Intermediario: "+(p.err==="clave"?"la clave no coincide":"no responde"));
     else if(p&&p.v&&p.v<WORKER_REQ&&usaCompartir())P.push(`🔌 Intermediario en versión ${p.v}: Compartir necesita la ${WORKER_REQ}`);
     const I=EST2.integ;if(I&&(I.mal||I.dup))P.push("🧩 Registros dañados");return P};
+  document.addEventListener("click",e=>{if(e.target.closest("#estRot"))dlgEnlacesRotos()});
   document.addEventListener("click",async e=>{if(!e.target.closest("#estPx"))return;aviso("Probando tu intermediario…");await revisarIntermediario(true);const c=$("#ajEstado");if(c)c.outerHTML=await tarjetaEstado();
     const p=EST2.px;aviso(p.no?"No está configurado":p.err?"⚠️ No respondió bien":p.v<WORKER_REQ?`🟡 Responde, pero está en versión ${p.v}`:"✅ Intermediario al día")});
   setTimeout(()=>{if(S){revisarIntegridad();revisarIntermediario(false).catch(()=>{})}},9000);
