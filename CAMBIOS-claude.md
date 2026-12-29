@@ -763,3 +763,16 @@ Es solo presentación. Sigue el prototipo aprobado; su modelo de datos ficticio 
   - Ahora no se crea esa copia: `propioDeX` la reconoce cuando coinciden día, hora de inicio y fin y título, comparando el título sin #temas, @personas, emojis ni tildes.
   - Las copias que ya existían se quitan en la siguiente sincronización si están vacías (sin notas, adjuntos ni vínculos) y queda la entrada original.
 - **Suite completa (108 pruebas):** 107 TODO OK. t_privadas_ver se agotó por tiempo esperando el PIN en paralelo; sola dio TODO OK. Después del cambio en calext.js se repitieron t_dia, t_estado, t_compartir, t_tareas y t_recordatorio_inicio: todas TODO OK.
+- **Publicado (lug1 + lug2):** con autorización del propietario. main 27acb00; respaldo en `respaldo/memphis-claude-lug2`.
+
+## GPS de fotos guardado y lista de Ubicaciones (geo1) — aprobado por el propietario
+- **Campo nuevo aprobado (señalado aparte):** `adjunto.geo` = {lat, lon}. Lo validan `normA` en `app.js` (números finitos, rango válido, 6 decimales); cualquier otro valor se descarta.
+  - Antes, el GPS de las fotos se leía al subirlas, pero se perdía al recargar porque el normalizador no lo conocía.
+  - El audio rápido también guarda su ubicación en el adjunto (`audiorapido.js`).
+  - Compatibilidad: una versión anterior sin actualizar quitaría `geo` de los adjuntos al guardar. `compat.js` solo conserva campos desconocidos a nivel de registro, no dentro de los adjuntos.
+- **`geo2.js` · «📍 Ubicaciones»:** botón en la Agenda que lista todo lo que tiene ubicación: lugares, notas y eventos, salud, gastos (por su lugar) y fotos o audios con GPS.
+  - Filtros por tipo y buscador. Cada fila trae enlaces a la app de mapas («📲 Abrir con…», Google Maps, Waze, OpenStreetMap) y al tocar el nombre abre el registro.
+  - «📷 Buscar GPS en mis fotos» revisa las fotos ya guardadas, solo cuando se pide y con confirmación.
+  - «📤 Exportar KML» genera un archivo para Google Earth, My Maps u OsmAnd. Pide confirmación porque sale sin cifrar, y el texto va escapado.
+- **Pruebas:** `t_ubicaciones.py` (nueva) a 1280 y 412 px dio TODO OK. También TODO OK: t_compat, t_compat_versiones, t_geo y t_lugares_enlaces.
+- **Suite completa (109 pruebas):** 108 TODO OK; t_marca es la falla intermitente de siempre en `page.reload`.

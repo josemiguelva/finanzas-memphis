@@ -100,7 +100,7 @@ const isTC=c=>/VISA|MASTER|TC|TARJETA/i.test(c||"");
 //   clave = PBKDF2-SHA256(frase, salt, 600.000 iteraciones) → AES-256-GCM
 //   dentro va todo el estado, incluida la "llave de datos" (dek) con la que se cifran los adjuntos.
 // Adjunto (.fma): "FMA1" + iv(12) + AES-256-GCM(dek, contenido)  (AAD = "fma|"+sha)
-const APP_VERSION="2026.12.29-lug2";
+const APP_VERSION="2026.12.29-geo1";
 const APP_ID="finanzas-memphis",FORMATO=3,ITER=600000,AAD_DATOS=new TextEncoder().encode("finanzas-memphis|datos");
 const CR={kek:null,salt:null,dek:null,deks:new Map()};
 const enc=new TextEncoder(),dec=new TextDecoder();
@@ -201,6 +201,8 @@ function migrar(st){
   const normA=a=>{const o={tipo:a.tipo==="enlace"?"enlace":"archivo",nombre:str(a.nombre).slice(0,200),tipoDoc:str(a.tipoDoc),original:str(a.original),
       codigo:/^[0-9a-fx]{1,16}$/.test(String(a.codigo))?String(a.codigo):"",dur:Math.min(36000,Math.max(0,Math.round(+a.dur||0)))||undefined,fechaDoc:ISO.test(String(a.fechaDoc))?a.fechaDoc:"",savedAt:/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(String(a.savedAt))?a.savedAt:"",
       mime:/^[\w.+-]+\/[\w.+-]+$/.test(String(a.mime))&&!/html|xml|javascript|svg/i.test(String(a.mime))?a.mime:"application/octet-stream",tam:Math.abs(+a.tam)||0,enCarpeta:!!a.enCarpeta};if(/^[\w-]{3,40}$/.test(String(a.evo||"")))o.evo=String(a.evo);if(/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(String(a.tom||"")))o.tom=String(a.tom).slice(0,25);if(a.titulo)o.titulo=str(a.titulo).slice(0,120);if(a.desc)o.desc=str(a.desc).slice(0,2000);
+      // ubicación GPS de la foto o del audio (lat/lon decimales; aprobado dic 2026)
+      if(a.geo&&typeof a.geo==="object"){const la=+a.geo.lat,lo=+a.geo.lon;if(isFinite(la)&&isFinite(lo)&&Math.abs(la)<=90&&Math.abs(lo)<=180&&(la||lo))o.geo={lat:+la.toFixed(6),lon:+lo.toFixed(6)}}
       if(o.tipo==="enlace")o.url=/^https?:\/\//i.test(String(a.url))?String(a.url):"";else{o.sha=/^[0-9a-f]{64}$/.test(String(a.sha))?a.sha:"";o.ruta=/^adjuntos\/(\d{4}\/\d{2}\/)?[\w.\-]+\.fma$/.test(String(a.ruta))?a.ruta:"";if(a.data)o.data=String(a.data)}
       return o};
   st.mov=(Array.isArray(st.mov)?st.mov:[]).filter(m=>m&&typeof m==="object"&&ISO.test(String(m.fecha))).map(m=>({

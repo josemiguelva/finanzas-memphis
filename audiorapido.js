@@ -23,7 +23,7 @@ async function notaDeCaptura(o,id,borrador){if(!S||!(o.__media instanceof Uint8A
   const mime=/^(audio|image)\/[\w.+-]+$/.test(o.mime||"")?o.mime:(esA?"audio/webm":"image/jpeg"),ext=esA?(mime.includes("mp4")?"m4a":mime.includes("ogg")?"ogg":"webm"):(mime.includes("png")?"png":"jpg");
   const nombre=esA?`audio_${dia}_${hora.replace(":","")}.${ext}`:String(o.nombre||`foto_${dia}_${hora.replace(":","")}.${ext}`).slice(0,120);
   const a=await adjDeArchivo(new File([o.__media],nombre,{type:mime}),dia,esA?"Audio rápido":"Foto rápida");if(esA&&+o.dur>0)a.dur=Math.round(+o.dur);
-  const g=o.geo&&isFinite(o.geo.lat)&&isFinite(o.geo.lon)?{lat:+o.geo.lat,lon:+o.geo.lon,acc:+o.geo.acc||0}:null,lug=lugarCercano(g);
+  const g=o.geo&&isFinite(o.geo.lat)&&isFinite(o.geo.lon)?{lat:+o.geo.lat,lon:+o.geo.lon,acc:+o.geo.acc||0}:null,lug=lugarCercano(g);if(g)a.geo={lat:+g.lat.toFixed(6),lon:+g.lon.toFixed(6)};
   const L=[];if(String(o.texto||"").trim())L.push(String(o.texto).trim());if(borrador)L.push("📝 _Grabación recuperada: la app se cerró antes de guardar._");
   if(esA)L.push(trRapidaOn()?TR_PEND:"> 🎙️ _Sin transcribir (toca «📝 Transcribir» en el audio)_");
   if(g&&!lug)L.push(`📍 [Ubicación](https://www.openstreetmap.org/?mlat=${g.lat}&mlon=${g.lon}#map=18/${g.lat}/${g.lon})`);
