@@ -41,6 +41,18 @@ window.addEventListener("load",()=>{const bp=window.borrarConPapelera;if(typeof 
         else if(!confirm(`Este movimiento tiene ${qu}. Si lo borras, quedarán sin compra (podrás asociarlas después desde Ajustes › Estado › Enlaces rotos).\n\n¿Borrarlo de todos modos?`))return}}catch(e){console.warn(e)}}
     return bp.apply(this,arguments)}});
 
+// ---------------------------------------------------------------- deshacer una unión (conciliación) en cualquier momento
+// Al unir, lo que habías anotado queda en la Papelera. Desde el movimiento unido se puede separar: vuelve lo tuyo (con sus
+// garantías y vínculos) y el del banco queda como «Solo en banco».
+function unionDe6(m){if(!m||m.conciliacion!=="conciliado"||!m.editado)return null;const t=Date.parse(m.editado);let best=-1,bs=1e9;
+  (S.papelera||[]).forEach((p,i)=>{if(p.tipo!=="mov"||!p.obj||p.obj.origen==="importado")return;const dt=Math.abs(Date.parse(p.fecha)-t);if(dt>120000)return;if(Math.abs(+p.obj.valor-(+m.valor))>Math.max(1,+m.valor*0.05))return;if(dt<bs){bs=dt;best=i}});return best>=0?best:null}
+function deshacerUnion6(m){const i=unionDe6(m);if(i==null){aviso("No encontré lo que se unió con este movimiento");return false}const x=S.papelera[i].obj;
+  if(!confirm(`¿Separar este movimiento del que habías anotado (${x.fecha} · ${(x.concepto||x.estab||x.desc||"").slice(0,40)} · ${fmt(x.valor)})?\n\nVuelve tu anotación con sus garantías y vínculos; el del banco queda como «Solo en banco».`))return false;
+  const n0=S.mov.length;restaurarDePapelera(i,true);const y=S.mov[S.mov.length-1];if(S.mov.length===n0||!y)return false;
+  y.conciliacion=y.conciliacion==="conciliado"?"":y.conciliacion;if(typeof pasarLigasMov==="function")pasarLigasMov(m.id,y.id);
+  const mm=S.mov.find(z=>z.id===m.id);if(mm){Object.assign(mm,{conciliacion:"solo_banco",estab:"",concepto:"",adjuntos:[],nota:String(mm.nota||"").replace(x.nota?x.nota+" · ":"","").replace(x.nota||"\u0000","").trim(),editado:new Date().toISOString()});if(x.recId&&mm.recId===x.recId)delete mm.recId}
+  changed();aviso("↩️ Unión deshecha");return true}
+
 // ---------------------------------------------------------------- garantías sin compra
 // Una garantía puede quedar apuntando a una compra que ya no existe (se borró un duplicado, se unió con el aviso del
 // banco…). Nada se cambia solo: se muestra la compra que parece suya y el usuario la asocia con un toque.
@@ -92,7 +104,9 @@ function f6Orden(){const acc=$("#mov5Acc");if(!acc||$("#ord6"))return;let k="rec
   $("#ord6").onchange=e=>{try{localStorage.setItem("memphisOrdMov",e.target.value)}catch(_){}render()}}
 
 window.addEventListener("load",()=>{
-  const em=window.editar;if(typeof em==="function")window.editar=function(){V6.ed=typeof arguments[0]==="string"?arguments[0]:null;const r=em.apply(this,arguments);try{pintarVencEd6()}catch(e){console.warn(e)}return r};
+  const em=window.editar;if(typeof em==="function")window.editar=function(){V6.ed=typeof arguments[0]==="string"?arguments[0]:null;const r=em.apply(this,arguments);
+    try{const m=V6.ed&&S.mov.find(x=>x.id===V6.ed);if(m&&unionDe6(m)!=null){const F=$("#dlgF");if(F&&!F.querySelector(".v6Sep")){const b=document.createElement("button");b.type="button";b.className="b v6Sep";b.textContent="↩️ Deshacer unión";b.title="Separar del gasto que habías anotado";
+      b.onclick=()=>{if(deshacerUnion6(m)){cerrar();render()}};F.insertBefore(b,F.firstChild)}}}catch(e){console.warn(e)}try{pintarVencEd6()}catch(e){console.warn(e)}return r};
   f6EditarV();
   const rn=window.render;if(typeof rn==="function")window.render=function(){const r=rn.apply(this,arguments);try{if(typeof MOD==="undefined"||MOD==="fin"){f6Venc();f6Orden()}}catch(e){console.warn(e)}return r};
 });

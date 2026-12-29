@@ -45,16 +45,18 @@ function recurrentePara(m){let best=null,bs=1e9;for(const r of S.rec||[]){if(r.a
     for(const f of occ){const v=vigenteEn(r,f).monto,txt=coincideTexto(r,m);if(!(v>0))continue;const dv=Math.abs(v-m.valor);if(!(dv<=Math.max(500,v*0.01)||(txt&&dv<=v*0.15)))continue;
       const sc=dv/Math.max(1,v)*100+Math.abs(diasEntre(m.fecha,f))+(txt?0:30);if(sc<bs){bs=sc;best=r}}}return best}
 const NB={ult:[]};
-function anotarNotifs(L,via){const hechos=[],dup=[],ah=new Date().toISOString();
+function anotarNotifs(L,via){const hechos=[],dup=[],dupM=[],ah=new Date().toISOString();
   for(const n of L){const m=nuevo({fecha:n.fecha,cuenta:cuentaPara(n),desc:n.desc,valor:n.valor,entra:n.entra,hora:n.hora,tc:n.tc});if(!m)continue;
     if(n.div){m.div=normDiv({...n.div,fecha:n.fecha});if(!m.div.tasa){m.revisar="💵 Falta la TRM: revisa el valor en pesos"}}
-    const ya=yaExisteMov(m);if(ya){dup.push(ya);if(!/📲/.test(ya.nota||"")){ya.nota=((ya.nota||"")+" 📲 confirmado por "+via).trim();ya.editado=ah}continue}
+    const ya=yaExisteMov(m);if(ya){dup.push(ya);dupM.push([m,ya,ya.nota]);if(!/📲/.test(ya.nota||"")){ya.nota=((ya.nota||"")+" 📲 confirmado por "+via).trim();ya.editado=ah}continue}
     Object.assign(m,{origen:"notificacion",conciliacion:"pendiente",revisar:"📲 Notificación del banco",nota:("📲 "+via+(n.banco?" · "+n.banco:"")).trim(),editado:ah});
     const r=recurrentePara(m);if(r){m.recId=r.id;if(!m.concepto)m.concepto=r.nombre;if(!m.categoria&&r.categoria)m.categoria=r.categoria;m.nota+=" · 🔁 "+r.nombre}
     S.mov.push(m);hechos.push(m)}
   if(hechos.length||dup.length){changed();NB.ult=hechos.map(m=>m.id);
     const t=hechos.length?`💳 ${hechos.length===1?`Anotado: ${fmt(hechos[0].valor)} · ${hechos[0].concepto||hechos[0].desc}`:hechos.length+" movimientos anotados"}${hechos.some(m=>m.recId)?" (🔁 recurrente)":""} · en ✅ Por revisar`:`💳 Ese cobro ya estaba anotado (no se duplicó)`;
-    if(hechos.length)deshacer(t,()=>{const ids=new Set(NB.ult);S.mov=S.mov.filter(m=>!ids.has(m.id));for(const id of ids)(S.eliminados=S.eliminados||[]).push({id,fecha:new Date().toISOString()});changed();render()});else aviso(t)}
+    if(hechos.length)deshacer(t,()=>{const ids=new Set(NB.ult);S.mov=S.mov.filter(m=>!ids.has(m.id));for(const id of ids)(S.eliminados=S.eliminados||[]).push({id,fecha:new Date().toISOString()});changed();render()});
+    // si lo tomó como el mismo cobro y no lo es: «Deshacer» lo anota aparte
+    else deshacer(`💳 Parece el mismo cobro del ${fechaCorta(dup[0].fecha)} (${fmt(dup[0].valor)}): no se duplicó`,()=>{for(const [m,ya,nota] of dupM){ya.nota=nota;Object.assign(m,{origen:"notificacion",conciliacion:"pendiente",revisar:"📲 Notificación del banco",nota:("📲 "+via).trim(),editado:new Date().toISOString()});S.mov.push(m)}changed();render();aviso("Anotado aparte, en ✅ Por revisar")},"No es el mismo: anotarlo")}
   return{hechos,dup}}
 // Facturas y comprobantes por correo: se pegan al gasto que coincide (valor ±1 %, ±3 días)
 function leerFactura(texto){const t=String(texto||"").replace(/\s+/g," ");if(!/factura|recibo|comprobante de pago|soporte de pago|pago exitoso|cuenta de cobro/i.test(t))return null;

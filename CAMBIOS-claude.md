@@ -789,3 +789,22 @@ Es solo presentación. Sigue el prototipo aprobado; su modelo de datos ficticio 
 - **Suite completa (110 pruebas, datos sintéticos nuevos):** 102 TODO OK. Siete fallan exactamente igual en `main` (c362efa) con estos mismos datos: t_bodega, t_dia, t_notas, t_notas2, t_rec_juntos, t_smoke y t_tareas; dependen de datos de demostración que aquí no estaban. t_puerta no se ejecutó (necesita la palabra de acceso).
 - **Sin comprobar:** teselas reales de OpenStreetMap (el entorno no tiene acceso; se simularon) y equipos físicos.
 - **Publicado (geo2):** con autorización del propietario (29 dic 2026). La versión anterior queda en `respaldo/memphis-claude-geo1` (c362efa).
+## Importar SMS sin unir con cobros de otro día (sms1 → publicado como sms2 sobre geo2)
+- **Problema reportado:** al pegar un SMS de Play Store por $40.000 del 28, la vista previa decía «se une con» un cobro del 24 del mismo valor y no dejaba elegir otra cosa.
+- **Causa:** `conciliar` empareja solo por valor dentro de la ventana del banco o tarjeta (varios días, pensada para extractos) y no mira la descripción.
+- **`app.js`:**
+  - Las filas que vienen de un SMS o notificación pegados (`FILAS_SMS`, en memoria) traen la fecha exacta, así que se emparejan con ventana de ±1 día.
+  - En la vista previa, una coincidencia con más de 2 días de diferencia y descripción distinta (`txtParecido`) se marca como dudosa: «⚠️ N días de diferencia y descripción distinta: revisa». Por defecto queda en «➕ Anotar como nuevo».
+  - Cada coincidencia trae un selector «🔗 Unir con… / ➕ Anotar como nuevo», en vez del texto fijo «se une con».
+- **Datos:** no cambia nada; es solo la decisión al importar.
+- **Pruebas:** `t_sms_concilia.py` (nueva) a 1280 y 412 px dio TODO OK.
+- **Siempre se puede deshacer una unión** (pedido del propietario):
+  - Al importar, en vez del `alert` aparece «N importados (M unidos)» con **Deshacer**, que restaura movimientos, garantías, vínculos, papelera y eliminados tal como estaban.
+  - Al unir, lo que habías anotado ya no se pierde: queda en la Papelera. El movimiento unido tiene **«↩️ Deshacer unión»** (`fin6.js`, `deshacerUnion6`). Devuelve tu anotación con sus garantías y vínculos (`restaurarDePapelera` y `pasarLigasMov`), y el del banco queda como «Solo en banco».
+  - En Telegram y la Bandeja (`avisosbanco.js`), cuando un aviso se toma como el mismo cobro, sale «💳 Parece el mismo cobro del … : no se duplicó», con el botón **«No es el mismo: anotarlo»**.
+  - `deshacer()` acepta un texto de botón opcional.
+- **Suite completa (110 pruebas):** 107 TODO OK.
+  - t_quieto falló en las dos tandas, pero sola dio TODO OK con y sin estos cambios.
+  - t_marca es la falla intermitente de siempre.
+  - Después de los últimos cambios se repitieron t_fin y t_sms_concilia: TODO OK.
+- **Combinado con geo2 (otra sesión publicó geo2 en paralelo):** sms1 se rebasó sobre `main` y se publica como **sms2**. Suite completa sobre el código combinado (111 pruebas): 109 TODO OK; t_quieto sola dio TODO OK y t_marca es la falla intermitente de siempre.

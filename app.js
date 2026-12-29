@@ -100,7 +100,7 @@ const isTC=c=>/VISA|MASTER|TC|TARJETA/i.test(c||"");
 //   clave = PBKDF2-SHA256(frase, salt, 600.000 iteraciones) → AES-256-GCM
 //   dentro va todo el estado, incluida la "llave de datos" (dek) con la que se cifran los adjuntos.
 // Adjunto (.fma): "FMA1" + iv(12) + AES-256-GCM(dek, contenido)  (AAD = "fma|"+sha)
-const APP_VERSION="2026.12.29-geo2";
+const APP_VERSION="2026.12.29-sms2";
 const APP_ID="finanzas-memphis",FORMATO=3,ITER=600000,AAD_DATOS=new TextEncoder().encode("finanzas-memphis|datos");
 const CR={kek:null,salt:null,dek:null,deks:new Map()};
 const enc=new TextEncoder(),dec=new TextDecoder();
@@ -479,9 +479,9 @@ function aPapelera(tipo,obj){S.papelera=S.papelera||[];S.papelera.push({tipo,obj
 function borrarConPapelera(tipo,id){const L=S[tipo]||[];const o=L.find(x=>x.id===id);if(!o)return;S[tipo]=L.filter(x=>x.id!==id);(S.eliminados=S.eliminados||[]).push({id,fecha:new Date().toISOString(),...(tipo==="mov"?{h:huellaMovImp(o)}:{})});aPapelera(tipo,o);changed();
   deshacer(`${tipo==="mov"?"Movimiento":tipo==="venc"?"Vencimiento":tipo==="diario"?"Entrada del diario":tipo==="salud"?"Registro de salud":tipo==="biblio"?"Elemento de la biblioteca":"Recurrente"} eliminad${tipo==="diario"?"a":"o"}`,()=>restaurarDePapelera(S.papelera.length-1,true))}
 function restaurarDePapelera(i,silencio){const p=S.papelera[i];if(!p)return;const y=structuredClone(p.obj);const viejo=y.id;y.id=uid();{const pk={mov:"m",diario:"d",salud:"s",venc:"v",rec:"r",biblio:"b"}[p.tipo];if(pk)for(const v of S.vinculos||[]){if(v.a===pk+":"+viejo)v.a=pk+":"+y.id;if(v.b===pk+":"+viejo)v.b=pk+":"+y.id}}y.editado=new Date().toISOString();(S[p.tipo]=S[p.tipo]||[]).push(y);if(p.tipo==="mov")for(const e of S.eliminados||[])if(e.id===viejo)delete e.h;S.papelera.splice(i,1);changed();if(!silencio)aviso("Recuperado");render()}
-function deshacer(texto,fn){let d=$("#deshacer");if(!d){d=document.createElement("div");d.id="deshacer";document.body.appendChild(d)}
+function deshacer(texto,fn,et){let d=$("#deshacer");if(!d){d=document.createElement("div");d.id="deshacer";document.body.appendChild(d)}
   {const dl=$("#dlg"),host=dl&&dl.open?dl:document.body;if(d.parentNode!==host)host.appendChild(d)} // con un diálogo abierto, el aviso va dentro para poder tocarlo
-  d.innerHTML=`<span>${esc(texto)}</span><button class="b s">Deshacer</button>`;d.classList.add("on");clearTimeout(d._t);
+  d.innerHTML=`<span>${esc(texto)}</span><button class="b s">${esc(et||"Deshacer")}</button>`;d.classList.add("on");clearTimeout(d._t);
   d.querySelector("button").onclick=()=>{d.classList.remove("on");fn()};d._t=setTimeout(()=>d.classList.remove("on"),9000)}
 function vPapelera(){const P=(S.papelera||[]).map((p,i)=>({p,i})).reverse();
   dlg("Papelera (30 días)",P.length?`<div class="tw"><table><tr><th>Borrado</th><th>Qué</th><th></th></tr>${P.map(({p,i})=>{const o=p.obj;const t=p.tipo==="mov"?`${esc(o.fecha)} · ${esc(o.estab||o.desc)} · ${fmt(o.valor)}`:p.tipo==="venc"?`Vencimiento: ${esc(o.titulo)}`:p.tipo==="diario"?`Diario ${esc(o.fecha)}: ${esc(o.titulo||(o.texto||"").slice(0,60))}`:p.tipo==="salud"?`Salud ${esc(o.fecha)}: ${esc(o.titulo)} (${esc((o.personas||[]).join(", "))})`:p.tipo==="biblio"?`Biblioteca: ${esc(o.titulo)}`:`Recurrente: ${esc(o.nombre)}`;
@@ -1651,13 +1651,18 @@ function leerExcelAislado(buf){return new Promise((ok,ko)=>{const w=new Worker("
     ok((e.data.filas||[]).slice(0,50000).map(r=>{const o={};for(const [k,v] of Object.entries(r||{})){if(k==="__proto__"||k==="constructor"||k==="prototype")continue;o[String(k).slice(0,200)]=String(v??"").slice(0,2000)}return o}))};
   w.onerror=e=>{clearTimeout(to);w.terminate();ko(new Error("No pude leer el Excel"))};w.postMessage(buf,[buf])})}
 let NOENT=[];
+// filas que vienen de un SMS o notificación pegados (traen la fecha exacta): se emparejan con ventana de ±1 día
+const FILAS_SMS=new WeakSet();
+// ¿las descripciones comparten alguna palabra significativa? (GOOGLE *PLAY ~ Google Play)
+function txtParecido(a,b){const T=x=>new Set(String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9ñ ]+/g," ").split(/\s+/).filter(w=>w.length>=4&&!/^\d+$/.test(w)&&!["compra","pago","pagaste","compraste","transf","tarjeta","credito","debito","bancolombia","nequi","davivienda","desde","cuenta"].includes(w)));
+  const A=T(a),B=T(b);for(const w of A)for(const v of B)if(w===v||(w.length>=5&&v.length>=5&&(w.startsWith(v)||v.startsWith(w))))return true;return false}
 function parseTexto(t,cu){if(t.length>300000){alert("El texto pegado es muy largo (máx. 300.000 caracteres).");return[]}const out=[];const lines=t.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
   // 1) tabla pegada (tabs o ;)
   if(lines.length>1&&/[\t;]/.test(lines[0])){const rows=csvParse(lines.join("\n").replace(/\t/g,";"));const d=detectar(rows,cu);if(d)return d;mapear(rows,cu,"tabla pegada");return null}
   // 2) mensajes del banco (SMS, correo, notificación): el mismo lector de Telegram y la Bandeja; lo que no entienda se lista
   NOENT=[];if(typeof leerNotifBanco==="function"){const trozos=t.split(/\n\s*\n|\r?\n(?=\s*(?:Bancolombia|Nequi|Davivienda|Daviplata|BBVA|Banco|Nu\b|Lulo|Falabella|Scotiabank|Colpatria|AV Villas|Ita[uú]|Compraste|Pagaste|Transferiste|Recibiste|Retiraste|Enviaste|Realizaste)\b)/i).map(x=>x.trim()).filter(Boolean);
     for(const tr of trozos){const L=leerNotifBanco(tr,hoyISO());if(!L.length){if(/(\$|COP|USD)\s*\d/i.test(tr))NOENT.push(tr.replace(/\s+/g," ").slice(0,160));continue}
-      for(const n of L){const m=nuevo({fecha:n.fecha,hora:n.hora,cuenta:typeof cuentaPara==="function"?cuentaPara(n):cu,desc:n.desc,valor:n.valor,entra:n.entra,tc:n.tc});if(!m)continue;if(n.div&&typeof normDiv==="function"){m.div=normDiv({...n.div,fecha:n.fecha});if(!m.div.tasa)m.revisar="💵 Falta la TRM: revisa el valor en pesos"}out.push(m)}}
+      for(const n of L){const m=nuevo({fecha:n.fecha,hora:n.hora,cuenta:typeof cuentaPara==="function"?cuentaPara(n):cu,desc:n.desc,valor:n.valor,entra:n.entra,tc:n.tc});if(!m)continue;if(n.div&&typeof normDiv==="function"){m.div=normDiv({...n.div,fecha:n.fecha});if(!m.div.tasa)m.revisar="💵 Falta la TRM: revisa el valor en pesos"}FILAS_SMS.add(m);out.push(m)}}
     if(out.length||NOENT.length){if(!out.length)alert("No reconocí estos mensajes:\n\n"+NOENT.slice(0,3).join("\n\n")+"\n\nEnvíaselos a Claude para que los añada.");return out}}
   const num=s=>parseNum(s);
   const reF=/(\d{1,2}\/\d{1,2}\/\d{2,4})/;
@@ -1674,7 +1679,7 @@ function parseTexto(t,cu){if(t.length>300000){alert("El texto pegado es muy larg
     if(o){const n=nuevo({fecha,hora:horaEnTexto(s.replace(reF," ")),cuenta:cta,...o});if(n)out.push(n)}}
   if(!out.length)alert("No reconocí movimientos en el texto. Prueba pegando una tabla (con columnas) o un mensaje del banco completo.");
   return out}
-function conciliar(m,usados){if(m.tipo==="Rendimientos")return null;const w=isTC(m.cuenta)?S.ventana.tc:S.ventana.banco,tol=S.ventana.tolerancia/100;const d0=new Date(m.fecha);
+function conciliar(m,usados){if(m.tipo==="Rendimientos")return null;const w=FILAS_SMS.has(m)?1:isTC(m.cuenta)?S.ventana.tc:S.ventana.banco,tol=S.ventana.tolerancia/100;const d0=new Date(m.fecha);
   let best=null,bs=1e9;for(const x of S.mov){if(usados.has(x.id)||x.origen==="importado"&&x.conciliacion!=="solo_registro"||!(x.conciliacion==="solo_registro"||x.conciliacion==="pendiente"||x.origen==="manual"&&x.conciliacion!=="conciliado"))continue;
     const dd=Math.abs((new Date(x.fecha)-d0)/864e5);if(dd>w)continue;const dv=Math.abs(x.valor-m.valor);if(dv>Math.max(1,m.valor*tol))continue;const sc=dv*10+dd+(isTC(x.cuenta)!==isTC(m.cuenta)?50:0);if(sc<bs){bs=sc;best=x}}return best}
 // huella de un movimiento para importar: fecha | valor | descripción normalizada | cuenta (igual a m.hash de los importados)
@@ -1685,18 +1690,24 @@ function previsualizar(rows,origen){if(!rows)return;rows.forEach((m,i)=>{if(m&&m
     const porHash={};for(const m of S.mov)porHash[m.hash||[m.fecha,Math.round(m.valor),String(m.desc||"").toUpperCase().replace(/\s+/g," "),m.cuenta].join("|")]=m;let up=0;
     for(const r of rows){if(!r.tc)continue;const x=porHash[r.hash];if(x&&(!x.tc||(x.tc.corte||"")<=r.tc.corte)){x.tc=r.tc;x.editado=new Date().toISOString();up++}}
     if(up){changed();aviso(`${up} compras a cuotas actualizadas con el extracto`)}}
-  const BORRH=new Set((S.eliminados||[]).filter(x=>x.h).map(x=>x.h));const usados=new Set();const ini=(S.saldos&&S.saldos.fecha)||"2026-01-01";PREV=rows.map(m=>{if(m.fecha<ini)return{m,acc:"old"};if(hashes.has(m.hash))return{m,acc:"dup"};if(BORRH.has(m.hash))return{m,acc:"borr"};const c=conciliar(m,usados);if(c){usados.add(c.id);return{m,acc:"conc",con:c}}return{m,acc:"nuevo"}});
+  const BORRH=new Set((S.eliminados||[]).filter(x=>x.h).map(x=>x.h));const usados=new Set();const ini=(S.saldos&&S.saldos.fecha)||"2026-01-01";PREV=rows.map(m=>{if(m.fecha<ini)return{m,acc:"old"};if(hashes.has(m.hash))return{m,acc:"dup"};if(BORRH.has(m.hash))return{m,acc:"borr"};const c=conciliar(m,usados);if(c){usados.add(c.id);const dd=Math.round(Math.abs(diasEntre(c.fecha,m.fecha)));
+      // unión segura: misma fecha (±2 días) o descripción parecida; si no, se muestra como posible y por defecto se anota como nuevo
+      const fuerte=dd<=2||txtParecido(m.desc,[c.desc,c.estab,c.concepto].join(" "));return{m,acc:"conc",con:c,dd,dudosa:!fuerte}}return{m,acc:"nuevo"}});
   const ord={nuevo:0,conc:1,dup:2,borr:3,old:4};PREV.sort((a,b)=>ord[a.acc]-ord[b.acc]||a.m.fecha.localeCompare(b.m.fecha));const n=k=>PREV.filter(p=>p.acc===k).length;
-  dlg(`Revisar antes de importar · ${origen}`,`<p class="small"><b>${n("nuevo")}</b> nuevos · <b>${n("conc")}</b> coinciden con algo que ya anotaste (se unen) · <b>${n("dup")}</b> ya estaban (se ignoran)${n("borr")?` · <b>${n("borr")}</b> los borraste antes (desmarcados)`:""}${n("old")?` · <b>${n("old")}</b> son anteriores a ${esc((S.saldos||{}).fecha||"")} (desmarcados)`:""}</p>${n("dup")+n("old")+n("borr")?`<label class="small"><input type="checkbox" id="pvOc" checked> Ocultar los que ya estaban o borraste</label>`:""}
+  dlg(`Revisar antes de importar · ${origen}`,`<p class="small"><b>${n("nuevo")}</b> nuevos · <b>${n("conc")}</b> coinciden con algo que ya anotaste (elige en «Qué pasará» si se unen) · <b>${n("dup")}</b> ya estaban (se ignoran)${n("borr")?` · <b>${n("borr")}</b> los borraste antes (desmarcados)`:""}${n("old")?` · <b>${n("old")}</b> son anteriores a ${esc((S.saldos||{}).fecha||"")} (desmarcados)`:""}</p>${n("dup")+n("old")+n("borr")?`<label class="small"><input type="checkbox" id="pvOc" checked> Ocultar los que ya estaban o borraste</label>`:""}
   <div class="tw" style="max-height:52vh"><table><tr><th></th><th>Fecha</th><th>Descripción</th><th>Tipo</th><th class="n">Valor</th><th>Qué pasará</th></tr>
-  ${PREV.map((p,i)=>`<tr data-acc="${p.acc}"><td><input type="checkbox" data-p="${i}" ${p.acc==="dup"||p.acc==="old"||p.acc==="borr"?"":"checked"}></td><td style="white-space:nowrap">${p.m.fecha}${p.m.hora?`<div class="small muted">🕒 ${p.m.hora}</div>`:""}</td><td class="small">${esc(p.m.desc)}<div class="muted">${esc(p.m.cuenta)}</div></td><td><select data-pt="${i}" style="max-width:160px">${S.tipos.map(t=>`<option ${t.tipo===p.m.tipo?"selected":""}>${esc(t.tipo)}</option>`).join("")}</select></td><td class="n">${fmt(p.m.valor)}</td><td class="small">${p.acc==="old"?'<span class="chip">anterior al inicio</span>':p.acc==="dup"?'<span class="chip">ya existe</span>':p.acc==="borr"?'<span class="chip warn">lo borraste antes</span>':p.acc==="conc"?`<span class="chip ok">se une con</span> ${esc(p.con.concepto||p.con.estab)} (${p.con.fecha}, ${fmt(p.con.valor)})`:'<span class="chip bad">nuevo</span>'}</td></tr>`).join("")}</table></div>`,
+  ${PREV.map((p,i)=>`<tr data-acc="${p.acc}"><td><input type="checkbox" data-p="${i}" ${p.acc==="dup"||p.acc==="old"||p.acc==="borr"?"":"checked"}></td><td style="white-space:nowrap">${p.m.fecha}${p.m.hora?`<div class="small muted">🕒 ${p.m.hora}</div>`:""}</td><td class="small">${esc(p.m.desc)}<div class="muted">${esc(p.m.cuenta)}</div></td><td><select data-pt="${i}" style="max-width:160px">${S.tipos.map(t=>`<option ${t.tipo===p.m.tipo?"selected":""}>${esc(t.tipo)}</option>`).join("")}</select></td><td class="n">${fmt(p.m.valor)}</td><td class="small">${p.acc==="old"?'<span class="chip">anterior al inicio</span>':p.acc==="dup"?'<span class="chip">ya existe</span>':p.acc==="borr"?'<span class="chip warn">lo borraste antes</span>':p.acc==="conc"?`<select data-pc="${i}" style="max-width:240px"><option value="unir" ${p.dudosa?"":"selected"}>🔗 Unir con ${esc((p.con.concepto||p.con.estab||p.con.desc||"").slice(0,30))} (${p.con.fecha}, ${fmt(p.con.valor)})</option><option value="nuevo" ${p.dudosa?"selected":""}>➕ Anotar como nuevo</option></select>${p.dd?`<div class="${p.dudosa?"warn":"muted"}" style="${p.dudosa?"color:var(--warn)":""}">${p.dudosa?"⚠️ ":""}${p.dd} día${p.dd>1?"s":""} de diferencia${p.dudosa?" y descripción distinta: revisa":""}</div>`:""}`:'<span class="chip bad">nuevo</span>'}</td></tr>`).join("")}</table></div>`,
   [["Cancelar","",cerrar],["Importar seleccionados","p",()=>{
     respaldoAuto("antes de importar");
+    // para «Deshacer»: cómo estaba todo antes de importar
+    const SNAP={mov:structuredClone(S.mov),venc:structuredClone(S.venc||[]),vin:structuredClone(S.vinculos||[]),pap:(S.papelera||[]).length,elim:(S.eliminados||[]).length};
     document.querySelectorAll("[data-pt]").forEach(s=>PREV[+s.dataset.pt].m.tipo=s.value);
     let a=0,c=0;document.querySelectorAll("[data-p]").forEach(ch=>{if(!ch.checked)return;const p=PREV[+ch.dataset.p];
-      if(p.acc==="conc"){const x=p.con;Object.assign(p.m,{estab:x.estab||p.m.estab,concepto:x.concepto,categoria:x.categoria||p.m.categoria,nota:[x.nota,p.m.nota].filter(Boolean).join(" · "),adjuntos:x.adjuntos||[],conciliacion:"conciliado",filaSheets:x.filaSheets,revisar:""});if(x.recId&&!p.m.recId)p.m.recId=x.recId;if(x.hora&&!p.m.hora)p.m.hora=x.hora;if(x.tipo==="Gasto de otra cuenta")p.m.tipo=x.tipo;if(typeof pasarLigasMov==="function")pasarLigasMov(x.id,p.m.id);S.mov=S.mov.filter(y=>y.id!==x.id);c++}
+      const sel=document.querySelector(`[data-pc="${ch.dataset.p}"]`);if(p.acc==="conc"&&sel&&sel.value==="nuevo"){S.mov.push(p.m);a++;return}
+      if(p.acc==="conc"){const x=p.con;Object.assign(p.m,{estab:x.estab||p.m.estab,concepto:x.concepto,categoria:x.categoria||p.m.categoria,nota:[x.nota,p.m.nota].filter(Boolean).join(" · "),adjuntos:x.adjuntos||[],conciliacion:"conciliado",filaSheets:x.filaSheets,revisar:""});if(x.recId&&!p.m.recId)p.m.recId=x.recId;if(x.hora&&!p.m.hora)p.m.hora=x.hora;if(x.tipo==="Gasto de otra cuenta")p.m.tipo=x.tipo;if(typeof pasarLigasMov==="function")pasarLigasMov(x.id,p.m.id);S.mov=S.mov.filter(y=>y.id!==x.id);aPapelera("mov",x);p.m.editado=new Date().toISOString();c++}
       S.mov.push(p.m);a++});
-    changed();cerrar();alert(`${a} movimientos importados (${c} unidos con lo que ya tenías anotado).`);render()}]]);
+    changed();cerrar();render();
+    deshacer(`${a} movimiento${a!==1?"s":""} importado${a!==1?"s":""}${c?` (${c} unido${c>1?"s":""} con lo que ya tenías)`:""}`,()=>{S.mov=SNAP.mov;S.venc=SNAP.venc;S.vinculos=SNAP.vin;if(S.papelera)S.papelera=S.papelera.slice(0,SNAP.pap);if(S.eliminados)S.eliminados=S.eliminados.slice(0,SNAP.elim);changed();render();aviso("Importación deshecha")})}]]);
   const oc=$("#pvOc");if(oc){const f=()=>document.querySelectorAll("#dlgB tr[data-acc]").forEach(t=>t.hidden=oc.checked&&["dup","old","borr"].includes(t.dataset.acc));oc.onchange=f;f()}
 }
 boot();
