@@ -23,6 +23,11 @@ async function traerICS(c){const X=S.calext;const r=await fetch(X.proxy+"/ics?u=
   if(!/BEGIN:VCALENDAR/.test(t))throw new Error("la respuesta no es un calendario");return t}
 const CX_EST=JSON.parse((()=>{try{return localStorage.getItem("memphisCalEst")||"{}"}catch(e){return"{}"}})());
 const cxEst=(id,v)=>{CX_EST[id]=v;try{localStorage.setItem("memphisCalEst",JSON.stringify(CX_EST))}catch(e){}};
+// Espejo de un evento propio: si lo creaste en Memphis y luego lo llevaste a Google, al volver por iCal sería un duplicado.
+// Mismo día, misma hora de inicio y fin y mismo título (sin #temas, @personas ni emojis) que una entrada tuya sin Google.
+const tituloCmpX=t=>String(t||"").replace(/[#@]\[[^\]]*\]|[#@][\wÁÉÍÓÚÑáéíóúñü-]+/g,"").replace(/[\p{Extended_Pictographic}\uFE0F]/gu,"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g," ").trim();
+function propioDeX(x,sin){const t=tituloCmpX(x.titulo);if(!t)return null;return(S.diario||[]).find(d=>d!==sin&&!d.gcal&&d.tipo==="evento"&&d.fecha===x.fecha&&(d.hora||"")===(x.hora||"")&&(d.horaFin||"")===(x.horaFin||"")&&!!d.todoDia===!!x.todoDia&&tituloCmpX(d.titulo)===t)||null}
+const espejoVacioX=e=>!(e.texto||"").trim()&&!(e.adjuntos||[]).length&&!(e.enlaces||[]).length&&!(e.recs||[]).length&&!(S.vinculos||[]).some(v=>v.a==="d:"+e.id||v.b==="d:"+e.id);
 // Una fecha de un evento repetido que movieron en Google llega como otra ocurrencia: lo tuyo (notas, fotos, enlaces, recordatorios,
 // gastos y personas ligadas) pasa sola a la nueva si es del mismo evento (mismo UID base y título) y la nueva aún está vacía.
 function pasarAlMovido(src,ah){let k=0;const base=u=>String(u||"").split("|")[0],D=S.diario||[];
@@ -42,7 +47,10 @@ async function sincCalendarios(manual){if(!S||CX.ocupado||!cxListo()||navigator.
       for(const x of L){vistos.add(x.uid);const id=await idEvento(c.id,x.uid);let e=(S.diario||[]).find(d=>d.id===id)||(S.diario||[]).find(d=>d.gcal&&d.gcal.uid===x.uid&&(!d.gcal.src||d.gcal.src===c.id));
         if(e){const cambia=e.titulo!==x.titulo||e.fecha!==x.fecha||e.hora!==x.hora||(e.horaFin||"")!==x.horaFin||!!e.todoDia!==x.todoDia||(e.lugar||"")!==x.lugar||e.gcal.desc!==x.desc||e.gcal.fuera||e.gcal.src!==c.id||e.gcal.cal!==c.nombre;
           if(cambia){Object.assign(e,{titulo:x.titulo,fecha:x.fecha,hora:x.hora,horaFin:x.horaFin,todoDia:x.todoDia,lugar:x.lugar,editado:ah});Object.assign(e.gcal,{desc:x.desc,src:c.id,cal:c.nombre,visto:ah});delete e.gcal.fuera;u++}}
+        else if(propioDeX(x)){/* ya está como entrada tuya: no se duplica */}
         else{(S.diario=S.diario||[]).push({id,tipo:"evento",titulo:x.titulo,texto:"",fecha:x.fecha,hora:x.hora,horaFin:x.horaFin,fechaFin:"",todoDia:x.todoDia,lugar:x.lugar,alertas:[],adjuntos:[],enlaces:[],creado:ah,editado:"",fijado:false,versiones:[],gcal:{uid:x.uid,desc:x.desc,cal:c.nombre,src:c.id,visto:ah}});n++}}
+      // espejos ya creados antes de esta corrección: si están vacíos se quitan (queda tu entrada original)
+      for(const e of [...(S.diario||[])]){if(!e.gcal||e.gcal.src!==c.id||e.gcal.fuera||!espejoVacioX(e))continue;if(propioDeX(e,e)){S.diario=S.diario.filter(y=>y!==e);(S.eliminados=S.eliminados||[]).push({id:e.id,fecha:ah});b++}}
       // los que ya no están en Google: sin notas tuyas se quitan; con notas se marcan
       for(const e of [...(S.diario||[])]){if(!e.gcal||e.gcal.src!==c.id||vistos.has(e.gcal.uid)||e.fecha<desde||e.fecha>hasta||e.gcal.fuera)continue;
         const tuyo=(e.texto||"").trim()||(e.adjuntos||[]).length||(e.enlaces||[]).length||(S.vinculos||[]).some(v=>v.a==="d:"+e.id||v.b==="d:"+e.id);

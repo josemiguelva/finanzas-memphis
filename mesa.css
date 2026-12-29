@@ -182,3 +182,5 @@ body[data-mod=ini] #view .inig>*>.card,body[data-mod=ini] #view .inig details.vl
 .gbFp{box-sizing:border-box;max-width:100%;min-width:0}
 .gbFp .gbCh{flex-wrap:wrap;white-space:normal}
 .gbFp .chip{white-space:nowrap;flex:0 0 auto}
+.hoLejos{margin-top:8px;border-top:1px dashed var(--line);padding-top:6px}
+.hoLejos>summary{cursor:pointer;color:var(--mut)}

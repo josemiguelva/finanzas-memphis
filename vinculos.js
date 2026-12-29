@@ -105,7 +105,7 @@ function abrirItem(key,volviendo){const it=itemDe(key);if(!it){aviso("Ese elemen
   else if(it.k==="f"){TD.vista="fichas";TD.ficha=it.id;if(MOD!=="dia")irModulo("dia");else{syncTabsD();render()}}}
 // el panel se agrega solo al abrir cualquiera de estos diálogos
 (function(){const envolver=(nombre,k)=>{const f=window[nombre];if(typeof f!=="function")return;window[nombre]=function(id,...r){const out=f.call(this,id,...r);if(id&&typeof id==="string")setTimeout(()=>{if($("#dlg").open&&!$("#relBox"))ponerRelaciones(k+":"+id)},0);return out}};
-  window.addEventListener("load",()=>{envolver("editar","m");envolver("verD","d");envolver("verS","s");envolver("editarV","v");envolver("editarR","r");envolver("verB","b");envolver("editarHo","ho");envolver("editarInv","in");envolver("boFicha","bo")})})();
+  window.addEventListener("load",()=>{envolver("editar","m");envolver("verD","d");envolver("verS","s");envolver("editarS","s");envolver("editarProyecto","p");envolver("editarTarea","t");envolver("editarV","v");envolver("editarR","r");envolver("verB","b");envolver("editarHo","ho");envolver("editarInv","in");envolver("boFicha","bo")})})();
 // tarjetas: «🔗 3 · $185.000»
 function chipVin(key){const L=ligados(key);if(!L.length)return"";const c=costoDe(L);return`<span class="chip vchip" title="Relacionado">🔗 ${L.length}${c.tot?" · "+fmt(c.tot):""}</span>`}
 // en fichas de persona, lugar o tema: lo ligado directamente

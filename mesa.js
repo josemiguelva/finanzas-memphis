@@ -243,12 +243,21 @@ function dMesaSalir(){if(!DMESA.prev)return;try{vaciarNU()}catch(e){}const p=DME
 // ---- Hogar · Tablero
 // rango visual de la columna «Hecho» (no borra ni archiva nada; solo cuánto se muestra). Por sesión.
 const HOTAB={rango:"30",fil:false};
+// Pendientes lejanos y repeticiones: lo programado a más de 45 días y las copias futuras de una misma actividad que se
+// repite (p. ej. «Armar el arbolito» 2027, 2028…) no se muestran como pendientes de hoy; quedan en «Más adelante».
+const HO_HORIZ=45;
+function separarLejosHo(P,hoy){const lim=masDias(hoy,HO_HORIZ),serie=x=>x.act||(x.rep?String(x.titulo||"").trim().toLowerCase():""),cerca=[],lejos=[],vista=new Set();
+  const ord=[...P].sort((a,b)=>(a.fecha||"9999").localeCompare(b.fecha||"9999"));
+  for(const x of ord){const k=serie(x);if(x.fecha&&x.fecha>lim){lejos.push(x);continue}if(k&&x.rep&&vista.has(k)&&x.fecha&&x.fecha>hoy){lejos.push(x);continue}if(k)vista.add(k);cerca.push(x)}
+  return{cerca:P.filter(x=>cerca.includes(x)),lejos}}
+function masAdelanteHo(L,fila){if(!L.length)return"";return`<details class="hoLejos"><summary class="small">🔁 Más adelante <span class="muted">${L.length}</span> · se mostrarán cuando falten ${HO_HORIZ} días</summary>${L.sort((a,b)=>(a.fecha||"").localeCompare(b.fecha||"")).map(fila).join("")}</details>`}
 function tableroHo(){const hoy=hoyISO(),L=filtrosHo(visiblesHo()),hace=HOTAB.rango==="todo"?"":masDias(hoy,-(+HOTAB.rango||30));
   const col={venc:[],pend:[],curso:[],hecho:[]};
   for(const x of L){if(x.hecho){if(!hace||(x.hechoEn||x.fecha||"").slice(0,10)>=hace)col.hecho.push(x)}else if(x.estado==="curso")col.curso.push(x);else if(x.fecha&&x.fecha<hoy)col.venc.push(x);else col.pend.push(x)}
   const ord=(a,b)=>(a.fecha||"9999").localeCompare(b.fecha||"9999")||(a.hora||"").localeCompare(b.hora||"");col.venc.sort(ord);col.pend.sort(ord);col.curso.sort(ord);col.hecho.sort((a,b)=>-ord(a,b));
+  const sp=separarLejosHo(col.pend,hoy);col.pend=sp.cerca;
   const C=[["venc","⚠️ Vencido"],["pend","📌 Pendiente"],["curso","⏳ En curso"],["hecho","✔ Hecho"]];
-  return`<div class="hoTab">${C.map(([k,t])=>`<section class="hoCol hoCol-${k}" aria-label="${t}"><h3>${t} <span class="muted">${col[k].length}</span></h3>${col[k].map(filaHo).join("")||`<p class="small muted">Nada aquí.</p>`}</section>`).join("")}</div>`}
+  return`<div class="hoTab">${C.map(([k,t])=>`<section class="hoCol hoCol-${k}" aria-label="${t}"><h3>${t} <span class="muted">${col[k].length}</span></h3>${col[k].map(filaHo).join("")||(k==="pend"&&sp.lejos.length?"":`<p class="small muted">Nada aquí.</p>`)}${k==="pend"?masAdelanteHo(sp.lejos,filaHo):""}</section>`).join("")}</div>`}
 // Tablero de Hogar: SOLO se reemplaza la lista de resultados. Quedan intactos la barra de búsqueda y persona (.hofil), los
 // filtros por tipo (.hotip) y las tarjetas de la vista (🔁 «Ya toca» con Programar/Hecho hoy, «Un día como hoy»).
 // «En curso» manda sobre la fecha (criterio actual: una actividad en curso vencida sigue en «En curso» y su fila dice «vencido»).

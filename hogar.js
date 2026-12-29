@@ -162,13 +162,14 @@ function vLineaHo(){const hoy=hoyISO(),L=filtrosHo(visiblesHo()).filter(x=>x.hec
   let mes="";for(const x of L.slice(0,400)){const m=(x.fecha||"").slice(0,7);if(m!==mes){mes=m;h+=`<h3 class="homes">${m?esc(HO_MES[+m.slice(5)-1]+" "+m.slice(0,4)):"Sin fecha"}</h3>`}h+=filaHo(x)}
   return h||`<p class="muted">Todavía no hay nada anotado. Toca «＋ Anotar» o escribe <b>/hogar</b> en cualquier nota.</p>`}
 function vProxHo(){const hoy=hoyISO(),V=filtrosHo(visiblesHo()),P=V.filter(x=>!x.hecho).sort((a,b)=>(a.fecha||"9999").localeCompare(b.fecha||"9999")||(a.hora||"").localeCompare(b.hora||""));
-  const venc=P.filter(x=>x.fecha&&x.fecha<hoy),pr=P.filter(x=>x.fecha&&x.fecha>=hoy),sin=P.filter(x=>!x.fecha);
+  const venc=P.filter(x=>x.fecha&&x.fecha<hoy),pr0=P.filter(x=>x.fecha&&x.fecha>=hoy),sin=P.filter(x=>!x.fecha);
+  const spl=typeof separarLejosHo==="function"?separarLejosHo(pr0,hoy):{cerca:pr0,lejos:[]},pr=spl.cerca;
   // actividades periódicas: cuándo se hizo por última vez y si ya toca
   const toca=[];for(const a of actsHo()){if(!a.rep)continue;if(V.some(x=>x.act===a.id&&!x.hecho))continue;const ult=V.filter(x=>x.act===a.id&&x.hecho&&x.fecha).sort((p,q)=>q.fecha.localeCompare(p.fecha))[0];if(!ult)continue;
     const sig=sumaRep(ult.fecha,a.rep);if(sig<=masDias(hoy,7))toca.push({a,ult,sig,dias:Math.round((dDe(hoy)-dDe(ult.fecha))/864e5)})}
   const sec=(t,L)=>L.length?`<h3>${t} <span class="small muted">${L.length}</span></h3>${L.map(filaHo).join("")}`:"";
   return(toca.length?`<div class="card"><h3>🔁 Ya toca</h3>${toca.map(o=>`<div class="ih hotoca"><span>${esc(o.a.ico)} <b>${esc(o.a.nombre)}</b> <span class="small muted">· hace ${o.dias} días (${esc(repTxt(o.a.rep))})</span></span><span class="sp"></span><button class="b s" data-hprog="${esc(o.a.id)}">＋ Programar</button><button class="b s" data-hya="${esc(o.a.id)}">✔ Hecho hoy</button></div>`).join("")}</div>`:"")
-    +sec("⚠️ Vencidos",venc)+sec("📅 Próximos",pr)+sec("📋 Algún día",sin)||`<p class="muted">No hay pendientes. 🎉</p>`}
+    +sec("⚠️ Vencidos",venc)+sec("📅 Próximos",pr)+sec("📋 Algún día",sin)+(typeof masAdelanteHo==="function"?masAdelanteHo(spl.lejos,filaHo):"")||`<p class="muted">No hay pendientes. 🎉</p>`}
 function vComprasHo(){const C=(S.compras||[]).filter(x=>!x.priv||x.por===(S.pareja&&S.pareja.yo)||!S.pareja),pend=C.filter(x=>!x.ok),ok=C.filter(x=>x.ok);
   const fila=x=>`<div class="ih hoc ${x.ok?"hecha":""}"><input type="checkbox" data-hcok="${esc(x.id)}" ${x.ok?"checked":""}><span class="click" data-hced="${esc(x.id)}">${esc(x.t)}${x.cant?` <span class="muted">· ${esc(x.cant)}</span>`:""}</span>${x.priv?" 🔒":""}<span class="sp"></span>${x.quien&&parHo()?`<span class="small muted">${esc(x.quien)}</span>`:""}<button class="b s" data-hcx="${esc(x.id)}" title="Quitar">✕</button></div>`;
   return`<div class="card"><h2>🛒 Lista de compras ${parHo()?`<span class="small muted">compartida con ${esc(otroHo())}</span>`:""}</h2>

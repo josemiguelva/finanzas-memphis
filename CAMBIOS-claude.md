@@ -749,3 +749,17 @@ Es solo presentación. Sigue el prototipo aprobado; su modelo de datos ficticio 
 - **Hallazgo pendiente (requiere aprobación):** la ubicación GPS de las fotos (`adjunto.geo`) se pone en memoria al subir, pero el normalizador de adjuntos (`normA` en `app.js`) no la conserva, así que se pierde al recargar. Se propone conservarla, ya validada.
 - **Pruebas:** `t_lugares_enlaces.py` (nueva) a 1280 y 412 px dio TODO OK.
 - **Suite completa (107 pruebas):** 105 TODO OK. t_viajes4 falló en paralelo y sola dio TODO OK; t_marca es la falla intermitente de siempre en `page.reload`.
+
+## Hogar sin repeticiones futuras, Agenda familiar visible y editor de Salud completo (lug2)
+- **Hogar (`mesa.js` y `hogar.js`):** `separarLejosHo` saca de «Pendiente» (tablero) y de «Próximos» (Próximo) lo que está a más de 45 días y las copias futuras de una actividad que se repite, de las que solo queda la más cercana. Se ven en un «🔁 Más adelante (N)» plegado y aparecen solas cuando faltan 45 días. Solo presentación.
+- **Agenda familiar (`pareja.js`):** antes solo se veía dentro de «🤝 Lo que comparte…» en Inicio y solo si había emparejamiento. Ahora hay un botón «👨‍👩‍👧 Agenda familiar» en Hogar y en la Agenda (Diario), con las actividades #familia propias y las de la pareja. Explica cómo marcar una actividad con #familia y cómo compartirlas.
+- **Editor de Salud:**
+  - `salud.js`: al editar, ya no salta hacia el texto (`focus({preventScroll:true})` y vuelve arriba). Antes los tipos quedaban medio ocultos arriba.
+  - `vinculos.js`: el editor de Salud tiene «Relacionado con», que antes solo aparecía al ver el registro. Lo mismo en Proyectos y en las tareas de proyecto.
+  - `salud4.js`: botón «✍️ Cómo sigue» en el editor; guarda lo editado y abre la anotación.
+- **Datos:** no cambia nada.
+- **Pruebas:** `t_hogar_fam_salud.py` (nueva) a 1280 y 412 px dio TODO OK.
+- **Evento duplicado con Google (`calext.js`):** un evento creado en Memphis y llevado a Google volvía por iCal como otra entrada.
+  - Ahora no se crea esa copia: `propioDeX` la reconoce cuando coinciden día, hora de inicio y fin y título, comparando el título sin #temas, @personas, emojis ni tildes.
+  - Las copias que ya existían se quitan en la siguiente sincronización si están vacías (sin notas, adjuntos ni vínculos) y queda la entrada original.
+- **Suite completa (108 pruebas):** 107 TODO OK. t_privadas_ver se agotó por tiempo esperando el PIN en paralelo; sola dio TODO OK. Después del cambio en calext.js se repitieron t_dia, t_estado, t_compartir, t_tareas y t_recordatorio_inicio: todas TODO OK.

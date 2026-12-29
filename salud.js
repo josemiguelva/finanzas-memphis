@@ -325,7 +325,7 @@ function editarS(id,pre){const r0=id?(S.salud||[]).find(x=>x.id===id):null;pre=p
   $("#deIm").onclick=()=>{const i=$("#attIn");i.accept="image/*";i.value="";i.click();setTimeout(()=>i.removeAttribute("accept"),1000)};
   $("#deFi").onclick=()=>{const i=$("#attIn");i.removeAttribute("accept");i.value="";i.click()};
   $("#deAu").onclick=()=>GRAB?pararGrab():grabar();$("#deLk").onclick=()=>nuevoEnlace();pintaAdjD();pintaEnl();
-  vigilarSugerencias(["seT","seX"],"seSug");setTimeout(()=>(r0?X:$("#seT")).focus(),30)}
+  vigilarSugerencias(["seT","seX"],"seSug");setTimeout(()=>{try{(r0?X:$("#seT")).focus({preventScroll:true})}catch(e){}const B=$("#dlgB");if(B)B.scrollTop=0},30)}
 const medVacio=()=>({n:"",dosis:"",cadaH:0,dias:0,desde:($("#seF")||{}).value||hoyISO(),hora:"",nota:""});
 function pintaMeds(){const el=$("#seMeds");if(!el)return;el.innerHTML=SEL.meds.map((m,i)=>`<div class="filters mrow"><input data-mi="${i}" data-k="n" placeholder="Medicamento" value="${esc(m.n)}" style="flex:2;min-width:130px" list="seMedL"><input data-mi="${i}" data-k="dosis" placeholder="Dosis (5 ml, 500 mg…)" value="${esc(m.dosis)}" style="width:120px">
    <span class="small">cada</span><input data-mi="${i}" data-k="cadaH" value="${m.cadaH||""}" style="width:46px" placeholder="h"><span class="small">h ×</span><input data-mi="${i}" data-k="dias" value="${m.dias||""}" style="width:46px" placeholder="días"><span class="small">días desde</span><input type="date" data-mi="${i}" data-k="desde" value="${m.desde}"><input type="time" data-mi="${i}" data-k="hora" value="${m.hora}" title="Hora de la primera toma"><button class="b s" data-mx="${i}">✕</button></div>`).join("")+

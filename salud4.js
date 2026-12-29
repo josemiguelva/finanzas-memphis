@@ -78,3 +78,10 @@ window.addEventListener("load",()=>{const fu=window.fusionar;if(typeof fu!=="fun
         x.evo=[...(x.evo||[]),...nuevos].sort((a,b)=>(a.f+(a.h||"")).localeCompare(b.f+(b.h||"")));const nid=new Set(nuevos.map(e=>e.id)),sh=new Set((x.adjuntos||[]).map(a=>a.sha||a.url));
         x.adjuntos=[...(x.adjuntos||[]),...(otro.adjuntos||[]).filter(a=>a.evo&&nid.has(a.evo)&&!sh.has(a.sha||a.url))];if(res&&typeof res==="object")res.cambioLocal=true}}catch(e){console.warn("fusión de seguimiento",e)}
     return res}});
+
+// ---------------------------------------------------------------- editor de Salud: «✍️ Cómo sigue» también al editar
+// Antes solo estaba al ver el registro. Guarda lo editado y abre la anotación de seguimiento.
+window.addEventListener("load",()=>{const es=window.editarS;if(typeof es!=="function")return;
+  window.editarS=function(id){const r=es.apply(this,arguments);if(typeof id==="string"&&(S.salud||[]).some(x=>x.id===id))setTimeout(()=>{const F=$("#dlgF");if(!F||F.querySelector(".sComo"))return;
+      const G=[...F.querySelectorAll("button")].find(b=>b.textContent.trim()==="Guardar");if(!G)return;const b=document.createElement("button");b.type="button";b.className="b sComo";b.textContent="✍️ Cómo sigue";b.title="Guarda lo editado y anota cómo sigue";
+      b.onclick=()=>{G.click();setTimeout(()=>{if(typeof evolucionS==="function")evolucionS(id)},250)};G.before(b)},0);return r}});
