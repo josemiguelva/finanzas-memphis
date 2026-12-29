@@ -103,8 +103,8 @@ async function buscarGeoEnFotos(prog){const L=todosAdj().filter(([,a])=>/^image\
 // ---------------------------------------------------------------- vista 🗺️ Mapa (en la Agenda)
 const MAPA={mapa:null,capas:null,modo:"todo",desde:"",hasta:"",tipos:{lugar:1,diario:1,mov:1,salud:1,hogar:1,foto:1},ruta:false,foco:null};
 const MAPA_COL={lugar:"#7b5cc4",diario:"#7F77DD",evento:"#1D9E75",mov:"#D85A30",salud:"#2E8B57",hogar:"#c0577f",foto:"#378ADD"};
-let LF_P=null;function cargarLeaflet(){if(window.L&&L.map)return Promise.resolve();if(LF_P)return LF_P;LF_P=new Promise((ok,mal)=>{const c=document.createElement("link");c.rel="stylesheet";c.href="vendor/leaflet/leaflet.css";document.head.appendChild(c);
-  const s=document.createElement("script");s.src="vendor/leaflet/leaflet.js";s.onload=ok;s.onerror=()=>{LF_P=null;mal(new Error("No se pudo cargar el mapa"))};document.head.appendChild(s)});return LF_P}
+let LF_P=null;function cargarLeaflet(){if(window.L&&L.map)return Promise.resolve();if(LF_P)return LF_P;LF_P=new Promise((ok,mal)=>{const c=document.createElement("link");c.rel="stylesheet";c.href="vendor/leaflet/leaflet.css";const css=new Promise(r=>{c.onload=c.onerror=r});document.head.appendChild(c);
+  const s=document.createElement("script");s.src="vendor/leaflet/leaflet.js";s.onload=()=>css.then(ok);s.onerror=()=>{LF_P=null;c.remove();s.remove();mal(new Error("No se pudo cargar el mapa"))};document.head.appendChild(s)});return LF_P}
 function puntosMapa(){const P=[],en=f=>(!MAPA.desde||!f||f>=MAPA.desde)&&(!MAPA.hasta||!f||f<=MAPA.hasta),T=MAPA.tipos,modo=MAPA.modo;
   if(modo==="todo"&&T.lugar)for(const f of S.fichas||[])if(f.tipo==="lugar"&&f.datos&&f.datos.geo)P.push({t:"lugar",g:f.datos.geo,tit:f.nombre,sub:(f.datos.dir||""),key:"f:"+f.id});
   if(modo!=="album"&&(T.diario||modo==="diario"))for(const e of S.diario||[]){if(e.oculto||e.priv||!en(e.fecha))continue;const g=geoDe(e,"d");if(g)P.push({t:e.tipo==="evento"?"evento":"diario",g,tit:e.titulo||resumenTexto(e.texto,60)||"(nota)",sub:fechaCorta(e.fecha)+(e.hora?" "+e.hora:"")+(g.nombre&&g.nombre!=="foto"?" · "+g.nombre:""),key:"d:"+e.id,f:e.fecha+(e.hora||"")})}
@@ -177,38 +177,48 @@ window.addEventListener("load",()=>{
   const vd=window.vDiario;if(typeof vd==="function")window.vDiario=function(){const r=vd.apply(this,arguments);try{if(typeof TD!=="undefined"&&TD.vista==="fichas"&&TD.ficha){const f=(S.fichas||[]).find(x=>x.id===TD.ficha);
     if(lugSinGeo(f)&&!$("#lbFicha")){const c=document.querySelector("#view .card");if(c){c.insertAdjacentHTML("afterbegin",`<div class="small warn" id="lbFicha" style="margin-bottom:6px">📍 Este lugar no tiene ubicación. <button type="button" class="b s" id="lbFichaB">🔎 Buscar «${esc(f.nombre)}» en el mapa</button></div>`);$("#lbFichaB").onclick=()=>lugBuscar(f,()=>render())}}}}catch(e){console.warn(e)}return r}});
 
-// ---------------------------------------------------------------- 📍 UBICACIONES: lista de todo lo que tiene ubicación
-// En lugar del mapa (se quitó porque bloqueaba la app): lugares, notas y eventos, registros de salud, gastos y fotos o
-// audios con GPS. Cada uno se abre en tu app de mapas. «Exportar KML» sirve para Google Earth, My Maps u OsmAnd.
-const UBI={tipo:"",q:""};
-function puntosUbi(){const P=[],ok=g=>g&&geoValido(g);
-  for(const f of S.fichas||[])if(f.tipo==="lugar"&&f.datos&&ok(f.datos.geo))P.push({t:"lug",ico:"📍",tit:f.nombre,f:"",g:f.datos.geo,abrir:()=>editarLugar(f)});
-  for(const e of S.diario||[]){if(e.priv)continue;const g=geoDe({...e,adjuntos:[]});if(ok(g))P.push({t:"nota",ico:e.tipo==="evento"?"📅":"📓",tit:e.titulo||String(e.texto||"").replace(/[#>*_\[\]()]/g,"").slice(0,60)||"Nota",f:e.fecha,g,sub:e.lugar||"",abrir:()=>(typeof verD==="function"?verD(e.id):editarD(e.id))})}
-  for(const r of S.salud||[]){const g=geoDe({...r,adjuntos:[]});if(ok(g))P.push({t:"nota",ico:"🩺",tit:r.titulo||"Registro de salud",f:r.fecha,g,sub:r.lugar||"",abrir:()=>verS(r.id)})}
-  for(const m of S.mov||[]){const g=geoDe(m,"m");if(ok(g))P.push({t:"gasto",ico:"💰",tit:m.estab||m.concepto||m.desc||"Gasto",f:m.fecha,g,sub:fmt(m.valor),abrir:()=>editar(m.id)})}
-  for(const [o,a] of (typeof todosAdj==="function"?todosAdj():[]))if(a&&ok(a.geo)){const au=/^audio\//.test(a.mime||"");P.push({t:"foto",ico:au?"🎙️":"📷",tit:a.original||a.nombre||(au?"Audio":"Foto"),f:(a.savedAt||"").slice(0,10)||o.fecha||"",g:a.geo,sub:o.titulo||o.estab||o.concepto||"",
-    abrir:()=>{if(S.diario&&S.diario.includes(o))editarD(o.id);else if(S.salud&&S.salud.includes(o))verS(o.id);else if(S.mov.includes(o))editar(o.id);else if(S.venc&&S.venc.includes(o))editarV(o.id)}})}
-  return P.sort((a,b)=>(b.f||"").localeCompare(a.f||""))}
-function verUbicaciones(){const T=[["","Todo"],["lug","📍 Lugares"],["nota","📓 Notas y salud"],["gasto","💰 Gastos"],["foto","📷 Fotos y audios"]];
-  const P=puntosUbi(),q=normK(UBI.q||""),L=P.filter(p=>(!UBI.tipo||p.t===UBI.tipo)&&(!q||normK(p.tit+" "+(p.sub||"")).includes(q)));
-  dlg("📍 Ubicaciones",`<p class="small muted" style="margin-top:0">Todo lo que tiene ubicación (${P.length}). Toca el nombre para abrirlo o un enlace para verlo en tu app de mapas.</p>
-    <div class="gbCh" style="display:flex;flex-wrap:wrap;gap:6px">${T.map(([k,t])=>`<button type="button" class="b s${UBI.tipo===k?" p":""}" data-ubt="${k}">${t} <span class="muted">${k?P.filter(p=>p.t===k).length:P.length}</span></button>`).join("")}</div>
-    <input id="ubQ" placeholder="Buscar…" value="${esc(UBI.q)}" style="width:100%;margin:8px 0">
-    <div id="ubL">${L.slice(0,300).map((p,i)=>`<div style="border-bottom:1px solid var(--line);padding:6px 0"><div><button type="button" class="b s" data-ubi="${i}" style="text-align:left">${p.ico} ${esc(p.tit)}</button> <span class="small muted">${esc(p.f?fechaCorta(p.f)+" "+p.f.slice(0,4):"")}${p.sub?" · "+esc(p.sub):""}</span></div><div class="small">${esc(coordTxt(p.g))} · ${enlacesGeo(p.g,p.tit)}</div></div>`).join("")||'<p class="small muted">Nada con ubicación todavía.</p>'}${L.length>300?`<p class="small muted">Se muestran 300 de ${L.length}; usa el buscador.</p>`:""}</div>`,
-    [["📷 Buscar GPS en mis fotos","",()=>escanearFotosUbi()],["📤 Exportar KML","",()=>exportarKML(L)],["Cerrar","p",cerrar]]);
-  const B=$("#dlgB");B.querySelectorAll("[data-ubt]").forEach(b=>b.onclick=()=>{UBI.tipo=b.dataset.ubt;verUbicaciones()});
-  B.querySelectorAll("[data-ubi]").forEach(b=>b.onclick=()=>{const p=L[+b.dataset.ubi];cerrar();try{p.abrir()}catch(e){console.warn(e)}});
-  const Q=$("#ubQ");let t;Q.oninput=()=>{clearTimeout(t);t=setTimeout(()=>{UBI.q=Q.value;verUbicaciones();const q2=$("#ubQ");if(q2){q2.focus();q2.setSelectionRange(q2.value.length,q2.value.length)}},350)}}
+// ---------------------------------------------------------------- 📍 UBICACIONES: índice de todo lo que tiene ubicación
+// Única fuente de lista, mapa, calor, cronología, álbum, estadísticas y KML (la vista está en ubicaciones.js). Se calcula en
+// memoria a partir de los registros; nunca se guarda. PRIVACIDAD: el registro se filtra ANTES de leer su título, fecha, GPS
+// o adjuntos. Quedan fuera los privados (aunque estén abiertos con el PIN), los ocultos, los discretos, los de Hogar
+// marcados 🔒 y los módulos escondidos por el modo Trabajo/Personal o el perfil. Solo se leen las colecciones de esta lista.
+const ubiVisible=(o,mod)=>!!o&&!o.priv&&!o.oculto&&!o.disc&&!(typeof modoVe==="function"&&typeof INI!=="undefined"&&INI.modo&&MODO_OCULTA[INI.modo]&&!modoVe(mod));
+function puntosUbi(){const P=[],ok=g=>g&&geoValido(g);if(!S)return P;
+  const F=(S.fichas||[]).filter(f=>f.tipo==="lugar"&&!f.priv&&!f.oculto),porId=new Map(),porNom=new Map();
+  for(const f of F){const g=f.datos&&f.datos.geo;if(!ok(g))continue;porId.set("f:"+f.id,f);for(const n of [f.nombre,...(f.alias||[])]){const k=String(n||"").trim().toLowerCase();if(k&&!porNom.has(k))porNom.set(k,f)}
+    P.push({t:"lug",mod:"lug",key:"f:"+f.id,fid:f.id,ico:"📍",tit:f.nombre,rt:f.nombre,f:"",h:"",g:{lat:+g.lat,lon:+g.lon},sub:"",abrir:()=>editarLugar(f)})}
+  // lugar ligado a cada gasto, en una sola pasada por los vínculos
+  const lugMov=new Map();for(const v of S.vinculos||[]){if(v.no)continue;const [m,l]=String(v.a).startsWith("m:")?[v.a,v.b]:[v.b,v.a];if(String(m).startsWith("m:")&&porId.has(l)&&!lugMov.has(m))lugMov.set(m,porId.get(l))}
+  // precedencia (la misma de geoDe): lugar guardado → ubicación escrita en «Lugar» → enlace de mapas en el texto; el GPS de cada adjunto va aparte
+  const donde=o=>{const n=String(o.lugar||"").trim(),f=n&&porNom.get(n.toLowerCase());if(f)return{g:f.datos.geo,fid:f.id};let p=n?leerUbicacion(n):null;if(!(p&&p.lat!=null&&ok(p)))p=geoDeTexto(o.texto);return p&&ok(p)?{g:p,fid:""}:null};
+  const men=t=>{try{return menciones(t)}catch(e){return[]}};
+  const pon=(o,mod,k,ico,tit,fecha,hora,opt)=>{const key=k+":"+o.id,A=(o.adjuntos||[]).filter(a=>a&&ok(a.geo)),d=opt.donde!==undefined?opt.donde:donde(o);if(!d&&!A.length)return;
+    const M=men((o.titulo||"")+" "+(o.texto||o.nota||"")),uni=L=>[...new Set(L.filter(Boolean))],base={mod,key,rico:ico,rt:tit,h:hora||"",lug:String(o.lugar||"").slice(0,120),amb:opt.amb||"per",per:uni([...(o.personas||[]),...M.filter(m=>m.tipo==="persona").map(m=>m.nombre)]),tem:uni([...(Array.isArray(o.etiquetas)?o.etiquetas:[]),...M.filter(m=>m.tipo==="tema").map(m=>m.nombre)]),proy:o.proy||"",abrir:opt.abrir};
+    if(d)P.push({...base,t:opt.t,ico,tit,f:fecha||"",g:{lat:+d.g.lat,lon:+d.g.lon},fid:d.fid,sub:opt.sub||""});
+    for(const a of A){const au=/^audio\//.test(a.mime||""),tm=/^\d{4}-\d\d-\d\dT/.test(a.tom||"")?a.tom:"";P.push({...base,t:"foto",ico:au?"🎙️":"📷",tit:a.titulo||a.original||a.nombre||(au?"Audio":"Foto"),f:tm.slice(0,10)||fecha||(a.savedAt||"").slice(0,10),h:tm?tm.slice(11,16):hora||"",g:{lat:+a.geo.lat,lon:+a.geo.lon},fid:"",sub:tit,a})}};
+  const txt1=e=>e.titulo||String(e.texto||"").replace(/[#>*_\[\]()]/g,"").slice(0,60)||"Nota",trab=e=>typeof efTrab==="function"&&efTrab(e)?"tra":"per";
+  for(const e of S.diario||[])if(ubiVisible(e,"dia"))pon(e,"dia","d",e.tipo==="evento"?"📅":"📓",txt1(e),e.fecha,e.todoDia?"":e.hora,{t:"nota",sub:e.lugar,amb:trab(e),abrir:()=>(typeof verD==="function"?verD(e.id):editarD(e.id))});
+  for(const r of S.salud||[])if(ubiVisible(r,"sal"))pon(r,"sal","s","🩺",r.titulo||"Registro de salud",r.fecha,r.hora,{t:"nota",sub:r.lugar,abrir:()=>verS(r.id)});
+  for(const m of S.mov||[])if(ubiVisible(m,"fin")){const f=lugMov.get("m:"+m.id);pon(m,"fin","m","💰",m.estab||m.concepto||m.desc||"Gasto",m.fecha,m.hora,{t:"gasto",sub:fmt(m.valor),donde:f?{g:f.datos.geo,fid:f.id}:donde(m),abrir:()=>editar(m.id)})}
+  for(const v of S.venc||[])if(ubiVisible(v,"fin"))pon(v,"fin","v","⏰",v.titulo||v.tipo||"Vencimiento",v.inicio||v.vence,"",{t:"nota",donde:null,abrir:()=>editarV(v.id)});
+  for(const h of typeof visiblesHo==="function"?visiblesHo():S.hogar||[])if(ubiVisible(h,"hog"))pon(h,"hog","ho","🏠",h.titulo||"Hogar",h.fecha||(h.hechoEn||"").slice(0,10),h.hora,{t:"nota",sub:h.lugar,amb:"fam",abrir:()=>editarHo(h.id)});
+  for(const x of S.inventario||[])if(ubiVisible(x,"hog"))pon(x,"hog","in","📦",x.nombre||"Inventario",x.compra,"",{t:"nota",donde:null,amb:"fam",abrir:()=>editarInv(x.id)});
+  {const E=new Map((S.espacios||[]).map(e=>[e.id,e]));for(const x of S.espItems||[]){const e=E.get(x.espacio);if(ubiVisible(x,"hog")&&e&&!e.priv)pon(x,"hog","ei","📂",x.titulo||e.nombre,x.fecha||(x.creado||"").slice(0,10),x.hora,{t:"nota",donde:null,amb:"fam",abrir:()=>editarEi(x.id)})}}
+  for(const b of S.biblio||[])if(ubiVisible(b,"bib"))pon(b,"bib","b","📚",txt1(b),(b.creado||"").slice(0,10),"",{t:"nota",donde:null,amb:b.trab===true?"tra":"per",abrir:()=>verB(b.id)});
+  for(const p of S.proy||[])if(ubiVisible(p,"proy"))pon({...p,proy:p.id},"proy","p","🎯",p.nombre||"Proyecto",p.inicio,"",{t:"nota",donde:null,amb:"tra",abrir:()=>abrirProyecto(p.id)});
+  return P.sort((a,b)=>(b.f||"").localeCompare(a.f||"")||(b.h||"").localeCompare(a.h||""))}
+// entrada de siempre: abre el explorador de la Agenda
+function verUbicaciones(){try{if($("#dlg").open)cerrar()}catch(e){}TD.vista="ubi";if(MOD!=="dia")irModulo("dia");else render()}
 function exportarKML(L){if(!L.length){aviso("No hay ubicaciones para exportar");return}const x=s=>String(s||"").replace(/[<>&"']/g,c=>({"<":"&lt;",">":"&gt;","&":"&amp;",'"':"&quot;","'":"&apos;"}[c]));
   const k=`<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Memphis · ubicaciones</name>\n${L.map(p=>`<Placemark><name>${x(p.ico+" "+p.tit)}</name><description>${x([p.f,p.sub].filter(Boolean).join(" · "))}</description><Point><coordinates>${(+p.g.lon).toFixed(6)},${(+p.g.lat).toFixed(6)},0</coordinates></Point></Placemark>`).join("\n")}\n</Document></kml>`;
   if(!confirm(`Se descargará un archivo con ${L.length} ubicaciones SIN cifrar (para abrir en Google Earth, My Maps u OsmAnd). ¿Continuar?`))return;
   descargar(new Blob([k],{type:"application/vnd.google-earth.kml+xml"}),`memphis-ubicaciones-${hoyISO()}.kml`)}
-window.addEventListener("load",()=>{const poner=()=>{const n=document.getElementById("tabsD");if(!n||n.querySelector(".ubiB"))return;const b=document.createElement("button");b.type="button";b.className="ubiB";b.dataset.mshl="📍 Ubicaciones";b.textContent="📍 Ubicaciones";
-    b.addEventListener("click",ev=>{ev.stopImmediatePropagation();ev.preventDefault();try{mshCajon&&mshCajon(false)}catch(e){}verUbicaciones()});const md=n.querySelector(".mdOpt,.mshModH");if(md)n.insertBefore(b,md);else n.appendChild(b)};
+window.addEventListener("load",()=>{const poner=()=>{const n=document.getElementById("tabsD");if(!n||n.querySelector(".ubiB"))return;const b=document.createElement("button");b.type="button";b.className="ubiB";b.dataset.tv="ubi";b.textContent="📍 Ubicaciones";if(typeof TD!=="undefined"&&TD.vista==="ubi")b.classList.add("on");
+    const md=n.querySelector(".mdOpt,.mshModH");if(md)n.insertBefore(b,md);else n.appendChild(b)};
   const r=window.render;if(typeof r==="function")window.render=function(){const x=r.apply(this,arguments);try{poner()}catch(e){}return x};poner()});
 
 // revisa las fotos ya guardadas (descarga cada una para leer su GPS): solo cuando lo pides
 async function escanearFotosUbi(){const n0=todosAdj().filter(([,a])=>/^image\//.test(a.mime||"")&&!a.geo&&!a.sinGeo).length;if(!n0){aviso("No hay fotos sin revisar");return}
   if(!confirm(`Voy a revisar ${n0} foto(s) para leer su ubicación GPS. Puede tardar si están en Dropbox. ¿Seguir?`))return;
   let H=[];try{H=await buscarGeoEnFotos((k,n)=>aviso(`📷 Revisando fotos ${k}/${n}…`))}catch(e){aviso("No se pudo revisar: "+(e.message||e));return}
-  for(const [a,g] of H)a.geo={lat:+g.lat.toFixed(6),lon:+g.lon.toFixed(6)};if(H.length)changed();aviso(H.length?`📍 ${H.length} foto(s) con ubicación`:"Ninguna de esas fotos tenía GPS");UBI.tipo=H.length?"foto":UBI.tipo;verUbicaciones()}
+  for(const [a,g] of H)a.geo={lat:+g.lat.toFixed(6),lon:+g.lon.toFixed(6)};if(H.length)changed();aviso(H.length?`📍 ${H.length} foto(s) con ubicación`:"Ninguna de esas fotos tenía GPS");if(H.length&&typeof UX!=="undefined"){UX.kind="act";UX.view="album"}verUbicaciones()}

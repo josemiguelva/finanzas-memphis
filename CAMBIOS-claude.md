@@ -776,3 +776,12 @@ Es solo presentación. Sigue el prototipo aprobado; su modelo de datos ficticio 
   - «📤 Exportar KML» genera un archivo para Google Earth, My Maps u OsmAnd. Pide confirmación porque sale sin cifrar, y el texto va escapado.
 - **Pruebas:** `t_ubicaciones.py` (nueva) a 1280 y 412 px dio TODO OK. También TODO OK: t_compat, t_compat_versiones, t_geo y t_lugares_enlaces.
 - **Suite completa (109 pruebas):** 108 TODO OK; t_marca es la falla intermitente de siempre en `page.reload`.
+
+## Menú sin nombres repetidos y explorador de Ubicaciones (geo2) — a partir de la propuesta de ChatGPT, pendiente de autorización
+- **Nombres repetidos en el menú (`pareja.js`, `geo2.js`):** «Agenda familiar» y «Ubicaciones» llevaban `data-mshl`, la etiqueta que el menú añade a los botones que solo tienen ícono, y por eso se leían dos veces. Se quitó.
+- **`ubicaciones.js` y `ubicaciones.css` (nuevos):** «Ubicaciones» pasa de diálogo a vista de la Agenda (`TD.vista="ubi"`), con Actividades (Lista, Mapa, Calor, Cronología, Álbum, Estadísticas) y Lugares guardados. Buscador y filtros comunes por período, módulo, ámbito, persona, etiqueta y proyecto.
+- **Mapa:** vuelve solo a pedido. No carga nada hasta abrirlo y avisa antes de usar OpenStreetMap; también funciona sin fondo. Agrupa los puntos según el zoom, hay un solo mapa vivo y se suelta al salir o al bloquear. `cargarLeaflet` espera también la hoja de estilos. La vista vieja «mapa» sigue retirada.
+- **PRIVACIDAD (señalado aparte):** `puntosUbi` ya no usa `todosAdj`, que recorría los adjuntos de cualquier colección sin mirar el registro padre. Ahora filtra el registro antes de leerlo, con una lista cerrada de colecciones. Quedan fuera de lista, mapa, conteos, buscador y KML: notas privadas (también abiertas con PIN), ocultas y discretas; lo marcado 🔒 en Hogar; registros íntimos, historial y papelera; y los módulos escondidos por el modo o el perfil.
+- **RED (señalado aparte):** teselas de `tile.openstreetmap.org` (ya permitido en la CSP), solo tras aceptar en cada sesión. Se envía el origen del sitio como referencia porque OpenStreetMap lo exige; no van rutas ni datos.
+- **Datos:** no hay campos nuevos ni se guarda nada. La prueba compara el estado antes y después.
+- **Pruebas:** `t_agenda_geografica.py` (nueva). `t_ubicaciones.py` se adaptó porque la lista cambió de sitio; comprueba lo mismo en la vista nueva.

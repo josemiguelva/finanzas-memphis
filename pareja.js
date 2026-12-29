@@ -285,7 +285,7 @@ function agendaFamiliar(){const I=S&&S.pareja&&S.pareja.estado==="activo"&&S.par
   dlg("👨‍👩‍👧 Agenda familiar",pvAg(I)+`<p class="small muted" style="margin-top:10px">Para que una actividad aparezca aquí, escribe <b>#familia</b> en su título o texto, o usa «Agenda familiar» en su menú ⋯. ${par?`Si activas «Compartir las actividades #familia» en Ajustes › Compartir con mi pareja, ${esc(S.pareja.otro||"tu pareja")} también las ve.`:"Si se emparejan en Ajustes › Compartir con mi pareja, también verás las de tu pareja."}</p>`,[["Cerrar","p",cerrar]]);
   $("#dlgB").querySelectorAll("[data-pvev]").forEach(b=>b.onclick=()=>{cerrar();try{verEvPar(b.dataset.pvev)}catch(e){}})}
 window.addEventListener("load",()=>{const poner=()=>{for(const id of ["tabsH","tabsD"]){const n=document.getElementById(id);if(!n||n.querySelector(".agFamB"))continue;
-    const b=document.createElement("button");b.type="button";b.className="agFamB";b.dataset.mshl="👨‍👩‍👧 Agenda familiar";b.textContent="👨‍👩‍👧 Agenda familiar";
+    const b=document.createElement("button");b.type="button";b.className="agFamB";b.textContent="👨‍👩‍👧 Agenda familiar";
     b.addEventListener("click",ev=>{ev.stopImmediatePropagation();ev.preventDefault();try{mshCajon&&mshCajon(false)}catch(e){}agendaFamiliar()});
     const md=n.querySelector(".mdOpt,.mshModH");if(md)n.insertBefore(b,md);else n.appendChild(b)}};
   const r=window.render;if(typeof r==="function")window.render=function(){const x=r.apply(this,arguments);try{poner()}catch(e){}return x};poner()});

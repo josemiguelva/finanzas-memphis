@@ -16,20 +16,25 @@ async def c(pg,W):
   # ---------- la lista
   await pg.evaluate('()=>irModulo("dia")'); await pg.wait_for_timeout(300)
   check(await pg.evaluate('()=>!!$("#tabsD .ubiB")'),f'[{W}] la Agenda tiene «📍 Ubicaciones»')
-  await pg.evaluate('()=>$("#tabsD .ubiB").click()'); await pg.wait_for_timeout(300)
-  t=await pg.evaluate('()=>$("#dlgB").innerText')
-  check('Laboratorio sintético' in t and 'paseo.jpg' in t and 'Google Maps' in t and 'Waze' in t,f'[{W}] la lista muestra los puntos con enlaces')
-  await pg.evaluate('()=>$("#dlgB [data-ubt=foto]").click()'); await pg.wait_for_timeout(300)
-  t=await pg.evaluate('()=>$("#dlgB #ubL").innerText')
-  check('paseo.jpg' in t and 'Laboratorio sintético' not in t,f'[{W}] el filtro «Fotos» deja solo las fotos')
-  await pg.evaluate('()=>{UBI.tipo="";UBI.q="laborat";verUbicaciones()}'); await pg.wait_for_timeout(200)
-  t=await pg.evaluate('()=>$("#dlgB #ubL").innerText'); check('Laboratorio sintético' in t and 'paseo' not in t,f'[{W}] el buscador filtra')
+  # (geo2) la lista pasó del diálogo a la vista «Ubicaciones» de la Agenda: se comprueba lo mismo en el sitio nuevo
+  await pg.evaluate('()=>$("#tabsD .ubiB").click()'); await pg.wait_for_timeout(400)
+  t=await pg.evaluate('()=>$("#ux").innerText')
+  check('Laboratorio sintético' in await pg.evaluate('()=>{UX.kind="lug";uxBarra();uxPinta();return $("#uxC").innerText}'),f'[{W}] los lugares guardados están en su directorio')
+  await pg.evaluate('()=>$("#uxC [data-uxl=\'f:uz1\']").click()'); await pg.wait_for_timeout(300)
+  t=await pg.evaluate('()=>($("#dlg").open?$("#dlgB"):$("#uxDet")).textContent')
+  check('Google Maps' in t and 'Waze' in t and 'OpenStreetMap' in t and '4.638000, -74.084000' in t,f'[{W}] la ficha trae los enlaces y las coordenadas')
+  await pg.evaluate('()=>{if($("#dlg").open)cerrar();UX.kind="act";UX.view="album";uxBarra();uxPinta()}'); await pg.wait_for_timeout(300)
+  t=await pg.evaluate('()=>$("#uxC").innerHTML')
+  check('paseo.jpg' in t and 'Laboratorio sintético' not in t,f'[{W}] el álbum deja solo las fotos')
+  await pg.evaluate('()=>{UX.kind="lug";UX.view="lista";UX.q="laborat";uxBarra();uxPinta()}'); await pg.wait_for_timeout(200)
+  t=await pg.evaluate('()=>$("#uxC").innerText'); check('Laboratorio sintético' in t and 'paseo' not in t,f'[{W}] el buscador filtra')
   # abrir un punto
-  await pg.evaluate('()=>$("#dlgB [data-ubi=\'0\']").click()'); await pg.wait_for_timeout(400)
-  check(await pg.evaluate('()=>$("#dlg").open&&!!$("#fiN")&&$("#fiN").value==="Laboratorio sintético"'),f'[{W}] tocar el nombre abre el lugar')
+  await pg.evaluate('()=>$("#uxC [data-uxl]").click()'); await pg.wait_for_timeout(300)
+  await pg.evaluate('()=>document.querySelector(($("#dlg").open?"#dlgB":"#uxDet")+" [data-uxa=ficha]").click()'); await pg.wait_for_timeout(400)
+  check(await pg.evaluate('()=>$("#dlg").open&&!!$("#fiN")&&$("#fiN").value==="Laboratorio sintético"'),f'[{W}] «Ficha del lugar» abre el lugar')
   await pg.evaluate('()=>cerrar()')
   # ---------- KML
-  k=await pg.evaluate('''()=>{UBI.q="";UBI.tipo="";let txt="";const d=window.descargar,cf=window.confirm;window.confirm=()=>true;window.descargar=(b,n)=>{window.__n=n;b.text().then(t=>window.__k=t)};
+  k=await pg.evaluate('''()=>{UX.q="";UX.kind="act";let txt="";const d=window.descargar,cf=window.confirm;window.confirm=()=>true;window.descargar=(b,n)=>{window.__n=n;b.text().then(t=>window.__k=t)};
      exportarKML(puntosUbi());window.descargar=d;window.confirm=cf;return new Promise(ok=>setTimeout(()=>ok([window.__n,window.__k]),200))}''')
   check(k[0].endswith('.kml') and '<kml' in k[1] and '-74.084000,4.638000,0' in k[1] and 'Laboratorio sintético' in k[1],f'[{W}] exporta KML con lon,lat')
   check('<script' not in k[1],f'[{W}] el KML va escapado')
