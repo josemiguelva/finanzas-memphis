@@ -730,3 +730,4 @@ Es solo presentación. Sigue el prototipo aprobado; su modelo de datos ficticio 
 - **Datos:** no cambia nada. Sin campos nuevos ni guardado.
 - **Pruebas:** `t_buscar_todo.py` (nueva) a 1280 y 412 px dio TODO OK.
 - **Suite completa (106 pruebas):** 105 TODO OK. t_privadas_ver se agotó por tiempo esperando el PIN mientras corrían dos tandas a la vez; sola dio TODO OK.
+- **Publicado (bus1):** con autorización del propietario. main 89537fd; respaldo en `respaldo/memphis-claude-bus1`.
