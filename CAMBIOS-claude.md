@@ -785,3 +785,5 @@ Es solo presentación. Sigue el prototipo aprobado; su modelo de datos ficticio 
 - **RED (señalado aparte):** teselas de `tile.openstreetmap.org` (ya permitido en la CSP), solo tras aceptar en cada sesión. Se envía el origen del sitio como referencia porque OpenStreetMap lo exige; no van rutas ni datos.
 - **Datos:** no hay campos nuevos ni se guarda nada. La prueba compara el estado antes y después.
 - **Pruebas:** `t_agenda_geografica.py` (nueva). `t_ubicaciones.py` se adaptó porque la lista cambió de sitio; comprueba lo mismo en la vista nueva.
+- **Suite completa (110 pruebas, datos sintéticos nuevos):** 102 TODO OK. Siete fallan exactamente igual en `main` (c362efa) con estos mismos datos: t_bodega, t_dia, t_notas, t_notas2, t_rec_juntos, t_smoke y t_tareas; dependen de datos de demostración que aquí no estaban. t_puerta no se ejecutó (necesita la palabra de acceso).
+- **Sin comprobar:** teselas reales de OpenStreetMap (el entorno no tiene acceso; se simularon) y equipos físicos.
