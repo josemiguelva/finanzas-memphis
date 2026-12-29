@@ -808,3 +808,4 @@ Es solo presentación. Sigue el prototipo aprobado; su modelo de datos ficticio 
   - t_marca es la falla intermitente de siempre.
   - Después de los últimos cambios se repitieron t_fin y t_sms_concilia: TODO OK.
 - **Combinado con geo2 (otra sesión publicó geo2 en paralelo):** sms1 se rebasó sobre `main` y se publica como **sms2**. Suite completa sobre el código combinado (111 pruebas): 109 TODO OK; t_quieto sola dio TODO OK y t_marca es la falla intermitente de siempre.
+- **Publicado (sms2):** con autorización del propietario. main be73fdb (incluye geo2); respaldo en `respaldo/memphis-claude-sms2`.
