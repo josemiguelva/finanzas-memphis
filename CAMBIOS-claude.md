@@ -827,3 +827,4 @@ Es solo presentación. Sigue el prototipo aprobado; su modelo de datos ficticio 
   - t_vista falló por el conteo de tipos y, ya ajustada, dio TODO OK.
   - t_privadas_ver se agotó por tiempo con dos tandas a la vez; sola dio TODO OK.
   - t_marca es la falla intermitente de siempre.
+- **Publicado (cir1):** con autorización del propietario. main 1478c97; respaldo en `respaldo/memphis-claude-cir1`.
