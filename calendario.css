@@ -1,0 +1,30 @@
+/* 📅 Supercalendario: colores por fuente, derivados de las variables del tema (sin colores fijos) */
+:root{--c-sal:var(--bad);--c-hog:var(--ok);--c-tra:var(--mod);--c-fin:var(--warn);--c-via:var(--pri);--c-fam:color-mix(in srgb,var(--bad) 55%,var(--pri));--c-not:var(--mut);--c-age:color-mix(in srgb,var(--warn) 60%,var(--ok))}
+.fchip.src-salud.on,.fchip.src-meds.on{box-shadow:inset 3px 0 0 var(--c-sal)}
+.fchip.src-hogar.on{box-shadow:inset 3px 0 0 var(--c-hog)}
+.fchip.src-proy.on,.fchip.src-clases.on{box-shadow:inset 3px 0 0 var(--c-tra)}
+.fchip.src-fin.on,.fchip.src-venc.on,.fchip.src-rec.on{box-shadow:inset 3px 0 0 var(--c-fin)}
+.fchip.src-viajes.on{box-shadow:inset 3px 0 0 var(--c-via)}
+.fchip.src-diario.on,.fchip.src-eventos.on,.fchip.src-google.on{box-shadow:inset 3px 0 0 var(--c-not)}
+.mini.vij,.it.vij{border-left:3px solid var(--c-via)}
+.it.vij{padding:6px 8px;border-radius:8px;background:var(--card);margin:4px 0}
+.mt.csal{border-left:3px solid var(--c-sal)}.mt.chog{border-left:3px solid var(--c-hog)}.mt.ctra{border-left:3px solid var(--c-tra)}
+.mt.cvia{border-left:3px solid var(--c-via)}.mt.cfam{border-left:3px solid var(--c-fam)}.mt.cfin{border-left:3px solid var(--c-fin)}
+.mt.cage{border-left:3px solid var(--c-age)}.mt.cnot{border-left:3px solid var(--c-not)}
+.mt.csal,.mt.chog,.mt.ctra,.mt.cvia,.mt.cfam,.mt.cfin,.mt.cage,.mt.cnot{padding-left:3px}
+.calBan{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 10px;margin:0 0 8px;border-radius:10px;background:var(--chip);border:1px solid var(--line)}
+.calBan .sp{flex:1}
+.calB{white-space:nowrap}
+/* año: días con algo de cualquier fuente */
+.anio .ad.calHay{box-shadow:inset 0 -3px 0 var(--mod)}
+/* 🧵 seguimiento */
+.segLin{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:2px 0 8px}
+.segP{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:4px 8px;font:inherit;font-size:.9em;cursor:pointer;text-align:left}
+.segP span{color:var(--mut);font-size:.9em}
+.segP.madre{border-color:var(--mod);font-weight:600}
+.segP.pasado{opacity:.75}.segP.hoy{border-color:var(--ok)}
+.segP.mas{border-style:dashed;color:var(--pri)}
+.segF{color:var(--mut)}
+.segRow{display:grid;grid-template-columns:minmax(110px,1fr) 2fr auto auto auto;gap:4px;margin:4px 0;align-items:center}
+@media (max-width:560px){.segRow{grid-template-columns:1fr 1fr auto;padding:6px;border:1px solid var(--line);border-radius:10px}
+  .segRow [data-st]{grid-column:1/3}.segRow [data-sx]{grid-column:3;grid-row:1}.segRow [data-sti]{grid-column:1/-1}.segRow [data-sh]{grid-column:2/-1}}

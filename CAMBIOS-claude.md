@@ -828,3 +828,33 @@ Es solo presentación. Sigue el prototipo aprobado; su modelo de datos ficticio 
   - t_privadas_ver se agotó por tiempo con dos tandas a la vez; sola dio TODO OK.
   - t_marca es la falla intermitente de siempre.
 - **Publicado (cir1):** con autorización del propietario. main 1478c97; respaldo en `respaldo/memphis-claude-cir1`.
+
+## 2026.12.29-cal1 — Supercalendario y seguimientos de Salud (aprobado: «haz todo»)
+- **Sin campos nuevos ni cambios al modelo de datos.** Los seguimientos son registros de Salud comunes y los liga un vínculo común (`ligar`). Lo único que se guarda, y solo en el navegador (`localStorage` `memphisCal_<módulo>`), es qué fuentes y qué vista prefiere cada calendario.
+- **calendario.js y calendario.css (nuevos)** se cargan después de `ubicaciones.js` y están en `index.html` y en `FILES` de `sw.js`.
+- **Fase 1, fuentes en la Agenda:**
+  - Fichas nuevas: 🏠 Hogar (ya filtraba, pero no tenía ficha), ✈️ Viajes (apagada por defecto) y 💊 Tratamientos.
+  - Viajes muestra cada día del plan y las actividades del plan con fecha y hora.
+  - Tratamientos muestra los días que dura un medicamento con fecha de fin.
+  - Cada ficha lleva el color de su fuente, derivado de las variables del tema y sin colores fijos.
+- **Fase 2, «📅 Calendario» en cada módulo:**
+  - Está en Finanzas, Hogar, Salud, Proyectos, Cursos, Biblioteca y Viajes.
+  - Abre la misma Agenda (Día/Semana/Mes/Año) filtrada a lo del módulo, con un encabezado que tiene «Ver todo» y «↩ volver».
+  - «＋» crea lo propio del módulo: actividad de Hogar, cita de Salud, evento #familia o movimiento.
+  - Al salir, los filtros de la Agenda quedan como estaban.
+  - «👨‍👩‍👧 Agenda familiar» abre ahora el calendario familiar: eventos #familia, agenda compartida, colegio, Hogar no privado y cumpleaños. La lista de antes sigue disponible en «☰ Lista».
+- **Fase 3, seguimientos de Salud:**
+  - El botón «＋ Agregar seguimiento» está en todo registro de Salud.
+  - Plantillas: posoperatorio, hospitalización, lesión, enfermedad y después de una cita. Fechas, tipos y títulos se pueden editar y las filas se pueden quitar antes de crear.
+  - Cada fila se crea como un registro independiente con la misma persona, médico y lugar, ligado al de origen.
+  - En «ver» y en «editar», el registro de origen y sus seguimientos muestran la línea de tiempo.
+- **Fase 4, presentación:**
+  - El mes muestra títulos de todas las fuentes, cada uno con su color, y no solo notas.
+  - El año marca los días con algo de cualquier fuente visible.
+- **Cambio en diario.js:** se añadieron solo enganches. `vDia` acepta elementos con `mini`, la semana usa `x.mini` y el mes llama a `calMesExtra`.
+- **Prueba existente ajustada (señalado aparte):** `t_hogar_fam_salud.py`. Antes el botón de Agenda familiar abría la lista. Ahora comprueba que abre el calendario familiar y que la lista, desde «☰ Lista», sigue mostrando las mismas actividades #familia; las comprobaciones sobre la lista no cambiaron.
+- **Pruebas:** `t_supercalendario.py` (nueva) dio TODO OK a 1280 y 412 px. Dieron TODO OK: t_hogagenda, t_hogar_fam_salud (ya ajustada), t_lateral_comun, t_mesa_trabajo, t_salud_cirugia, t_tareas_agenda, t_vista y t_viajes.
+- **Suite completa (113 pruebas):** 110 dieron TODO OK.
+  - t_agenda_geografica falló porque el botón «📅 Calendario» llevaba `data-mshl` y el menú repetía su nombre. Se le quitó, como ya se hace con «Agenda familiar», y sola dio TODO OK.
+  - t_marca es la falla intermitente de siempre (`Page.reload ERR_ABORTED`).
+  - t_puerta no se pudo ejecutar porque en esta sesión no estaba la variable `MEMPHIS_PUERTA`. No se tocó nada de la puerta.

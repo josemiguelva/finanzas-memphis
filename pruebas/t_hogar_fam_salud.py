@@ -23,10 +23,13 @@ async def c(pg,W):
     check('Más adelante' in t,f'[{W}] «Próximo» también agrupa lo lejano en «Más adelante»')
   # ---------- agenda familiar
   b=await pg.evaluate('()=>!!$("#tabsH .agFamB")'); check(b,f'[{W}] Hogar tiene acceso a la Agenda familiar')
-  await pg.evaluate('()=>$("#tabsH .agFamB").click()'); await pg.wait_for_timeout(300)
+  await pg.evaluate('()=>$("#tabsH .agFamB").click()'); await pg.wait_for_timeout(400)
+  # (dic 2026, aprobado: el botón abre ahora el calendario familiar; la lista de siempre sigue en «☰ Lista»)
+  b=await pg.evaluate('()=>!!document.querySelector("#view .calBan")&&MOD==="dia"'); check(b,f'[{W}] la Agenda familiar abre el calendario familiar')
+  await pg.evaluate('()=>$("#calLista").click()'); await pg.wait_for_timeout(300)
   t=await pg.evaluate('()=>$("#dlg").open?$("#dlgB").innerText:""')
   check('Novena en casa' in t and '#familia' in t,f'[{W}] la Agenda familiar lista las actividades #familia {t[:120]!r}')
-  await pg.evaluate('()=>cerrar()')
+  await pg.evaluate('()=>{cerrar();if(typeof calSalir==="function")calSalir()}')
   await pg.evaluate('()=>irModulo("dia")'); await pg.wait_for_timeout(300)
   check(await pg.evaluate('()=>!!$("#tabsD .agFamB")'),f'[{W}] la Agenda también tiene el acceso')
   # ---------- espejo de Google de un evento propio (#familia) no se duplica
