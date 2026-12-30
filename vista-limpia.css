@@ -352,3 +352,6 @@ dialog,dialog .bd,dialog [class*="scroll"],#masSheet,#masSheet *,#fabSheet,#fabS
 .dchip.act{background:var(--chip)}
 .dchip.act.on{background:color-mix(in srgb,var(--ok,#2e7d32) 20%,var(--card));border-color:var(--ok,#2e7d32)}
 .dchip select{background:var(--card);color:var(--ink);border-color:var(--line)}
+
+/* la fila de tipos queda fija arriba al desplazarse por el editor (dic 2026) */
+#dlg #dlgB>.seg.vl-tipos{position:sticky;top:0;z-index:3;background:var(--card)!important;flex:0 0 auto!important;margin-top:-2px;padding-top:6px;box-shadow:0 6px 8px -8px var(--line)}

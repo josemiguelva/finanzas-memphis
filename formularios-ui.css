@@ -96,6 +96,10 @@
    ===================================================================================================== */
 .fx-oculto{display:none!important}
 #dlg.fx #dlgB{display:flex;flex-direction:column}
+/* Causa de fondo de las filas «tapadas»: en una columna flexible, un hijo con overflow distinto de visible puede
+   encogerse hasta casi 0 px (min-height:auto pasa a 0) cuando el contenido no cabe. Ningún bloque del editor debe encogerse. */
+#dlg.fx #dlgB>*{flex-shrink:0}
+#dlg.fx #dlgB>.seg{flex:0 0 auto}
 #dlg.fx #dlgB>*,#dlg.fx-f [data-e5p]>*{flex-shrink:0}
 #dlg.fx .fx-zona:empty{display:none}
 #dlg.fx .fx-zona{display:flex;flex-direction:column;gap:8px;margin-bottom:var(--fx-gap)}

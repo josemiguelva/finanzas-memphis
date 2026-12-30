@@ -16,7 +16,7 @@ const CAL_MODS={
   bib:{nom:"📚 Calendario de notas y Biblioteca",mod:"bib",fl:{diario:true,venc:true},ks:["d","b"],d:e=>e.tipo==="nota"},
   via:{nom:"✈️ Calendario de Viajes",mod:"via",fl:{viajes:true},ks:["vi"]},
   fam:{nom:"👨‍👩‍👧 Calendario familiar",mod:"hog",fl:{eventos:true,google:true,hogar:true},ks:["d","pa","co","ho","c"],d:e=>esFamCal(e)||!!e._par,ho:x=>!!(x.h&&(!x.h.priv&&!x.h.amb))}};
-const esFamCal=e=>/#familia\b/i.test((e.titulo||"")+" "+(e.texto||""))||(Array.isArray(e.temas)&&e.temas.some(t=>/^familia$/i.test(t)));
+const esFamCal=e=>/#(familia|\[familia\])(?![\p{L}\d_])/iu.test((e.titulo||"")+" "+(e.texto||""));
 const calLS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||"null");localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
 
 // ---------------------------------------------------------------- abrir / salir
@@ -67,6 +67,7 @@ function calDecorar(){if(typeof MOD==="undefined"||MOD!=="dia")return;const V=$(
       b.onclick=()=>{TD.filtros[k]=!TD.filtros[k];try{if(!CAL.mod)localStorage.setItem("memphisFiltros",JSON.stringify(TD.filtros))}catch(e){}calGuardarPref();render()};ch.appendChild(b)}
     ch.querySelectorAll("[data-fl]").forEach(b=>b.classList.add("src-"+b.dataset.fl))}
   if(TD.vista==="anio")calMarcarAnio(V);
+  if(TD.vista==="tareas")calMasAdelanteTareas(V);
   const M=CAL.mod&&CAL_MODS[CAL.mod];document.body.classList.toggle("calMod",!!M);
   if(!M)return;calGuardarPref();
   if(ch){const sirve=new Set(Object.keys(M.fl).concat(CAL.mod==="sal"?["meds"]:[]));ch.querySelectorAll("[data-fl]").forEach(b=>{b.hidden=!sirve.has(b.dataset.fl)});const so=ch.querySelector("#flSolo");if(so)so.hidden=true;
@@ -78,9 +79,52 @@ function calDecorar(){if(typeof MOD==="undefined"||MOD!=="dia")return;const V=$(
     V.prepend(ban);
     $("#calTodo").onclick=()=>{calSalir();render()};const vo=$("#calVol");if(vo)vo.onclick=()=>{const m=CAL.volver;calSalir();irModulo(m)};const li=$("#calLista");if(li)li.onclick=()=>agendaFamiliar()}
   // «＋» crea lo propio del módulo en la fecha que estás viendo
-  const nb=$("#dNota");if(nb&&!nb.dataset.calN){nb.dataset.calN="1";nb.addEventListener("click",ev=>{const k=CAL.mod;if(!k)return;const f=TD.fecha;let ok=true;
-      if(k==="hog")editarHo(null,{fecha:f,hecho:false});else if(k==="sal")editarS(null,{fecha:f,tipo:"cita"});else if(k==="fam")editarD(null,{tipo:"evento",fecha:f,titulo:"#familia "});else if(k==="fin"&&typeof editar==="function"){editar(null);setTimeout(()=>{const e=$("#eF");if(e)e.value=f},50)}else ok=false;
-      if(ok){ev.stopImmediatePropagation();ev.preventDefault()}},true)}}
+  const nb=$("#dNota");if(nb&&!nb.dataset.calN){nb.dataset.calN="1";nb.addEventListener("click",ev=>{const k=CAL.mod;if(!k)return;if(calNuevo(k,TD.fecha)){ev.stopImmediatePropagation();ev.preventDefault()}},true)}}
+
+// ---------------------------------------------------------------- crear desde el calendario (＋, clic derecho, mantener presionado)
+// En el calendario de un módulo se crea directamente lo de ese módulo; en la Agenda general se pregunta qué crear.
+function calNuevo(k,f){if(!/^\d{4}-\d\d-\d\d$/.test(f||""))f=hoyISO();
+  if(k==="hog"){editarHo(null,{fecha:f,hecho:false});return true}
+  if(k==="sal"){editarS(null,{fecha:f,tipo:"cita"});return true}
+  if(k==="fam"){editarD(null,{tipo:"evento",fecha:f,texto:"#familia "});return true}
+  if(k==="bib"){editarD(null,{tipo:"nota",fecha:f});return true}
+  if(k==="via"){calPlanViaje(f);return true}
+  if(k==="proy"&&typeof editarTareaU==="function"){editarTareaU(null,{fecha:f,amb:"tra"});return true}
+  if(k==="fin"&&typeof editar==="function"){editar(null);setTimeout(()=>{const e=$("#eF");if(e){e.value=f;e.dispatchEvent(new Event("change",{bubbles:true}))}},60);return true}
+  return false}
+function calOpcionesNuevo(f){const A=[["📝","Nota",()=>editarD(null,{tipo:"nota",fecha:f})],["📅","Evento",()=>editarD(null,{tipo:"evento",fecha:f})],
+    ["🩺","Registro de salud",()=>calNuevo("sal",f)],["🏠","Actividad de Hogar",()=>calNuevo("hog",f)]];
+  if(typeof editarTareaU==="function")A.push(["☑️","Tarea",()=>editarTareaU(null,{fecha:f})]);
+  if(typeof editar==="function")A.push(["💰","Movimiento",()=>calNuevo("fin",f)]);
+  if((S.grupos||[]).some(g=>!g.cerrado))A.push(["✈️","Actividad de un viaje",()=>calPlanViaje(f)]);
+  let resto=[];try{resto=(typeof accionesDia==="function"?accionesDia(f):[]).filter(a=>!(Array.isArray(a)&&/^Nueva actividad ese día/.test(a[1])))}catch(e){}
+  return resto.length?[...A,"—",...resto]:A}
+function calPlanViaje(f){const G=(S.grupos||[]).filter(g=>!g.cerrado),cubre=G.filter(g=>g.desde&&g.desde<=f&&(g.hasta||g.desde)>=f);
+  if(!G.length){aviso("Primero crea el viaje en ✈️ Viajes");if(typeof irModulo==="function")irModulo("via");return}
+  const L=[...cubre,...G.filter(g=>!cubre.includes(g))];
+  dlg("✈️ Actividad del viaje",`<label>Viaje</label><select id="cpvG" style="width:100%">${L.map(g=>`<option value="${esc(g.id)}">${esc(g.nombre||"Plan")}${g.desde?" · "+esc(fechaCorta(g.desde))+(g.hasta&&g.hasta!==g.desde?" – "+esc(fechaCorta(g.hasta)):""):""}</option>`).join("")}</select>
+    ${cubre.length?"":`<p class="small warn">Ningún viaje cubre el ${esc(fechaCorta(f))}; se añadirá igual al que elijas.</p>`}
+    <label>¿Qué harás?</label><input id="cpvT" style="width:100%" placeholder="Visitar el museo, cena, tour…" maxlength="300">
+    <div class="row" style="gap:6px;margin-top:6px"><input type="date" id="cpvF" value="${esc(f)}"><input type="time" id="cpvH" step="60"></div>`,
+    [["Cancelar","",cerrar],["Añadir al plan","p",()=>{const g=(S.grupos||[]).find(x=>x.id===$("#cpvG").value),t=$("#cpvT").value.trim();if(!g)return;if(!t){aviso("Escribe qué harás");return}
+      (g.plan=g.plan||[]).push({id:uid().slice(0,12),t:t.slice(0,300),fecha:$("#cpvF").value||"",hora:$("#cpvH").value||"",hecho:false,tipo:"plan"});g.editado=new Date().toISOString();changed();cerrar();render();aviso("✈️ Añadido al plan de «"+String(g.nombre||"").slice(0,30)+"»")}]]);
+  setTimeout(()=>{try{$("#cpvT").focus({preventScroll:true})}catch(e){}},40)}
+function calDiaDe(t){if(!t||!t.closest)return"";const md=t.closest(".md[data-ir]");if(md)return md.dataset.ir;const sd=t.closest(".sd");if(sd){const h=sd.querySelector(".sdh[data-ir]");return h?h.dataset.ir:""}return""}
+function calMenuDia(target,x,y){if(typeof MOD==="undefined"||MOD!=="dia"||!["semana","mes"].includes(TD.vista))return false;
+  let it=null;try{it=typeof itemCtx==="function"?itemCtx(target):null}catch(e){}
+  const f=it?(it.k==="dia"?it.id:""):calDiaDe(target);if(!f)return false;
+  if(CAL.mod&&calNuevo(CAL.mod,f))return true;
+  if(typeof abrirMenu==="function"){abrirMenu(calOpcionesNuevo(f),x,y,"＋ "+(typeof fechaLarga==="function"?fechaLarga(f):f));return true}return false}
+window.addEventListener("load",()=>{
+  const mp=window.menuPara;if(typeof mp==="function")window.menuPara=function(target,x,y){try{if(calMenuDia(target,x,y))return true}catch(e){console.warn(e)}return mp.apply(this,arguments)};
+  // el espacio vacío de una columna de la semana no es un «elemento»: clic derecho y mantener presionado propios
+  document.addEventListener("contextmenu",ev=>{const t=ev.target;if(!t.closest||!t.closest("#view .sd")||t.closest(typeof CTX_SEL==="string"?CTX_SEL:"[data-ir]"))return;if(calMenuDia(t,ev.clientX,ev.clientY))ev.preventDefault()});
+  let T=null,x0=0,y0=0,ya=0;
+  document.addEventListener("touchstart",ev=>{const t=ev.target;clearTimeout(T);if(ev.touches.length!==1||!t.closest||!t.closest("#view .sd")||t.closest(typeof CTX_SEL==="string"?CTX_SEL:"[data-ir]"))return;
+    x0=ev.touches[0].clientX;y0=ev.touches[0].clientY;T=setTimeout(()=>{if(calMenuDia(t,x0,y0)){ya=Date.now();try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}}},560)},{passive:true});
+  document.addEventListener("touchmove",ev=>{const p=ev.touches[0];if(p&&Math.hypot(p.clientX-x0,p.clientY-y0)>10)clearTimeout(T)},{passive:true});
+  document.addEventListener("touchend",()=>clearTimeout(T),{passive:true});
+  document.addEventListener("click",ev=>{if(Date.now()-ya<700&&!ev.target.closest("#ctxMenu,#dlg")){ev.preventDefault();ev.stopPropagation()}},true)});
 
 // año: marca los días que tienen algo de cualquier fuente visible (no solo notas)
 function calMarcarAnio(V){const y=TD.fecha.slice(0,4);let L=[];try{L=itemsRango(y+"-01-01",y+"-12-31")}catch(e){return}const n={};
@@ -97,6 +141,28 @@ function calBotones(){for(const [k,sel] of Object.entries(CAL_NAV)){const n=$(se
   const bn=$("#bmNav .bmNavIn");if(bn&&!bn.querySelector(".calB")){const b=document.createElement("button");b.type="button";b.className="bmI calB";b.textContent="📅 Calendario";b.addEventListener("click",ev=>{ev.stopImmediatePropagation();calAbrir("bib")});const h=bn.querySelector(".mshModH");if(h)bn.insertBefore(b,h);else bn.appendChild(b)}
   const vn=$("#tabsV");if(vn&&typeof MOD!=="undefined"&&MOD==="via"&&!vn.querySelector(".calB")){const b=document.createElement("button");b.type="button";b.className="calB";b.textContent="📅 Calendario";b.addEventListener("click",ev=>{ev.stopImmediatePropagation();ev.preventDefault();calAbrir("via")});const h=vn.querySelector(".mshModH");if(h)vn.insertBefore(b,h);else vn.appendChild(b)}}
 window.addEventListener("load",()=>{const r=window.render;if(typeof r==="function")window.render=function(){const x=r.apply(this,arguments);try{calBotones()}catch(e){}return x}});
+
+
+// ================================================================ 🔁 REPETICIONES FUTURAS: UNA SOLA REGLA PARA TODAS LAS VISTAS
+// De cada serie que se repite (Hogar y tareas) se ve solo la PRÓXIMA vez; en las listas, además, solo si cae en los
+// próximos HO_HORIZ días. Las vencidas y las de hoy siempre se ven. Las demás quedan en «🔁 Más adelante», plegado.
+// No borra nada: solo decide qué se muestra.
+const serieHo=x=>x&&(x.act||(x.rep?String(x.titulo||"").trim().toLowerCase():""));
+function primeraFuturaHo(hoy){const m=new Map();for(const x of S.hogar||[]){if(x.hecho||!x.fecha||x.fecha<=hoy)continue;const k=serieHo(x);if(!k||!(x.rep||x.act))continue;const p=m.get(k);if(!p||x.fecha<p)m.set(k,x.fecha)}return m}
+function esRepLejanaHo(x,hoy,prim,horiz){if(!x||x.hecho||!x.fecha||x.fecha<=hoy)return false;const k=serieHo(x);if(!k||!(x.rep||x.act))return false;
+  if(x.fecha>prim.get(k))return true;return horiz?x.fecha>masDias(hoy,horiz):false}
+const HZ=()=>typeof HO_HORIZ==="number"?HO_HORIZ:45;
+window.addEventListener("load",()=>{
+  // listas de tareas (Agenda › Tareas, Inicio)
+  const sp=window.supPendientes;if(typeof sp==="function")window.supPendientes=function(){const L=sp.apply(this,arguments);try{const h=hoyISO(),pr=primeraFuturaHo(h),fuera=[],dentro=[];
+      for(const x of L)(esRepLejanaHo(x,h,pr,HZ())?fuera:dentro).push(x);window.supLejos=fuera;return dentro}catch(e){console.warn(e);return L}};
+  // calendario: las repeticiones (guardadas o «previstas») se ven solo si caen en los próximos HO_HORIZ días;
+  // más allá no se muestran (no tiene sentido ver el arbolito de dentro de 2 años). Las vencidas y la de hoy siempre.
+  const ir=window.itemsRango;if(typeof ir==="function")window.itemsRango=function(){const L=ir.apply(this,arguments);try{if(!(S.hogar||[]).length)return L;const h=hoyISO(),lim=masDias(h,HZ());
+      return L.filter(x=>{if(!((x.k==="ho"||x.k==="es")&&x.h))return true;const rep=!!(x.prev||(x.h.rep||x.h.act)&&serieHo(x.h));return !(rep&&x.fecha>h&&x.fecha>lim)})}catch(e){console.warn(e);return L}}});
+function calMasAdelanteTareas(V){const card=V.querySelector("#supCard");if(!card||card.querySelector(".supLejos"))return;const L=(window.supLejos||[]).slice().sort((a,b)=>a.fecha.localeCompare(b.fecha));if(!L.length)return;
+  const d=document.createElement("details");d.className="supLejos hoLejos";d.innerHTML=`<summary class="small">🔁 Más adelante <span class="muted">${L.length}</span> · repeticiones que se mostrarán cuando se acerque su fecha</summary>${L.map(x=>typeof filaSuper==="function"?filaSuper(x):`<div>${esc(x.titulo)}</div>`).join("")}`;
+  const nt=card.querySelector("input[placeholder^='Nueva tarea']");const ref=nt&&nt.closest("form,div.row,div");if(ref&&ref.parentElement===card)card.insertBefore(d,ref);else card.appendChild(d)}
 
 // ================================================================ 🧵 SEGUIMIENTOS EN SALUD
 // Desde una cirugía, hospitalización, accidente, enfermedad o cita: «＋ Agregar seguimiento» crea registros de Salud

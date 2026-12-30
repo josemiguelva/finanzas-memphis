@@ -516,7 +516,7 @@ function editarD(id,pre){const e0=id?(S.diario||[]).find(x=>x.id===id):null;pre=
   $("#deAu").onclick=()=>GRAB?pararGrab():grabar();$("#deLk").onclick=()=>nuevoEnlace();
   pintaAdjD();pintaEnl();if(typeof vigilarSugerencias==="function")vigilarSugerencias(["deT","deX"],"deSug");
   if(pre.accion==="foto")setTimeout(()=>$("#deFo").click(),50);if(pre.accion==="audio")setTimeout(grabar,50);
-  setTimeout(()=>{(e0||pre.titulo?X:$("#deT").value?X:X).focus()},30)}
+  setTimeout(()=>{try{(e0||pre.titulo?X:$("#deT").value?X:X).focus({preventScroll:true})}catch(e){}const B=$("#dlgB");if(B)B.scrollTop=0},30)}
 function insertar(X,t){const a=X.selectionStart,b=X.selectionEnd;X.value=X.value.slice(0,a)+t+X.value.slice(b);X.selectionStart=X.selectionEnd=a+t.length;X.focus()}
 function marcar(X,mk){const a=X.selectionStart,b=X.selectionEnd,s=X.value.slice(a,b);
   if(/^(#|- |- \[ \] |> )/.test(mk)&&mk!=="#"){const ini=X.value.lastIndexOf("\n",a-1)+1;X.value=X.value.slice(0,ini)+mk+X.value.slice(ini);X.selectionStart=X.selectionEnd=b+mk.length}

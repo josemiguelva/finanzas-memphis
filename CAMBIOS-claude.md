@@ -859,3 +859,46 @@ Es solo presentación. Sigue el prototipo aprobado; su modelo de datos ficticio 
   - t_marca es la falla intermitente de siempre (`Page.reload ERR_ABORTED`).
   - t_puerta no se pudo ejecutar porque en esta sesión no estaba la variable `MEMPHIS_PUERTA`. No se tocó nada de la puerta.
 - **Publicado (cal1):** con autorización del propietario. main 6439c93; respaldo en `respaldo/memphis-claude-cal1`.
+
+## 2026.12.30-cal2: arreglos del calendario, Lugares, «Mover a…» y Etiquetas (aprobado: «haz todo y publícalo»)
+- **Sin campos nuevos ni cambios al modelo de datos.** Lo único guardado aparte va en el navegador (`localStorage` `memphisLugNoSon`): los pares que marcas con «No son» en «parecen el mismo lugar».
+
+### Arreglos
+- **Salud: la fila de tipos tapada (causa de fondo).**
+  - En `formularios-ui.css`, `#dlg.fx #dlgB` es una columna flexible y la regla `#dlg.fx .seg{flex:1}`, pensada para filas horizontales, le daba a la fila de tipos una altura base de 0. Por eso quedaba de 8 a 12 px, aplastada debajo del título.
+  - Solución: `#dlg.fx #dlgB>*{flex-shrink:0}` y `#dlg.fx #dlgB>.seg{flex:0 0 auto}`.
+  - Además, en Salud la fila queda fija arriba al desplazarse (`vista-limpia.css`).
+  - El editor de notas ya no se desplaza al abrir: el foco usa `preventScroll` en `diario.js`. En móvil ocultaba Nota/Evento.
+- **Repeticiones futuras: una sola regla en `calendario.js`.**
+  - De cada serie que se repite (Hogar y tareas) se ve solo la próxima vez. En las listas (Agenda › Tareas, Inicio), solo si cae en los próximos 45 días.
+  - En el calendario, las repeticiones (guardadas o «previstas») se ven solo si caen en los próximos 45 días; las de más allá no se muestran. Así se conserva lo que exige `t_tareas_agenda` (ver las próximas veces cercanas).
+  - El resto queda en «🔁 Más adelante», plegado. No se borra nada.
+
+### Nuevo
+- **Lugares separados de Personas (`lugares4.js`).**
+  - La ficha de un lugar vuelve a «← Lugares». Tiene «＋ Nota en este lugar», «🗺️ Abrir en el mapa» y «🔀 Fusionar…».
+  - La lista de Lugares avisa de los que parecen el mismo, por nombre o por estar a menos de 150 m.
+  - **Fusionar:** eliges qué nombre y qué ubicación se quedan. El otro nombre pasa a `alias`, que ya existía. Pasan al que se queda: el campo `lugar` de notas, salud y hogar, y las relaciones. El absorbido va a `eliminados`, y «Deshacer» lo revierte todo.
+- **Clic derecho o mantener presionado sobre un día (Semana y Mes), sin botones nuevos.**
+  - En el calendario de un módulo se crea directo lo de ese módulo; en la Agenda se pregunta qué crear.
+  - En Viajes se crea una actividad del plan del viaje que cubre ese día.
+  - El «＋» de cada calendario usa la misma lógica (`calNuevo`).
+- **«↪ Mover a…» (`mover.js`).** Pasa registros entre Nota/Evento, Salud, Hogar y Actividad de viaje.
+  - Lo común pasa tal cual. Lo que el destino no tiene se escribe como bloque «Datos de …» en el texto.
+  - Las relaciones siguen al registro.
+  - El original va a la papelera cuando su módulo la tiene (notas y salud), con «Deshacer». Hogar no tiene papelera, así que solo queda el «Deshacer».
+  - En Viajes, si hay texto o adjuntos, el original se conserva.
+  - Dónde está: en el menú de clic derecho de cada elemento, en «⋯ Más opciones» del editor de notas y como botón «↪» en Salud y Hogar.
+  - Las notas privadas no se mueven.
+- **Etiquetas.** En Contexto del editor de notas hay una fila «🏷️ Etiquetas» que pone o quita `#tema` en el texto, no en el título. El calendario familiar reconoce `#familia` y `#[Familia]`, y su «＋» la pone en la descripción.
+
+### Pruebas
+- **Nuevas, a 1280 y 412 px, todas TODO OK:**
+  - `t_editor_filas_visibles.py`: falla sin el arreglo y pasa con él.
+  - `t_repeticiones_futuras.py`
+  - `t_mover_lugares_menu.py`
+- **Suite completa (116 pruebas):** 113 dieron TODO OK.
+  - t_tareas_agenda falló con la primera versión de la regla, que ocultaba también las próximas veces cercanas. Se ajustó el código, no la prueba, con el horizonte de 45 días, y sola dio TODO OK.
+  - t_quieto es intermitente con dos tandas a la vez; sola dio TODO OK.
+  - t_puerta no se pudo ejecutar porque faltaba la variable `MEMPHIS_PUERTA` en la sesión. No se tocó la puerta.
+  - Tras el último ajuste se repitieron, todas con TODO OK: t_supercalendario, t_mover_lugares_menu, t_hogar_fam_salud, t_editor_filas_visibles, t_lateral_comun, t_repeticiones_futuras, t_hogagenda y t_quieto.
