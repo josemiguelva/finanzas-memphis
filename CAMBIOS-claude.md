@@ -902,3 +902,4 @@ Es solo presentación. Sigue el prototipo aprobado; su modelo de datos ficticio 
   - t_quieto es intermitente con dos tandas a la vez; sola dio TODO OK.
   - t_puerta no se pudo ejecutar porque faltaba la variable `MEMPHIS_PUERTA` en la sesión. No se tocó la puerta.
   - Tras el último ajuste se repitieron, todas con TODO OK: t_supercalendario, t_mover_lugares_menu, t_hogar_fam_salud, t_editor_filas_visibles, t_lateral_comun, t_repeticiones_futuras, t_hogagenda y t_quieto.
+- **Publicado (cal2):** con autorización del propietario. main 78a6cef; respaldo en `respaldo/memphis-claude-cal2`.
