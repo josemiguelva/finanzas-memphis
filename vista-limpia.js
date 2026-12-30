@@ -133,7 +133,7 @@ const vlNRel=()=>{const b=document.getElementById("relBox");if(!b)return 0;try{i
 // llega-tarde: el bloque se agrega después de abrir el editor (p. ej. «Relacionado con»); se mueve al grupo cuando aparece.
 const VL_MAPAS=[
   {ancla:"#seX",clave:"salud",tras:"#seSug",grupos:[
-    ["s-medico","personas","Médico y estado",["#seEsp"],()=>[vlV("seEsp"),vlV("seMed")].filter(Boolean).join(" · "),()=>["cita","examen","vacuna"].includes(vlTipoS())],
+    ["s-medico","personas","Médico y estado",["#seEsp"],()=>[vlV("seEsp"),vlV("seMed")].filter(Boolean).join(" · "),()=>["cita","examen","vacuna","cirugia","hospital"].includes(vlTipoS())],
     ["s-meds","revisar","Medicamentos",["#seMeds"],()=>{const n=vlN("#seMeds");return n?`${n} medicamento${n>1?"s":""}`:""},()=>vlTipoS()==="medicamento"],
     ["s-vac","escudo","Vacunas",["#seVacs"],()=>{const n=vlN("#seVacs");return n?`${n} vacuna${n>1?"s":""}`:""},()=>vlTipoS()==="vacuna"],
     ["s-med","controles","Medidas (talla, peso, presión)",["#seTe"],()=>["seTe","sePe","seTa","sePa"].map(vlV).filter(Boolean).join(" · "),()=>vlTipoS()==="control"],

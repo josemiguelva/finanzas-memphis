@@ -809,3 +809,21 @@ Es solo presentación. Sigue el prototipo aprobado; su modelo de datos ficticio 
   - Después de los últimos cambios se repitieron t_fin y t_sms_concilia: TODO OK.
 - **Combinado con geo2 (otra sesión publicó geo2 en paralelo):** sms1 se rebasó sobre `main` y se publica como **sms2**. Suite completa sobre el código combinado (111 pruebas): 109 TODO OK; t_quieto sola dio TODO OK y t_marca es la falla intermitente de siempre.
 - **Publicado (sms2):** con autorización del propietario. main be73fdb (incluye geo2); respaldo en `respaldo/memphis-claude-sms2`.
+
+## Salud: Cirugía / procedimiento y Hospitalización (cir1) — aprobado por el propietario
+- **Valores nuevos del campo existente `tipo` (señalado aparte):** `cirugia` (🏥 Cirugía / procedimiento) y `hospital` (🛏️ Hospitalización), en `STIPOS` de `salud.js`. Usan los campos de siempre; no hay campos nuevos.
+  - Compatibilidad: una versión anterior los convierte en «nota» al cargar y guardar (el contenido no se pierde). Hay que actualizar todos los dispositivos antes de usarlos.
+- **Campos que muestran (`PARA`):**
+  - Ambos: médico, especialidad, lugar y estado; fecha y hora de fin; medicamentos; medidas; incapacidad.
+  - Solo Hospitalización: síntomas.
+- **Otros cambios:**
+  - `leerSalud` reconoce «me operaron», «cirugía», «procedimiento», «endoscopia», «biopsia», «anestesia» → cirugía, y «hospitalizado», «internado» → hospitalización.
+  - Las cirugías y hospitalizaciones futuras salen en «próximas» de Salud e Inicio.
+  - Al guardar una cirugía futura se ofrece llevarla a Google Calendar.
+  - En el editor, el grupo «Médico y estado» se abre solo con estos tipos (`vista-limpia.js`).
+- **Pruebas:** `t_salud_cirugia.py` (nueva) a 1280 y 412 px dio TODO OK.
+- **Prueba existente ajustada (señalado aparte):** `t_vista.py` exigía exactamente 8 tipos de Salud. Ahora exige 10 y que coincidan con `STIPOS`, por el cambio aprobado; la comprobación sigue siendo igual de estricta.
+- **Suite completa (112 pruebas):** 109 TODO OK.
+  - t_vista falló por el conteo de tipos y, ya ajustada, dio TODO OK.
+  - t_privadas_ver se agotó por tiempo con dos tandas a la vez; sola dio TODO OK.
+  - t_marca es la falla intermitente de siempre.

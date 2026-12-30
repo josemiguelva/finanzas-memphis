@@ -62,7 +62,8 @@ async def c(pg,W):
   # --- Salud: secciones, la principal se abre según el tipo y guardar conserva lo de dentro
   await pg.evaluate('()=>{irModulo("sal");editarS()}'); await pg.wait_for_timeout(900)
   check(await pg.locator('#dlgB .vl-msec').count()>=5,f'[{W}] Salud: secciones plegables')
-  check(await pg.locator('#dlgB .seg.vl-tipos [data-stp]').count()==8,f'[{W}] Salud: los 8 tipos siguen, en una fila compacta')
+  # 10 tipos desde dic 2026 (Cirugía y Hospitalización aprobados por el propietario)
+  check(await pg.locator('#dlgB .seg.vl-tipos [data-stp]').count()==10==await pg.evaluate('Object.keys(STIPOS).length'),f'[{W}] Salud: los 10 tipos siguen, en una fila compacta')
   hgt=await pg.evaluate('$("#dlgB .seg.vl-tipos").getBoundingClientRect().height'); check(hgt<70,f'[{W}] Salud: el selector de tipo ocupa poco ({int(hgt)} px)')
   orden=await pg.evaluate('(()=>{const a=$("#seT").getBoundingClientRect().top,b=$("#sePer").getBoundingClientRect().top;return a<b})()'); check(orden,f'[{W}] Salud: el título va antes de «¿De quién?»')
   check(await pg.evaluate('!!$("#seMeds").closest("details.fx-sec")') and await pg.locator('#seT').is_visible() and await pg.locator('#seX').is_visible(),f'[{W}] Salud: título y texto a la vista, medicamentos en sección')

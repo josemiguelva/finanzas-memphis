@@ -7,7 +7,7 @@
 "use strict";
 CONFIG_EXTRA.push("saludFuera");
 let TS={circ:"nucleo",vista:"resumen",per:"",tipo:"",sint:"",anio:"",q:"",perfil:""};
-const STIPOS={episodio:["🤒","Enfermedad / síntomas"],cita:["🩺","Cita médica"],accidente:["🩹","Accidente"],vacuna:["💉","Vacuna"],medicamento:["💊","Medicamento / tratamiento"],examen:["🧪","Examen / laboratorio"],control:["📏","Control / medidas"],nota:["📝","Nota de salud"]};
+const STIPOS={episodio:["🤒","Enfermedad / síntomas"],cita:["🩺","Cita médica"],accidente:["🩹","Accidente"],cirugia:["🏥","Cirugía / procedimiento"],hospital:["🛏️","Hospitalización"],vacuna:["💉","Vacuna"],medicamento:["💊","Medicamento / tratamiento"],examen:["🧪","Examen / laboratorio"],control:["📏","Control / medidas"],nota:["📝","Nota de salud"]};
 const SESTADOS=[["","—"],["pendiente","Pendiente"],["hecho","Hecho / terminó"],["no asistió","No asistió"],["cancelada","Cancelada"]];
 const SINT_DEF=["Fiebre","Febrícula","Temperatura alta","Tos","Flema","Mucosidad nasal","Congestión respiratoria","Dolor de garganta","Disfonía","Gripe","Resfrío","Dolor de cabeza","Mareos","Fatiga","Malestar general","Dolor de cuerpo","Dolor de articulaciones",
   "Dolor de espalda","Lumbago","Dolor de cuello","Tortícolis","Dolor de piernas","Dolor de rodilla","Dolor de pie","Esguince","Dolor estomacal","Náuseas","Vómito","Diarrea","Pujos","Estreñimiento","Inflamación",
@@ -101,7 +101,7 @@ function leerSalud(t){const n0=normK(t),modo=modoTexto(t,/\b(cita|consulta|contr
   const tm=(" "+normK(t)+" ").match(/[\s(](3[5-9]|4[0-2])[.,'´](\d)(?!\d)/);const temp=tm?+(tm[1]+"."+tm[2]):0;
   if(temp>=38)sin.add("Fiebre");else if(temp>=37.3)sin.add("Febrícula");if(temp>=38)sin.delete("Febrícula");
   const ca=n.match(/cada\s+(\d{1,2})\s*(h|horas)/);
-  let tipo=/\svacun/.test(n)?"vacuna":/\s(cita|consulta|pediatra|medico|medica|doctor|doctora|odontolog|dentista|terapia|optometr|ortopt|urgencias|especialista)/.test(n)?"cita":ca?"medicamento":/\s(examen|examenes|laboratorio|hemograma|radiograf|ecograf|resonancia)/.test(n)?"examen":/\s(golpe|corte|esguince|fractura|accidente|quemadura|cayo|caida)\s/.test(n)&&!sin.has("Caída de diente")?"accidente":sin.size&&!(sin.size===1&&(sin.has("Caída de diente")||sin.has("Control sano")))?"episodio":"nota";
+  let tipo=/\svacun/.test(n)?"vacuna":/\s(hospitaliz|internad|internaron|hospital\s)/.test(n)?"hospital":/\s(cirugi|operaci|operar|operaron|procedimiento|endoscop|colonoscop|biopsia|anestesia)/.test(n)?"cirugia":/\s(cita|consulta|pediatra|medico|medica|doctor|doctora|odontolog|dentista|terapia|optometr|ortopt|urgencias|especialista)/.test(n)?"cita":ca?"medicamento":/\s(examen|examenes|laboratorio|hemograma|radiograf|ecograf|resonancia)/.test(n)?"examen":/\s(golpe|corte|esguince|fractura|accidente|quemadura|cayo|caida)\s/.test(n)&&!sin.has("Caída de diente")?"accidente":sin.size&&!(sin.size===1&&(sin.has("Caída de diente")||sin.has("Control sano")))?"episodio":"nota";
   const lug=typeof lugarEn==="function"?lugarEn(t):null;
   if(lug&&(tipo==="nota"||tipo==="episodio")&&/\s(fui|fue|fuimos|fueron|voy|vamos|ir)\s+(a|al)\s/.test(n)&&(S.salud||[]).some(x=>x.tipo==="cita"&&x.lugar&&(claveF(x.lugar)===claveF(lug.nombre)||claveF(x.lugar).includes(claveF(lug.nombre)))))tipo="cita";
   return{r,personas:per,sintomas:[...sin],temp,cadaH:ca?+ca[1]:0,tipo,lugar:lug?lug.nombre:""}}
@@ -136,7 +136,7 @@ function vSalud(){if(!S.sintomas)S.sintomas=SINT_DEF.slice();
   $("#view").innerHTML=h;bindSalud();previewQS()}
 function vResumenS(){const P=famStats(),h0=hoyISO(),L=(S.salud||[]).filter(recVis);
   if(!L.length&&!(S.perfilesSalud||[]).length)return`<div class="card vacio"><h2>🩺 Salud de la familia</h2><p>Aquí quedan citas, enfermedades con sus síntomas día a día, vacunas, medicamentos con recordatorios, exámenes, fórmulas e incapacidades, de cada persona. Escribe arriba lo que pasa, o importa tu historial (Datos › Importar paquete).</p><button class="b p" id="sPerN">+ Crear perfil</button></div>`;
-  const prox=L.filter(r=>r.tipo==="cita"&&r.fecha>=h0&&!["cancelada","no asistió"].includes(r.estado)).sort((a,b)=>(a.fecha+a.hora).localeCompare(b.fecha+b.hora));
+  const prox=L.filter(r=>["cita","cirugia","hospital"].includes(r.tipo)&&r.fecha>=h0&&!["cancelada","no asistió"].includes(r.estado)).sort((a,b)=>(a.fecha+a.hora).localeCompare(b.fecha+b.hora));
   const refz=[];for(const n of P)for(const {r,v} of vacunasDe(n))if(v.refuerzo&&v.refuerzo>=masDias(h0,-30))refz.push({n,r,v});refz.sort((a,b)=>a.v.refuerzo.localeCompare(b.v.refuerzo));
   const act=[];for(const r of L)for(const m of r.meds||[])if(medActiva(m,r))act.push({r,m});
   const cur=L.filter(enCurso);
@@ -269,7 +269,7 @@ function terminarS(id){const r=(S.salud||[]).find(x=>x.id===id);if(!r)return;con
   deshacer("Marcado como recuperado",()=>{const i=S.salud.findIndex(x=>x.id===id);if(i>=0){S.salud[i]=antes;antes.editado=new Date().toISOString();changed();render()}})}
 
 // ---------------------------------------------------------------- editor
-const PARA={sint:"episodio accidente cita nota control",cita:"cita examen vacuna",fin:"episodio accidente medicamento",med:"medicamento cita episodio accidente examen",vac:"vacuna cita",medi:"control episodio cita accidente",inc:"cita episodio accidente",hf:"cita examen vacuna"};
+const PARA={sint:"episodio accidente cita nota control hospital",cita:"cita examen vacuna cirugia hospital",fin:"episodio accidente medicamento cirugia hospital",med:"medicamento cita episodio accidente examen cirugia hospital",vac:"vacuna cita",medi:"control episodio cita accidente cirugia hospital",inc:"cita episodio accidente cirugia hospital",hf:"cita examen vacuna cirugia hospital"};
 let SEL={per:[],sin:[],meds:[],vac:[]};
 function editarS(id,pre){const r0=id?(S.salud||[]).find(x=>x.id===id):null;pre=pre||{};if(!S.sintomas)S.sintomas=SINT_DEF.slice();
   const r=r0?structuredClone(r0):{id:uid(),tipo:pre.tipo||"episodio",titulo:pre.titulo||"",texto:pre.texto||"",fecha:pre.fecha||hoyISO(),hora:pre.hora||"",fechaFin:pre.fechaFin||"",horaFin:pre.horaFin||"",personas:pre.personas||(TS.per?[TS.per]:[]),sintomas:pre.sintomas||[],lugar:pre.lugar||"",medico:"",esp:"",estado:"",meds:[],vacunas:[],medidas:pre.medidas||{},inc:null,adjuntos:[],enlaces:[],fuentes:[],movs:[],creado:new Date().toISOString(),editado:"",versiones:[]};
@@ -354,7 +354,7 @@ function guardarS(r,r0){if(GRAB){alert("Detén la grabación antes de guardar.")
     deshacer("Registro guardado",()=>{const i=S.salud.findIndex(x=>x.id===antes.id);if(i>=0){antes.editado=new Date().toISOString();S.salud[i]=antes;changed();render()}})}
   else{r.titulo=tit;r.texto=texto;r.creado=new Date().toISOString();(S.salud=S.salud||[]).push(r);asegurarFichas(tit+" "+texto+" "+r.personas.map(p=>"@["+p+"]").join(" "));changed();cerrar();ADJPINTA=null;ADJOPC=null;render();
     deshacer("Registro de salud guardado",()=>{S.salud=S.salud.filter(x=>x.id!==r.id);changed();render()});
-    if(r.tipo==="cita"&&r.fecha>=hoyISO())setTimeout(()=>{if(confirm("¿Añadir la cita a tu Google Calendar (con aviso un día y dos horas antes)?"))window.open(gcalUrlD(comoEvento(r)),"_blank","noopener,noreferrer")},80)}}
+    if(["cita","cirugia"].includes(r.tipo)&&r.fecha>=hoyISO())setTimeout(()=>{if(confirm("¿Añadir la cita a tu Google Calendar (con aviso un día y dos horas antes)?"))window.open(gcalUrlD(comoEvento(r)),"_blank","noopener,noreferrer")},80)}}
 function nuevoPariente(){const P=(S.fichas||[]).filter(f=>f.tipo==="persona"&&!(f.datos&&f.datos.salud)).sort((a,b)=>a.nombre.localeCompare(b.nombre));
   dlg("🩺 Agregar a Salud",`<label>Persona</label><select id="npS" style="width:100%"><option value="">— Nueva persona —</option>${P.map(f=>`<option value="${esc(f.id)}">${esc(f.nombre)}${f.datos&&f.datos.rel?" ("+esc(f.datos.rel)+")":""}</option>`).join("")}</select>
     <div id="npNB"><label>Nombre</label><input id="npN" style="width:100%" placeholder="Ej.: tío Carlos, abuela Rosa…"></div>
