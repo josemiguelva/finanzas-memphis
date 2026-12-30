@@ -858,3 +858,4 @@ Es solo presentación. Sigue el prototipo aprobado; su modelo de datos ficticio 
   - t_agenda_geografica falló porque el botón «📅 Calendario» llevaba `data-mshl` y el menú repetía su nombre. Se le quitó, como ya se hace con «Agenda familiar», y sola dio TODO OK.
   - t_marca es la falla intermitente de siempre (`Page.reload ERR_ABORTED`).
   - t_puerta no se pudo ejecutar porque en esta sesión no estaba la variable `MEMPHIS_PUERTA`. No se tocó nada de la puerta.
+- **Publicado (cal1):** con autorización del propietario. main 6439c93; respaldo en `respaldo/memphis-claude-cal1`.
