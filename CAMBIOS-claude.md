@@ -949,3 +949,4 @@ Es solo presentación. Sigue el prototipo aprobado; su modelo de datos ficticio 
   - Trae buscador, «🆕 Novedades» y un registro `AYUDA_EXTRA` para documentar lo que se añada.
   - Se abre con «?», con «⋯ › ❓ Ayuda, atajos y funciones», con el ＋ del celular o escribiendo «/ayuda». Con un editor abierto se muestra encima.
   - **Prueba nueva:** `t_ayuda.py`, TODO OK a 1280 y 412 px. También dieron TODO OK las pruebas cercanas: t_atajos, t_captura_rapida, t_coh, t_iconos, t_iqa, t_teclado, t_quien, t_recordatorio_inicio, t_seleccion, t_sugerir, t_temas, t_lugar_buscar, t_dedup y t_vista.
+- **Publicado (dup1):** con autorización del propietario. main dad58c3; respaldo en `respaldo/memphis-claude-dup1`.
