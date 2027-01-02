@@ -987,3 +987,4 @@ Es solo presentación. Sigue el prototipo aprobado; su modelo de datos ficticio 
 - **Ayuda:** dos secciones nuevas y una entrada en Novedades.
 - **Prueba nueva:** `t_etiquetas_adm_biblio.py`, TODO OK a 1280 y 412 px.
 - **Suite completa (122 pruebas):** 121 TODO OK; t_puerta no se ejecutó (falta `MEMPHIS_PUERTA` en la sesión).
+- **Publicado (etq2):** con autorización del propietario. main 1f2bf27; respaldo en `respaldo/memphis-claude-etq2`.
