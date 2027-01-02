@@ -55,3 +55,5 @@
 #mods button:focus-visible,.finSub button:focus-visible,.horaR button:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
 @media (pointer:coarse){.finSub button,.horaR button,.dupCab .b,.etqRow .fchip{min-height:44px}}
 @media (prefers-reduced-motion:reduce){#mods{scroll-behavior:auto}}
+/* ❓ ayuda */
+.aySec{margin:6px 0}.aySec summary{cursor:pointer;padding:4px 0}

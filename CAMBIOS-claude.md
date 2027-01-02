@@ -944,3 +944,8 @@ Es solo presentación. Sigue el prototipo aprobado; su modelo de datos ficticio 
     - Reescritura de la arquitectura.
   - **Prueba nueva:** `t_atajos.py`, TODO OK a 1280 y 412 px. `t_menus` falló en la primera suite porque busca `[data-t="venc"]` visible; se corrigió en el código y no en la prueba, y da TODO OK.
 - **Suite completa (118 pruebas):** 117 TODO OK. t_puerta no se ejecutó (falta `MEMPHIS_PUERTA` en la sesión). t_temas y t_ubicaciones fallaron una vez al no poder conectarse al servidor de pruebas tras un reinicio de la sesión; al repetirlas dieron TODO OK.
+- **Ayuda siempre a mano y al día (`ayuda.js`)**, pedida al aprobar la publicación.
+  - Amplía la ayuda de siempre (`verTodosAtajos` de barra3.js) y se arma en vivo cada vez que se abre, leyendo: comandos «/», teclas, calendarios, plantillas de seguimiento, grupos de Finanzas y las pestañas reales de cada módulo.
+  - Trae buscador, «🆕 Novedades» y un registro `AYUDA_EXTRA` para documentar lo que se añada.
+  - Se abre con «?», con «⋯ › ❓ Ayuda, atajos y funciones», con el ＋ del celular o escribiendo «/ayuda». Con un editor abierto se muestra encima.
+  - **Prueba nueva:** `t_ayuda.py`, TODO OK a 1280 y 412 px. También dieron TODO OK las pruebas cercanas: t_atajos, t_captura_rapida, t_coh, t_iconos, t_iqa, t_teclado, t_quien, t_recordatorio_inicio, t_seleccion, t_sugerir, t_temas, t_lugar_buscar, t_dedup y t_vista.
