@@ -903,3 +903,44 @@ Es solo presentación. Sigue el prototipo aprobado; su modelo de datos ficticio 
   - t_puerta no se pudo ejecutar porque faltaba la variable `MEMPHIS_PUERTA` en la sesión. No se tocó la puerta.
   - Tras el último ajuste se repitieron, todas con TODO OK: t_supercalendario, t_mover_lugares_menu, t_hogar_fam_salud, t_editor_filas_visibles, t_lateral_comun, t_repeticiones_futuras, t_hogagenda y t_quieto.
 - **Publicado (cal2):** con autorización del propietario. main 78a6cef; respaldo en `respaldo/memphis-claude-cal2`.
+
+## 2027.01.01-dup1 — Finanzas reagrupada, una acción principal y duplicados/triplicados al importar
+- **Sin campos nuevos ni cambios al modelo de datos.** Lo único guardado aparte va en el navegador (`localStorage` `memphisDupNoSon`): los grupos que marcas «Mantener ambos».
+- **Pestañas (`fin-pestanas.js`).** Se ven Inicio · Movimientos · Por revisar · 🔁 Recurrentes · Análisis · Datos.
+  - Vencimientos, Deudas, Gráficos y Reglas siguen existiendo; se abren desde una barra segmentada dentro de su grupo:
+    - Movimientos → Todos / Recurrentes / Vencimientos / Deudas
+    - Análisis → Resumen / Gráficos
+    - Datos → Datos y respaldo / Reglas
+  - Los botones originales siguen en el DOM, ocultos y con los mismos `data-t`, y solo se movió el orden. Así, todo el código que usa `TAB="venc"` etc. sigue igual.
+  - **Diferencia con el pedido:** pedía 5 pestañas, pero Recurrentes sigue visible como sexta. Es un pedido anterior protegido por `t_fin.py`, que no se debilitó; también está dentro de Movimientos.
+- **Acción principal.** «+ Movimiento» es la acción principal (clase `p`) y «📥 Importar» queda como secundaria. En el computador ya no se repiten dentro de Movimientos (`#mov5Acc` se oculta si la barra superior los muestra); en el celular siguen a la vista.
+- **Duplicados (`dedup.js` y el cambio en `previsualizar` de `app.js`).**
+  - **Detector:**
+    - Compara monto dentro de la tolerancia de Ajustes, misma dirección (entrada/salida), ventana de la cuenta (banco, tarjeta; SMS ±1 día) y comercio normalizado (sin tildes, sin palabras como compra/pago/PSE ni nombres de bancos).
+    - Niveles: **Exacta**, **Probable** (o «dudosa», que por defecto no se une) y **Recurrente**, que se anota como nuevo.
+    - Se une como máximo un movimiento por origen (manual / SMS / extracto), así no se encadenan dos compras reales iguales.
+    - Dos filas de extracto solo son el mismo cobro si coinciden en día, monto y comercio normalizado.
+  - **Ventana de importación:** chips de origen, insignia de nivel y «triplicado». Cada fila ofrece 🔗 Fusionar / ➕ Mantener ambos / 🗑 Descartar. Los repetidos dentro del mismo lote se marcan; si son dos SMS, quedan desmarcados.
+  - **Al fusionar** se queda el de mayor prioridad (extracto > SMS > manual) y toma de los demás concepto, categoría, nota, hora, adjuntos y relaciones. Los demás van a la papelera. «Deshacer» de la importación lo revierte todo.
+  - **Por revisar:** nueva sección «Posibles duplicados ya anotados», con Fusionar / Mantener ambos / Descartar repetidos y «Deshacer».
+- **No hecho (requiere aprobación):** una cola «Por revisar» guardada para importaciones pendientes. Hoy la revisión ocurre en la ventana de importación, antes de confirmar; guardarla sería un dato nuevo.
+- **Prueba nueva:** `t_dedup.py`, con los casos (a) reimportar el mismo CSV, (b) triplicado de «Plan complementario» (y SMS que llega después del extracto), (c) recurrentes legítimos, dos compras iguales del extracto, SMS repetido en el lote, Por revisar y las pestañas. TODO OK a 1280 y 412 px. t_sms_concilia, t_fin, t_lateral_comun, t_vista y t_agenda_geografica también dieron TODO OK.
+- **Añadido en la misma versión (aprobado: «haz todo lo que no rompa el programa ni choque con las reglas»):**
+  - **Barra segmentada:** sus botones llevan también `data-t`, así el código que busca `[data-t="venc"]` visible sigue funcionando.
+  - **Enlaces viejos:** `#graficos`, `#recurrentes`, `#vencimientos`, `#deudas`, `#reglas` (y `#movimientos`, `#revisar`, `#analisis`, `#datos`) abren su vista.
+  - **`atajos.js`:**
+    - Comandos `/pago`, `/gasto`, `/nota`, `/evento`, `/tarea`, `/salud`, `/libro` y `/persona <nombre> <nota>` en la entrada rápida. Reusan el intérprete de siempre: solo fijan el tipo y quitan el comando.
+    - Hora en un toque en los editores: 08:00, 12:30, 18:00, +1 h y duración 30/60 min, en 24 h. Reconoce los campos de texto `data-fx24`.
+    - Aviso de choques de horario o día muy cargado en Día, Semana y Mes, sin ocultar nada.
+    - «Lo pagué» en vencimientos que no son garantías: crea el movimiento, lo liga con el `movId` que ya existía y, si el pago ya estaba anotado (p. ej. llegó por SMS), pregunta si usar ese en vez de duplicar.
+    - La barra de módulos del celular centra el módulo activo y difumina el borde cuando hay más. La máscara usa negro/transparente, que no es un color visible.
+    - Foco visible y áreas táctiles de 44 px en pantallas táctiles.
+  - **Ya existían y no se tocaron:**
+    - Cifrado PBKDF2 + AES-GCM.
+    - Bloqueo de privadas validado en JavaScript, que ya muestra «🔒 Privada» con solo la hora.
+  - **No hecho, por chocar con AGENTS.md o requerir aprobación:**
+    - `mergedSources`, `schemaVersion`, cola guardada, «enlaces» de Agenda con campos nuevos.
+    - Cambios al cifrado o a los respaldos.
+    - Reescritura de la arquitectura.
+  - **Prueba nueva:** `t_atajos.py`, TODO OK a 1280 y 412 px. `t_menus` falló en la primera suite porque busca `[data-t="venc"]` visible; se corrigió en el código y no en la prueba, y da TODO OK.
+- **Suite completa (118 pruebas):** 117 TODO OK. t_puerta no se ejecutó (falta `MEMPHIS_PUERTA` en la sesión). t_temas y t_ubicaciones fallaron una vez al no poder conectarse al servidor de pruebas tras un reinicio de la sesión; al repetirlas dieron TODO OK.

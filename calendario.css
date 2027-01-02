@@ -36,3 +36,22 @@
 .mvB{white-space:nowrap}
 @media (max-width:560px){.mvB .mvT{display:none}}
 .etqRow .chips{gap:4px}
+/* 💰 Finanzas en 5 pestañas y 🧬 duplicados */
+.finSub{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 10px}
+.finSub .finN{display:inline-block;min-width:1.4em;padding:0 5px;border-radius:9px;background:var(--chip);color:var(--ink);font-size:.8em;margin-left:4px}
+.chip.dupN{font-weight:600}.chip.dup-exacta{border-color:var(--bad);color:var(--bad)}.chip.dup-probable{border-color:var(--warn);color:var(--warn)}.chip.dup-recurrente{border-color:var(--ok);color:var(--ok)}
+.chip.dupF{opacity:.85}
+.dupG{border:1px solid var(--line);border-radius:10px;padding:8px;margin:8px 0;background:var(--card)}
+.dupCab{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-bottom:4px}.dupCab .sp,.dupFila .sp{flex:1}
+.dupFila{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:4px 2px;border-top:1px dashed var(--line)}
+/* ⚡ atajos: hora rápida, choques, barra de módulos */
+.horaR{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 6px}
+.horaR button{border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:999px;padding:4px 10px;font:inherit;font-size:.85em;cursor:pointer;min-height:32px}
+.horaR .sep{color:var(--mut);align-self:center}
+.choq{display:inline-block;margin-left:4px;font-size:.78em;color:var(--warn);font-weight:600;white-space:nowrap}
+#mods.masDer{-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}
+#mods.masIzq{-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%);mask-image:linear-gradient(90deg,transparent,#000 12%)}
+#mods.masIzq.masDer{-webkit-mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
+#mods button:focus-visible,.finSub button:focus-visible,.horaR button:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+@media (pointer:coarse){.finSub button,.horaR button,.dupCab .b,.etqRow .fchip{min-height:44px}}
+@media (prefers-reduced-motion:reduce){#mods{scroll-behavior:auto}}
