@@ -16,7 +16,7 @@ const CAL_MODS={
   bib:{nom:"📚 Calendario de notas y Biblioteca",mod:"bib",fl:{diario:true,venc:true},ks:["d","b"],d:e=>e.tipo==="nota"},
   via:{nom:"✈️ Calendario de Viajes",mod:"via",fl:{viajes:true},ks:["vi"]},
   fam:{nom:"👨‍👩‍👧 Calendario familiar",mod:"hog",fl:{eventos:true,google:true,hogar:true},ks:["d","pa","co","ho","c"],d:e=>esFamCal(e)||!!e._par,ho:x=>!!(x.h&&(!x.h.priv&&!x.h.amb))}};
-const esFamCal=e=>/#(familia|\[familia\])(?![\p{L}\d_])/iu.test((e.titulo||"")+" "+(e.texto||""));
+const esFamCal=e=>/#(familia|\[familia\])(?![\p{L}\d_])/iu.test((e.titulo||"")+" "+(e.texto||""))||(Array.isArray(e.etiquetas)&&e.etiquetas.some(t=>claveF(t)==="familia"));
 const calLS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||"null");localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
 
 // ---------------------------------------------------------------- abrir / salir

@@ -49,7 +49,7 @@ function normHo(x){return{id:txtHo(x.id||uid(),40),inv:txtHo(x.inv,40),act:txtHo
 //  hist: veces hechas [{f, q quién, n nota breve, ref nota ligada, sub subtarea}].
 //  repDesde: "hecha" = la próxima se cuenta desde el día en que se hizo (si falta, desde la fecha prevista, como siempre).
 //  subsF: fecha, hora y aviso de cada subtarea {<id de subtarea>: {f, h, av}} (las subtareas siguen igual en subs).
-function extrasHo(x){const o={},a=String(x.amb||"");if(/^(per|tra|proy:[\w-]{3,40})$/.test(a)){o.amb=a;o.priv=true}
+function extrasHo(x){const o={},a=String(x.amb||"");{const et=typeof normEtiquetas==="function"?normEtiquetas(x.etiquetas):[];if(et.length)o.etiquetas=et}if(/^(per|tra|proy:[\w-]{3,40})$/.test(a)){o.amb=a;o.priv=true}
   const H=(Array.isArray(x.hist)?x.hist:[]).filter(h=>h&&typeof h==="object"&&/^\d{4}-\d\d-\d\d(T[\d:.]+Z?)?$/.test(String(h.f||""))).slice(-300).map(h=>{const e={f:String(h.f).slice(0,30)};
     if(h.q)e.q=txtHo(h.q,60);if(h.n)e.n=txtHo(h.n,1000);if(/^[\w-]{3,40}$/.test(String(h.ref||"")))e.ref=String(h.ref);if(/^[\w-]{3,40}$/.test(String(h.sub||"")))e.sub=String(h.sub);return e});
   if(H.length)o.hist=H;if(x.repDesde==="hecha")o.repDesde="hecha";

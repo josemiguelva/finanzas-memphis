@@ -100,7 +100,7 @@ const isTC=c=>/VISA|MASTER|TC|TARJETA/i.test(c||"");
 //   clave = PBKDF2-SHA256(frase, salt, 600.000 iteraciones) → AES-256-GCM
 //   dentro va todo el estado, incluida la "llave de datos" (dek) con la que se cifran los adjuntos.
 // Adjunto (.fma): "FMA1" + iv(12) + AES-256-GCM(dek, contenido)  (AAD = "fma|"+sha)
-const APP_VERSION="2027.01.01-dup1";
+const APP_VERSION="2027.01.02-etq1";
 const APP_ID="finanzas-memphis",FORMATO=3,ITER=600000,AAD_DATOS=new TextEncoder().encode("finanzas-memphis|datos");
 const CR={kek:null,salt:null,dek:null,deks:new Map()};
 const enc=new TextEncoder(),dec=new TextDecoder();
@@ -191,6 +191,9 @@ function unirCuotas(st){ // capital + intereses del mismo pago → una sola "Cuo
     for(const x of L)if(x!==base){quitar.add(x.id);st.eliminados.push({id:x.id,fecha:new Date().toISOString()})}}
   for(const m of st.mov||[])if(m.tipo==="Pago deuda sin desglose"){m.tipo="Cuota de crédito / leasing";m.categoria="Leasing y créditos"}
   st.mov=(st.mov||[]).filter(m=>!quitar.has(m.id))}
+// etiquetas (ene 2027, propuesta aprobada): lista de textos sin «#», máx. 30 de 60 caracteres, sin repetidas (como en el Diario)
+function normEtiquetas(v){if(!Array.isArray(v))return[];const out=[],vis=new Set();for(const x of v.slice(0,60)){if(typeof x!=="string")continue;const t=x.replace(/^#+/,"").replace(/^\[|\]$/g,"").replace(/[\u0000-\u001f<>]/g,"").replace(/\s+/g," ").trim().slice(0,60);
+  const k=t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");if(t&&!vis.has(k)){vis.add(k);out.push(t)}if(out.length>=30)break}return out}
 function migrar(st){
   st=Object.assign(defaults(),st);
   if(st.tipos)for(const d of TIPOS_DEF)if(!st.tipos.find(x=>x.tipo===d.tipo))st.tipos.push(d);
@@ -205,12 +208,12 @@ function migrar(st){
       if(a.geo&&typeof a.geo==="object"){const la=+a.geo.lat,lo=+a.geo.lon;if(isFinite(la)&&isFinite(lo)&&Math.abs(la)<=90&&Math.abs(lo)<=180&&(la||lo))o.geo={lat:+la.toFixed(6),lon:+lo.toFixed(6)}}
       if(o.tipo==="enlace")o.url=/^https?:\/\//i.test(String(a.url))?String(a.url):"";else{o.sha=/^[0-9a-f]{64}$/.test(String(a.sha))?a.sha:"";o.ruta=/^adjuntos\/(\d{4}\/\d{2}\/)?[\w.\-]+\.fma$/.test(String(a.ruta))?a.ruta:"";if(a.data)o.data=String(a.data)}
       return o};
-  st.mov=(Array.isArray(st.mov)?st.mov:[]).filter(m=>m&&typeof m==="object"&&ISO.test(String(m.fecha))).map(m=>({
+  st.mov=(Array.isArray(st.mov)?st.mov:[]).filter(m=>m&&typeof m==="object"&&ISO.test(String(m.fecha))).map(m=>{const o=({
     id:ID.test(String(m.id))?String(m.id):uid(),fecha:String(m.fecha),cuenta:str(m.cuenta),desc:str(m.desc),estab:str(m.estab),concepto:str(m.concepto),categoria:str(m.categoria),
     tipo:str(m.tipo),valor:Math.abs(+m.valor)||0,origen:str(m.origen),conciliacion:["","conciliado","solo_banco","solo_registro","pendiente"].includes(m.conciliacion)?m.conciliacion:"",
     revisar:str(m.revisar),nota:str(m.nota),filaSheets:Number.isInteger(+m.filaSheets)&&m.filaSheets!==null&&m.filaSheets!==""?+m.filaSheets:null,hash:str(m.hash),revisado:!!m.revisado,
     recId:m.recId!=null&&m.recId!==""&&ID.test(String(m.recId))?String(m.recId):undefined,hora:/^([01]\d|2[0-3]):[0-5]\d$/.test(String(m.hora||""))?String(m.hora):undefined,pagador:["yo","fam","ext"].includes(m.pagador)?m.pagador:undefined,com:m.com==="si"||m.com==="no"?m.com:undefined,hito:/^(x|logro|momento|salud|casa|doc|viaje|familia)$/.test(String(m.hito||""))?m.hito:undefined,bzv:Number.isInteger(+m.bzv)&&+m.bzv>0?+m.bzv:undefined,orden:Number.isInteger(+m.orden)&&m.orden!==null&&m.orden!==""?+m.orden:undefined,tc:m.tc&&typeof m.tc==="object"?normTC(m.tc):undefined,div:normDiv(m.div),editado:typeof m.editado==="string"&&/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(m.editado)?m.editado:null,
-    adjuntos:(Array.isArray(m.adjuntos)?m.adjuntos:[]).filter(a=>a&&typeof a==="object").map(normA)}));
+    adjuntos:(Array.isArray(m.adjuntos)?m.adjuntos:[]).filter(a=>a&&typeof a==="object").map(normA)});const et=normEtiquetas(m.etiquetas);if(et.length)o.etiquetas=et;return o});
   const adjV=a=>a&&typeof a==="object";
   st.venc=(Array.isArray(st.venc)?st.venc:[]).filter(v=>v&&typeof v==="object"&&ISO.test(String(v.vence))).map(v=>({id:ID.test(String(v.id))?String(v.id):uid(),
     tipo:VTIPOS.includes(v.tipo)?v.tipo:"Otro",titulo:str(v.titulo).slice(0,200),comercio:str(v.comercio).slice(0,200),valor:Math.abs(+v.valor)||0,inicio:ISO.test(String(v.inicio))?v.inicio:"",
@@ -304,7 +307,7 @@ async function dbxMeta(p){return reint(()=>_dbxMeta(p))}
 async function dbxDown(p){return reint(()=>_dbxDown(p))}
 async function dbxUp(p,d,m){return reint(()=>_dbxUp(p,d,m))}
 // ---- Fusión de cambios entre dispositivos (por movimiento, con ancestro común) ----
-const huella=m=>{const a=[m.fecha,m.cuenta,m.desc,m.estab,m.concepto,m.categoria,m.tipo,+m.valor,m.nota,m.revisar,m.conciliacion,!!m.revisado,(m.adjuntos||[]).map(a=>a.sha||a.url||"").join(",")];if(m.hora)a.push("h"+m.hora);if(m.pagador)a.push("p"+m.pagador);if(m.com)a.push("c"+m.com);if(m.hito)a.push("h"+m.hito);return JSON.stringify(a)};
+const huella=m=>{const a=[m.fecha,m.cuenta,m.desc,m.estab,m.concepto,m.categoria,m.tipo,+m.valor,m.nota,m.revisar,m.conciliacion,!!m.revisado,(m.adjuntos||[]).map(a=>a.sha||a.url||"").join(",")];if(m.hora)a.push("h"+m.hora);if(m.pagador)a.push("p"+m.pagador);if(m.com)a.push("c"+m.com);if(m.hito)a.push("h"+m.hito);if(m.etiquetas&&m.etiquetas.length)a.push("t"+m.etiquetas.join("|"));return JSON.stringify(a)};
 const huellas=L=>{const o={};for(const m of L)o[m.id]=huella(m);return o};
 const huellaV=v=>JSON.stringify([v.tipo,v.titulo,v.comercio,+v.valor,v.inicio,+v.meses,v.vence,+v.avisar,v.movId,v.nota,v.estado,(v.adjuntos||[]).map(a=>a.sha||a.url||"").join(",")]);
 const huellaR=r=>JSON.stringify([r.nombre,+r.monto,+r.cada,r.unidad,r.inicio,r.cuenta,r.auto,r.activo,+r.avisar,r.fin,r.tipo,r.categoria,r.comercio,r.patron,r.nota,r.autoRegistro,r.ultimoAuto,JSON.stringify(r.historial||[])])+(r.div||r.cubre?JSON.stringify([r.div||null,r.cubre||null]):"");
@@ -726,7 +729,7 @@ function catAprendida(estab){const k=normK(estab);if(!k)return null;const c={};f
 function catAuto(estab,desc){const a=catAprendida(estab);if(a)return a;const r=regla(estab)||regla(desc);return r&&r.categoria?r.categoria:null}
 // ======================= Movimientos =======================
 const EST={conciliado:["ok","En banco y registro"],solo_banco:["bad","Solo en banco"],solo_registro:["warn","No está en el banco"],pendiente:["","Pendiente de extracto"],"":["",""]};
-function filtrar(list){const q=F.q.toLowerCase();return list.filter(m=>(!F.mes||m.fecha.startsWith(F.mes))&&(!F.dia||m.fecha===F.dia)&&(!F.sem||(m.fecha>=F.sem&&m.fecha<=masDias(F.sem,6)))&&(!F.cuenta||m.cuenta===F.cuenta)&&(!F.tipo||m.tipo===F.tipo)&&(!F.est||m.conciliacion===F.est)&&(!q||(m.desc+" "+m.estab+" "+m.concepto+" "+m.categoria+" "+m.nota).toLowerCase().includes(q)))}
+function filtrar(list){const q=F.q.toLowerCase();return list.filter(m=>(!F.mes||m.fecha.startsWith(F.mes))&&(!F.dia||m.fecha===F.dia)&&(!F.sem||(m.fecha>=F.sem&&m.fecha<=masDias(F.sem,6)))&&(!F.cuenta||m.cuenta===F.cuenta)&&(!F.tipo||m.tipo===F.tipo)&&(!F.est||m.conciliacion===F.est)&&(!q||(m.desc+" "+m.estab+" "+m.concepto+" "+m.categoria+" "+m.nota+" "+(m.etiquetas||[]).map(t=>"#"+t).join(" ")).toLowerCase().includes(q)))}
 function vMov(){
   const ms=meses(),cuentas=[...new Set(S.mov.map(m=>m.cuenta))].sort();
   const L=filtrar(S.mov).sort(typeof ordenMovVista==="function"?ordenMovVista():ordenMov);

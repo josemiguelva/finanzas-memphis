@@ -950,3 +950,23 @@ Es solo presentación. Sigue el prototipo aprobado; su modelo de datos ficticio 
   - Se abre con «?», con «⋯ › ❓ Ayuda, atajos y funciones», con el ＋ del celular o escribiendo «/ayuda». Con un editor abierto se muestra encima.
   - **Prueba nueva:** `t_ayuda.py`, TODO OK a 1280 y 412 px. También dieron TODO OK las pruebas cercanas: t_atajos, t_captura_rapida, t_coh, t_iconos, t_iqa, t_teclado, t_quien, t_recordatorio_inicio, t_seleccion, t_sugerir, t_temas, t_lugar_buscar, t_dedup y t_vista.
 - **Publicado (dup1):** con autorización del propietario. main dad58c3; respaldo en `respaldo/memphis-claude-dup1`.
+
+## 2027.01.02-etq1 — Campo «etiquetas» (propuesta aprobada por el propietario, que confirmó que sus dispositivos tienen la versión actual)
+- **⚠️ Datos — toca el modelo de datos.** Campo nuevo `etiquetas` en Salud, Hogar (incluye tareas) y Movimientos, con el mismo formato que ya usaban Diario y Biblioteca: lista de textos sin «#», máx. 30 de 60 caracteres, sin repetidas y sin caracteres de control ni `< >`.
+  - Normalizadores: `normEtiquetas` en `app.js` (usado en `migrar` para `mov`), `migrarSalud` y `extrasHo`.
+  - Solo se escribe si hay etiquetas: los registros de siempre quedan idénticos. No hay migración.
+- **⚠️ Sincronización — cambio en huellas de fusión.** `huella` (mov), `huellaD` y `huellaS` incluyen las etiquetas solo cuando las hay, para que un cambio solo de etiquetas llegue a los otros dispositivos. Sin etiquetas, la huella es la de siempre. No se tocaron las huellas SHA-256 de archivos, el cifrado ni los respaldos. `huellaHo` ya incluía `editado`.
+- **Compatibilidad.** Las versiones con `compat.js` (desde el 23 de diciembre) conservan el campo sin mostrarlo. Lo comprueba `t_etiquetas_compat.py` contra `origin/main` (dad58c3): ida y vuelta en salud, hogar, mov y diario. Las versiones anteriores a compat.js lo borrarían; por eso se confirmó antes que los dispositivos estuvieran actualizados.
+- **Privacidad.** Las notas privadas no usan el campo: la fila avisa y ofrece poner la etiqueta en el texto, que queda sellado. Las etiquetas no se agregan a lo compartido con la pareja; la IA sigue siendo solo a pedido.
+- **Interfaz (`mover.js`).**
+  - La fila «🏷️ Etiquetas» usa el editor de chips de la Biblioteca (`editorEtq`: ✕, sugerencias, corregir) en notas/eventos, Salud, Hogar/tareas y Movimientos, con botones rápidos #familia/#trabajo/#hogar/#personal.
+  - Las #etiquetas del texto se ven; quitarlas las borra del texto.
+  - Se aplican al guardar (también en registros nuevos) y cancelar no cambia nada.
+  - «Mover a…» conserva las etiquetas.
+  - Sugerencias con las etiquetas usadas en todos los módulos.
+- **Búsqueda.** 🔎 Buscar encuentra por etiqueta. La búsqueda de Movimientos acepta `#etiqueta`. El calendario familiar reconoce «familia» del campo. La ayuda se actualizó y tiene entrada en Novedades.
+- **Pruebas.**
+  - Nuevas: `t_etiquetas_campo.py` (1280 y 412 px) y `t_etiquetas_compat.py`, todas TODO OK.
+  - `t_compat.py` y `t_compat_versiones.py` (con `--referencia origin/main` y con la referencia por defecto) dieron TODO OK. La primera pasada contra origin/main falló porque movimientos sin etiquetas recibían la clave vacía; se corrigió para no escribirla.
+  - `t_mover_lugares_menu.py`: su parte de etiquetas se actualizó al comportamiento aprobado (ya no se escriben en el texto); sigue comprobando que nunca van al título y que quitarlas no toca lo escrito.
+- **Suite completa (121 pruebas):** 120 TODO OK; t_puerta no se ejecutó (falta `MEMPHIS_PUERTA` en la sesión).
