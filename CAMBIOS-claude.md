@@ -971,3 +971,19 @@ Es solo presentación. Sigue el prototipo aprobado; su modelo de datos ficticio 
   - `t_mover_lugares_menu.py`: su parte de etiquetas se actualizó al comportamiento aprobado (ya no se escriben en el texto); sigue comprobando que nunca van al título y que quitarlas no toca lo escrito.
 - **Suite completa (121 pruebas):** 120 TODO OK; t_puerta no se ejecutó (falta `MEMPHIS_PUERTA` en la sesión).
 - **Publicado (etq1):** con autorización del propietario. main 986fdc6; respaldo en `respaldo/memphis-claude-etq1`.
+
+## 2027.01.02-etq2 — Administrar etiquetas de todos los módulos y Biblioteca con más órdenes y filtros
+- **Sin campos nuevos.** En el navegador (`localStorage`) se guardan el orden elegido (`memphisEtqOrden`) y los pares marcados «No son» (`memphisEtqNoSon`).
+- **Administrador de etiquetas (`etiquetas.js`, Biblioteca › 🏷️ Etiquetas; también «· administrar» junto a la fila de etiquetas de cada editor):**
+  - Cuenta las etiquetas de Biblioteca, notas (campo y #temas del texto), Salud, Hogar y Movimientos, con el conteo por módulo. Antes solo contaba la Biblioteca.
+  - Orden A → Z por defecto, Z → A, más usadas o menos usadas.
+  - «🔎 Parecen la misma»: mismo nombre sin espacios ni signos, singular/plural o 1–2 letras de diferencia, con unir hacia cualquiera de las dos o «No son».
+  - Marcar varias y «🔗 Unir en una…» con un solo «Deshacer».
+  - ✏️ renombrar y 🗑 quitar ahora actúan también en el campo `etiquetas` de notas, Salud, Hogar y Movimientos (y en los #temas de `texto`/`nota`). No tocan las notas privadas. El «Deshacer» incluye Salud, Hogar y Movimientos.
+- **Biblioteca (`biblio-orden.js`):**
+  - Nuevos órdenes: Editado, Tamaño de archivos, Nº de archivos, Páginas, Vence, Revista/editorial y Largo del texto. Al usarlos, cada fila muestra el dato.
+  - Botón ↕ para invertir cualquier orden (A→Z / Z→A).
+  - «Más filtros…»: con/sin archivos, PDF, imágenes, audio/video, enlace, sin etiquetas, sin libreta, fijados, con vencimiento, vencidos, grandes (> 5 MB), con DOI, sin leer, notas largas.
+- **Ayuda:** dos secciones nuevas y una entrada en Novedades.
+- **Prueba nueva:** `t_etiquetas_adm_biblio.py`, TODO OK a 1280 y 412 px.
+- **Suite completa (122 pruebas):** 121 TODO OK; t_puerta no se ejecutó (falta `MEMPHIS_PUERTA` en la sesión).

@@ -97,7 +97,8 @@ function etqFila(k,id){const D=$("#dlg"),B=D&&D.querySelector("#dlgB");if(!B||B.
   const txt=()=>etqDeTexto(ETQ_COL[k].txt.map(sel=>($(sel)||{}).value||"").join(" "));
   const pinta=()=>{if(etqPrivada(k,id)){ETQ.ed=null;d.innerHTML=`<div class="small muted" style="margin:6px 0 4px">🏷️ Etiquetas · nota privada: escríbelas en el texto (#familia) para que queden selladas</div><div class="chips">${ETQ_FIJAS.map(t=>`<button type="button" class="fchip off" data-etqt="${esc(t)}">#${esc(t)}</button>`).join("")}</div>`;
       d.querySelectorAll("[data-etqt]").forEach(b=>b.onclick=()=>etqPonerEnTexto(b.dataset.etqt));return}
-    d.innerHTML=`<div class="small muted" style="margin:6px 0 4px">🏷️ Etiquetas</div><div class="etqHost"></div><div class="chips etqRap">${ETQ_FIJAS.map(t=>`<button type="button" class="fchip off" data-etqf="${esc(t)}">＋ #${esc(t)}</button>`).join("")}</div>`;
+    d.innerHTML=`<div class="small muted" style="margin:6px 0 4px">🏷️ Etiquetas <a href="#" class="etqAdm small" title="Ver todas, ordenarlas y unir las repetidas">· administrar</a></div><div class="etqHost"></div><div class="chips etqRap">${ETQ_FIJAS.map(t=>`<button type="button" class="fchip off" data-etqf="${esc(t)}">＋ #${esc(t)}</button>`).join("")}</div>`;
+    const ad=d.querySelector(".etqAdm");if(ad)ad.onclick=ev=>{ev.preventDefault();abrirEtiquetasAdm()};
     const prev=ETQ.ed&&ETQ.k===k&&ETQ.id===(id||"")?ETQ.ed.estado.p.slice():(rec&&Array.isArray(rec.etiquetas)?rec.etiquetas:[]);
     ETQ.ed=editorEtq(d.querySelector(".etqHost"),{propias:prev,quitadas:[],delTexto:txt,onCambio:()=>{const st=ETQ.ed.estado;if(st.q.length){for(const t of st.q.splice(0))etqQuitarDeTexto(k,t);ETQ.ed.refrescaTexto()}rapidas()}});
     const rapidas=()=>d.querySelectorAll("[data-etqf]").forEach(b=>{const on=ETQ.ed.estado.p.some(e=>claveF(e)===claveF(b.dataset.etqf))||txt().some(e=>claveF(e)===claveF(b.dataset.etqf));b.hidden=on});
@@ -105,6 +106,7 @@ function etqFila(k,id){const D=$("#dlg"),B=D&&D.querySelector("#dlgB");if(!B||B.
   ETQ.ed=null;ETQ.k=k;ETQ.id=id||"";ETQ.antes=new Set((S[ETQ_COL[k].col]||[]).map(x=>x.id));pinta();cu.prepend(d);
   for(const sel of ETQ_COL[k].txt){const X=$(sel);if(X)X.addEventListener("input",()=>{clearTimeout(d._t);d._t=setTimeout(()=>{if(ETQ.ed)ETQ.ed.refrescaTexto()},350)})}
   const pv=$("#dePriv");if(pv&&k==="d")pv.addEventListener("change",()=>setTimeout(pinta,0))}
+function abrirEtiquetasAdm(){try{cerrar()}catch(e){}if(typeof irModulo==="function")irModulo("bib");if(typeof TB!=="undefined")TB.vista="etiquetas";render()}
 // al guardar: se aplica la lista al registro guardado (existente o recién creado)
 function etqAlGuardar(){if(!ETQ.k||etqPrivada(ETQ.k,ETQ.id))return;const lista=ETQ.ed?ETQ.ed.get().etiquetas:null;if(!lista)return;const k=ETQ.k,id=ETQ.id,antes=ETQ.antes,col=ETQ_COL[k].col;
   const aplicar=()=>{if($("#dlg").open)return false;const L=S[col]||[];const r=id?L.find(x=>x.id===id):L.filter(x=>!antes.has(x.id)).pop();if(!r)return true;
