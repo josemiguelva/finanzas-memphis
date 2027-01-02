@@ -970,3 +970,4 @@ Es solo presentación. Sigue el prototipo aprobado; su modelo de datos ficticio 
   - `t_compat.py` y `t_compat_versiones.py` (con `--referencia origin/main` y con la referencia por defecto) dieron TODO OK. La primera pasada contra origin/main falló porque movimientos sin etiquetas recibían la clave vacía; se corrigió para no escribirla.
   - `t_mover_lugares_menu.py`: su parte de etiquetas se actualizó al comportamiento aprobado (ya no se escriben en el texto); sigue comprobando que nunca van al título y que quitarlas no toca lo escrito.
 - **Suite completa (121 pruebas):** 120 TODO OK; t_puerta no se ejecutó (falta `MEMPHIS_PUERTA` en la sesión).
+- **Publicado (etq1):** con autorización del propietario. main 986fdc6; respaldo en `respaldo/memphis-claude-etq1`.
